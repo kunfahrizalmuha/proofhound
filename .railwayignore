@@ -1,0 +1,21 @@
+# What "railway up --no-gitignore" leaves out. The seed database in deploy/railway/seed/ is uploaded on purpose (it is in .gitignore); secrets and local data are not.
+.git
+.env
+.env.*
+!.env.example
+data/
+*.sqlite
+*.sqlite-*
+*.log
+info.txt
+warning.txt
+wajib.txt
+need_this.txt
+tele.txt
+api.txt
+devnet_Wallet.txt
+*wallet*.txt
+*Wallet*.txt
+deploy/railway/seed/*.sqlite
+docs/screenshots/
+node_modules/

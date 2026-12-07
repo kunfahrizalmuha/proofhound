@@ -1,0 +1,26 @@
+# Secrets and local settings: never committed.
+.env
+.env.*
+!.env.example
+info.txt
+warning.txt
+wajib.txt
+need_this.txt
+tele.txt
+api.txt
+devnet_Wallet.txt
+*wallet*.txt
+*Wallet*.txt
+
+# Local data: the database, the agent's signing key, logs.
+data/
+*.sqlite
+*.sqlite-*
+*.log
+
+# The seed database for the container (reports and visitors' practice accounts): uploaded to Railway, never to GitHub.
+deploy/railway/seed/
+
+node_modules/
+.DS_Store
+Thumbs.db

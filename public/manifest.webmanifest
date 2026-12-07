@@ -1,0 +1,20 @@
+{
+  "name": "Proofhound: check a Solana token before you buy",
+  "short_name": "Proofhound",
+  "description": "Check Solana tokens and wallets before you put money in. Plain answers, and every number comes with its source.",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0a100d",
+  "theme_color": "#0a100d",
+  "icons": [
+    { "src": "/assets/img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/assets/img/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/assets/img/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Check before you buy", "short_name": "Check a buy", "url": "/guard" },
+    { "name": "New tokens, checked", "short_name": "New tokens", "url": "/scout" },
+    { "name": "Alerts", "url": "/watch" }
+  ]
+}

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Proofhound banner</title>
+<style>
+  @font-face { font-family: "Archivo"; src: url("/assets/fonts/archivo-var-latin.woff2") format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; }
+  @font-face { font-family: "Martian Mono"; src: url("/assets/fonts/martian-mono-var-latin.woff2") format("woff2"); font-weight: 100 800; font-stretch: 75% 112.5%; }
+  :root { --canvas: #0a100d; --s1: #101714; --s2: #19201d; --line: #2b322f; --ink: #edf1ef; --body: #d3d9d6; --muted: #a2aaa6; --cream: #ecd9ac; --tag: #352d19; --pass: #5ecd97; --warn: #fead56; --fail: #fb605c; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 640px; background: var(--canvas); overflow: hidden; font-family: "Archivo", system-ui, sans-serif; color: var(--ink); }
+  .frame { display: grid; grid-template-columns: 1fr 470px; gap: 56px; align-items: center; height: 640px; padding: 0 76px 0 84px; }
+  .brand { display: flex; align-items: center; gap: 14px; font-weight: 720; font-stretch: 92%; font-size: 34px; letter-spacing: -0.01em; }
+  .brand svg { width: 50px; height: 50px; }
+  h1 { margin: 30px 0 22px; font-size: 66px; line-height: 0.98; font-weight: 820; font-stretch: 84%; letter-spacing: -0.025em; }
+  .sub { margin: 0; font-size: 23px; line-height: 1.4; color: var(--body); max-width: 560px; }
+  .handle { margin-top: 30px; display: inline-flex; align-items: center; gap: 10px; font-family: "Martian Mono", monospace; font-size: 18px; font-stretch: 90%; color: var(--cream); background: var(--tag); padding: 9px 16px; border-radius: 10px; }
+  .card { background: var(--s1); border: 1px solid var(--line); border-radius: 22px; padding: 26px 26px 20px; box-shadow: 0 30px 60px rgb(0 0 0 / 0.35); }
+  .row { font-size: 20px; line-height: 1.5; color: var(--body); }
+  .title { font-size: 24px; color: var(--ink); font-weight: 700; }
+  .title span { color: var(--muted); font-weight: 500; }
+  .lvl { margin-top: 6px; font-size: 21px; color: var(--ink); }
+  .lvl b { color: var(--pass); }
+  .gap { height: 12px; }
+  .ev { display: inline-block; font-family: "Martian Mono", monospace; font-size: 13px; font-stretch: 87%; color: var(--cream); background: var(--tag); padding: 2px 7px 2px 7px; border-radius: 6px; vertical-align: 3px; margin-left: 4px; }
+  .traced { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 18px; color: var(--muted); }
+  .traced b { color: var(--pass); font-weight: 650; }
+  .kb { margin-top: 16px; display: grid; gap: 8px; }
+  .kb div { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+  .kb div.three { grid-template-columns: 1fr 1fr 1fr; }
+  .kb span { display: block; text-align: center; background: var(--s2); border-radius: 10px; padding: 10px 6px; font-size: 16px; color: var(--ink); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div>
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3.5 16 10 7.5h17.5a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H10Z" fill="#ecd9ac"/><circle cx="10.6" cy="16" r="2.2" fill="#0a100d"/><path d="m15.5 16.2 3 3 6-6.4" fill="none" stroke="#0a100d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      Proofhound
+    </div>
+    <h1>Solana research and trading with a receipt for every number</h1>
+    <p class="sub">Due diligence, a swap guard, a trading agent and alerts, on live CoinGecko and Solana data. Every figure is traced to its source.</p>
+    <div class="handle">@proofhoundbot</div>
+  </div>
+  <div class="card">
+    <div class="title">&#x1F50E; BONK <span>Bonk</span></div>
+    <div class="lvl">&#x1F7E2; <b>Low risk</b>, score 5/100</div>
+    <div class="row">&#x2705; 17 passed &nbsp; &#x26A0;&#xFE0F; 1 caution &nbsp; &#x274C; 0 failed</div>
+    <div class="gap"></div>
+    <div class="row">&#x1F4A7; $1.27M liquidity <span class="ev">&bull; E4</span></div>
+    <div class="row">&#x1F465; 1,015,166 holders <span class="ev">&bull; E11</span></div>
+    <div class="traced">&#x1F9FE; <b>104/104</b> figures traced to a source</div>
+    <div class="kb">
+      <div><span>&#x1F9D0; Why it moved</span><span>&#x1F6E1;&#xFE0F; Guard 1 SOL</span></div>
+      <div class="three"><span>&#x1F4C9; Backtest</span><span>&#x1F440; Watch</span><span>&#x1F6AA; Exit</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

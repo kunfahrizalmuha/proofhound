@@ -1,0 +1,11 @@
+# Text files keep LF everywhere, so the shell scripts and the Dockerfile run on Linux after a Windows checkout.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.woff2 binary
+*.gz binary
+*.xz binary
+*.sqlite binary
+*.bat text eol=crlf

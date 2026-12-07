@@ -1,0 +1,21 @@
+# Never send secrets, the local database or the git history into an image. The seed in deploy/railway/seed/ goes in on purpose.
+.git
+.env
+.env.*
+!.env.example
+data/
+*.sqlite
+*.sqlite-*
+*.log
+info.txt
+warning.txt
+wajib.txt
+need_this.txt
+tele.txt
+api.txt
+devnet_Wallet.txt
+*wallet*.txt
+*Wallet*.txt
+deploy/railway/seed/*.sqlite
+docs/screenshots/
+node_modules/
