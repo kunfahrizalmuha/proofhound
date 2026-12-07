@@ -220,7 +220,7 @@ t('intent: "run the ai trader" is the AI trader', \Proofhound\Agent::baseIntent(
 
 // Registry: every skill is complete and addressable once, everywhere.
 $reg = \Proofhound\Skills\Registry::all();
-t('registry: all twenty agents plus the swap load', count($reg) === 21, implode(',', array_keys($reg)));
+t('registry: all twenty-one agents plus the swap load', count($reg) === 22, implode(',', array_keys($reg)));
 t('locale: upper-casing a symbol keeps UTF-8 intact (Windows starts PHP in code page 1252)', strtoupper("\u{5927}a") === "\u{5927}A");
 $bad = [];
 foreach ($reg as $k => $m) {
@@ -300,7 +300,7 @@ t('card: ages read 12m, 7h, 3d', $tg('age', 0.2) === '12m' && $tg('age', 7.4) ==
 
 // The bot speaks plainly: every agent has a plain name and description, and no screen text uses dashes.
 // One name per agent everywhere (docs/VOCABULARY.md): the website, MCP and the bot all read meta().
-$vocab = ['regime' => 'Market mood', 'derivs' => 'Futures bets', 'listings' => 'New coins', 'venues' => 'Best place to sell', 'xstocks' => 'Stocks on Solana', 'treasuries' => 'Companies holding SOL', 'whales' => 'Whale watch', 'nft' => 'NFT check', 'coach' => 'Portfolio coach', 'timemachine' => 'What if I had bought', 'liquidity' => 'Rug pull watch', 'traders' => 'Top traders', 'trail' => 'Money trail', 'trades' => 'Wallet trades', 'supply' => 'Supply check', 'swings' => 'Price swings', 'chart' => 'Chart check', 'network' => 'Network check', 'dexes' => 'Busiest DEXes', 'launchpad' => 'About to graduate'];
+$vocab = ['regime' => 'Market mood', 'derivs' => 'Futures bets', 'listings' => 'New coins', 'venues' => 'Best place to sell', 'xstocks' => 'Stocks on Solana', 'treasuries' => 'Companies holding SOL', 'whales' => 'Whale watch', 'nft' => 'NFT check', 'coach' => 'Portfolio coach', 'timemachine' => 'What if I had bought', 'liquidity' => 'Rug pull watch', 'traders' => 'Top traders', 'trail' => 'Money trail', 'trades' => 'Wallet trades', 'supply' => 'Supply check', 'swings' => 'Price swings', 'chart' => 'Chart check', 'network' => 'Network check', 'dexes' => 'Busiest DEXes', 'launchpad' => 'About to graduate', 'graduated' => 'Just graduated'];
 $plainMissing = [];
 foreach (\Proofhound\Skills\Registry::all() as $k => $m) {
     if (empty($m['hidden']) && (!isset($vocab[$k]) || $m['label'] !== $vocab[$k] || trim((string) $m['blurb']) === '')) {
@@ -328,6 +328,202 @@ $memo = \Proofhound\Solana::memoTx(sodium_crypto_sign_secretkey($kp), b58_encode
 $px = \Proofhound\DryRun::parse($memo['tx']);
 t('dry run: a signed memo reads back its signer and program', $px['signers'] === [b58_encode(sodium_crypto_sign_publickey($kp))] && $px['programs'] === [\Proofhound\Solana::MEMO]);
 t('dry run: the signature read back verifies against the message', sodium_crypto_sign_verify_detached(base64_decode($px['sig0']), $px['message'], sodium_crypto_sign_publickey($kp)));
+
+// Signed prices: the signed message is canonical, a changed field or another domain fails, and the Solana
+// Ed25519 instruction carries the key, the signature and the message at the documented offsets.
+$okp = \Proofhound\Anchor::keypair();
+if ($okp) {
+    $ost = ['v' => 1, 'domain' => \Proofhound\Oracle::DOMAIN, 'asset_type' => 'coingecko_coin', 'asset' => 'solana', 'price_usd' => '60.93', 'liquidity_usd' => '', 'source' => 'coingecko', 'endpoint' => '/simple/price?ids=solana&vs_currencies=usd', 'fetched_at' => time(), 'expires_at' => time() + 300];
+    $omsg = \Proofhound\Oracle::message($ost);
+    $osig = b58_encode(sodium_crypto_sign_detached($omsg, $okp['secret']));
+    t('oracle: the signed message is the domain line plus the fields in a fixed order', strpos($omsg, \Proofhound\Oracle::DOMAIN . "\n{\"v\":1,\"domain\"") === 0 && $omsg === \Proofhound\Oracle::message(array_reverse($ost, true)));
+    t('oracle: a statement signed by the agent key verifies', \Proofhound\Oracle::verify($ost, $osig)['valid'] === true);
+    $otamper = $ost;
+    $otamper['price_usd'] = '61.00';
+    t('oracle: a changed price fails', \Proofhound\Oracle::verify($otamper, $osig)['valid'] === false);
+    $odom = $ost;
+    $odom['domain'] = 'proofhound:v1';
+    t('oracle: another domain fails (a receipt memo can never pass as a price)', \Proofhound\Oracle::verify($odom, $osig)['valid'] === false);
+    $oold = $ost;
+    $oold['fetched_at'] = time() - 900;
+    $oold['expires_at'] = time() - 600;
+    $oold_sig = b58_encode(sodium_crypto_sign_detached(\Proofhound\Oracle::message($oold), $okp['secret']));
+    $ov = \Proofhound\Oracle::verify($oold, $oold_sig);
+    t('oracle: an old statement still verifies but is marked expired', $ov['valid'] === true && $ov['expired'] === true);
+    $oix = \Proofhound\Oracle::ed25519Instruction(b58_decode($okp['pubkey']), b58_decode($osig), $omsg);
+    $od = base64_decode($oix['data_base64']);
+    $oh = unpack('Cn/Cpad/vsig/vsigix/vpk/vpkix/vmsg/vmsglen/vmsgix', substr($od, 0, 16));
+    t('oracle: the Ed25519 instruction holds the key, signature and message at their offsets', $oix['program_id'] === 'Ed25519SigVerify111111111111111111111111111' && $oh['n'] === 1 && $oh['pk'] === 16 && $oh['sig'] === 48 && $oh['msg'] === 112 && $oh['sigix'] === 0xFFFF
+        && b58_encode(substr($od, 16, 32)) === $okp['pubkey'] && b58_encode(substr($od, 48, 64)) === $osig && substr($od, 112, $oh['msglen']) === $omsg);
+}
+if ($okp) {
+    $oloose = $ost;
+    $oloose['v'] = true;
+    $oloose2 = $ost;
+    $oloose2['expires_at'] = (string) $ost['expires_at'] . '.9x';
+    t('oracle: loosely typed fields never verify (v true, a time written as text)', \Proofhound\Oracle::verify($oloose, $osig)['valid'] === false && \Proofhound\Oracle::verify($oloose2, $osig)['valid'] === false);
+    t('oracle: a long signature is refused before decoding (no slow decode)', \Proofhound\Oracle::verify($ost, str_repeat('2', 300000))['valid'] === false);
+}
+t('base58: strings longer than 128 characters are refused', b58_decode(str_repeat('2', 129)) === null && b58_decode(str_repeat('2', 44)) !== null);
+t('oracle: prices are written as plain decimal strings', \Proofhound\Oracle::priceString(0.000001961) === '0.000001961' && \Proofhound\Oracle::priceString(46580.0) === '46580');
+
+// CoinGecko's MCP server: SSE replies parse, numeric leaves become evidence with paths and units, at most 40,
+// and the SDK tool is offered only for questions the Solana tools do not cover.
+$sse = "event: message\ndata: {\"result\":{\"content\":[{\"type\":\"text\",\"text\":\"{}\"}]},\"jsonrpc\":\"2.0\",\"id\":3}\n";
+t('cg mcp: a server-sent event reply decodes', is_array(\Proofhound\CgMcp::decode($sse)) && \Proofhound\CgMcp::decode($sse)['id'] === 3);
+$mL = new Ledger();
+$mc = $mL->addCall(['source' => 'coingecko-mcp', 'label' => 'test', 'ok' => true], []);
+$mids = \Proofhound\CgMcp::facts($mL, $mc, ['bitcoin' => ['usd' => 46580, 'usd_24h_change' => 1.04, 'usd_market_cap' => 937188446651.49], 'market_cap_rank' => 1, 'name' => 'x']);
+$mev = $mL->evidence();
+t('cg mcp: numeric leaves become evidence with JSON paths and units', count($mids) === 4 && $mev[$mids[0]]['path'] === 'bitcoin.usd' && $mev[$mids[0]]['unit'] === 'usd' && $mev[$mids[1]]['unit'] === 'pct' && $mev[$mids[2]]['unit'] === 'usd_c' && $mev[$mids[3]]['unit'] === 'count');
+t('cg mcp: at most forty figures per call', count(\Proofhound\CgMcp::facts($mL, $mc, range(1, 100))) === 40);
+$tnames = function ($q) {
+    return array_map(function ($x) {
+        return $x['function']['name'];
+    }, \Proofhound\Skills\Ask::tools([], $q));
+};
+t('cg mcp: the SDK tool is offered for Bitcoin or market questions, not for a Solana token check', in_array('coingecko_sdk', $tnames('what is the bitcoin dominance today?'), true) && !in_array('coingecko_sdk', $tnames('is BONK safe?'), true));
+
+// Telegram group guard: what a group message points at, commands with the bot's name, and the compact verdict.
+$bonkMint = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+$gt = \Proofhound\Telegram::groupTargets('anyone holding $BONK? ca: ' . $bonkMint);
+t('group: an address and a cashtag are both found, the address first', $gt === [['addr', $bonkMint], ['tag', 'BONK']], json_encode($gt));
+t('group: "$100" is a price, not a ticker', \Proofhound\Telegram::groupTargets('I lost $100 today') === []);
+t('group: an address inside a link is found', \Proofhound\Telegram::groupTargets('https://pump.fun/coin/' . $bonkMint) === [['addr', $bonkMint]]);
+t('group: at most two tokens per message', count(\Proofhound\Telegram::groupTargets('$AAA $BBB $CCC')) === 2);
+$gc = \Proofhound\Telegram::groupCommand('/check@ProofhoundBot JUP', 'proofhoundbot');
+t('group: /check@bot works, with any letter case', $gc !== null && $gc['cmd'] === 'check' && $gc['arg'] === 'JUP' && $gc['addressed'] === true);
+t('group: a command for another bot is ignored, plain text is not a command', \Proofhound\Telegram::groupCommand('/start@otherbot', 'proofhoundbot')['cmd'] === null && \Proofhound\Telegram::groupCommand('gm all', 'proofhoundbot') === null);
+$gc = \Proofhound\Telegram::groupCommand('/guard off', 'proofhoundbot');
+t('group: /guard off without the bot name', $gc['cmd'] === 'guard' && $gc['arg'] === 'off' && $gc['addressed'] === false);
+$fakeRep = ['id' => 'abc123xyz', 'created_at' => time() - 60, 'subject' => ['mint' => $bonkMint, 'symbol' => 'BONK', 'name' => 'Bonk'], 'risk' => ['level' => 'High', 'score' => 62],
+    'checks' => [['key' => 'mint', 'label' => 'Printing new tokens', 'status' => 'fail', 'detail' => 'x'], ['key' => 'top10', 'label' => 'Big holders', 'status' => 'warn', 'detail' => 'y']],
+    'evidence' => [['id' => 'E1', 'label' => 'Price', 'value' => 0.0000019, 'display' => '$0.0000019'], ['id' => 'E4', 'label' => 'DEX liquidity across all pools', 'value' => 1310000, 'display' => '$1.31M']],
+    'grounding' => ['grounded' => 9, 'total' => 9]];
+$gv = \Proofhound\Telegram::groupVerdict($fakeRep);
+$gvUrls = true;
+foreach ($gv[1] as $row) {
+    foreach ($row as $b) {
+        $gvUrls = $gvUrls && isset($b['url']);
+    }
+}
+t('group: the verdict leads with the risk, names the failed checks and the money in the pools', strpos($gv[0], 'High risk</b>, score 62 of 100') !== false && strpos($gv[0], 'Failed: Printing new tokens.') !== false && strpos($gv[0], '$1.31M in its trading pools') !== false && strpos($gv[0], '9 of 9 numbers') !== false);
+t('group: the verdict has URL buttons only, never the private menus', $gvUrls && count($gv[1][0]) === 2);
+$card = \Proofhound\Telegram::walletCard(['id' => 'coach1', 'created_at' => time(), 'subject' => ['address' => '9xTJhGFxQrcmnHRixJepUP3o2RKXBuRc7yWDqkVEe6MC'], 'data' => ['holdings' => [['q' => 'JUP', 'symbol' => 'JUP', 'e_value' => 'E2', 'e_share' => 'E3']], 'flagged' => [['q' => 'XYZ', 'symbol' => 'XYZ', 'risk_level' => 'Critical']]],
+    'checks' => [['key' => 'coach_stables', 'label' => 'Cash buffer (stablecoins)', 'status' => 'warn']],
+    'evidence' => [['id' => 'E1', 'label' => 'Portfolio value', 'value' => 120, 'display' => '$120.00'], ['id' => 'E2', 'label' => 'Value of JUP', 'value' => 80, 'display' => '$80.00'], ['id' => 'E3', 'label' => 'Share of the portfolio in JUP', 'value' => 66.7, 'display' => '66.7%']]],
+    ['id' => 'trail1', 'data' => ['empty' => false], 'evidence' => [['id' => 'E9', 'label' => 'Money received', 'value' => 50, 'display' => '$50.00'], ['id' => 'E10', 'label' => 'Money sent', 'value' => 20, 'display' => '$20.00']]],
+    ['id' => 'coach0', 'created_at' => time() - 7 * 86400, 'evidence' => [['id' => 'E1', 'label' => 'Portfolio value', 'value' => 100, 'display' => '$100.00']]]);
+t('weekly card: value against last week, largest holdings, what needs attention, money in and out, all from the reports', strpos($card[0], 'Worth <b>$120.00</b> now, up from $100.00') !== false && strpos($card[0], 'JUP $80.00 (66.7%)') !== false && strpos($card[0], 'XYZ: Critical risk') !== false && strpos($card[0], 'Cash buffer (stablecoins): needs caution') !== false && strpos($card[0], 'received <b>$50.00</b>, sent <b>$20.00</b>') !== false && $card[1][0][0][1] === 'r:coach1' && $card[1][0][1][1] === 'r:trail1');
+
+// Copy-trade guard and rug alarm: which trades count as new buys, which holdings are looked at, how the pull is measured.
+$iso = function ($ts) {
+    return gmdate('Y-m-d\TH:i:s\Z', $ts);
+};
+$tradeItem = function ($ts, $got, $gave, $usd, $anomalous = false) use ($iso) {
+    return ['attributes' => ['block_timestamp' => $iso($ts), 'to_token_address' => $got, 'from_token_address' => $gave, 'volume_in_usd' => (string) $usd, 'tx_hash' => 'tx' . $ts, 'is_anomalous' => $anomalous, 'pool_dex' => 'pumpswap']];
+};
+$tA = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
+$tB = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
+$tC = 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm';
+$rows = \Proofhound\CopyWatch::parse([
+    $tradeItem(1800, $tA, Solana::WSOL, 10), $tradeItem(2000, $tA, Solana::WSOL, 25), $tradeItem(1900, Solana::WSOL, $tC, 40),
+    $tradeItem(1950, Solana::USDC, Solana::WSOL, 99), $tradeItem(2100, $tB, Solana::WSOL, 5, true), $tradeItem(1500, $tC, Solana::WSOL, 7),
+]);
+$nb = \Proofhound\CopyWatch::newBuys($rows, 1600);
+t('copy-trade: new buys skip SOL, stablecoins, anomalous and older trades, newest first, one per token', count($nb) === 1 && $nb[0]['got'] === $tA && $nb[0]['ts'] === 2000 && $rows[0]['ts'] === 2000, json_encode(array_column($nb, 'got')));
+$cwRep = ['subject' => ['symbol' => 'BONK'], 'data' => ['decision' => 'BLOCK'], 'checks' => [['status' => 'fail', 'label' => 'Honeypot test'], ['status' => 'warn', 'label' => 'Money in trading pools']]];
+$cwRow = ['wallet' => $tB, 'label' => null];
+$cwBuy = ['got' => $tA, 'ts' => time() - 120, 'usd' => 42.5, 'tx' => 'abc'];
+$m1 = \Proofhound\CopyWatch::message($cwRow, $cwBuy, $cwRep);
+$cwRep['data']['decision'] = 'WARN';
+$m2 = \Proofhound\CopyWatch::message($cwRow, $cwBuy, $cwRep);
+t('copy-trade: the alert says what was bought and the answer; a guarded buy link only when the answer is not Do not buy', strpos($m1, 'bought BONK') !== false && strpos($m1, 'Do not buy') !== false && strpos($m1, 'honeypot test') !== false && strpos($m1, 'guarded-swap') === false && strpos($m2, 'Be careful') !== false && strpos($m2, 'guarded-swap') !== false && !preg_match('/[\x{2013}\x{2014}]/u', $m1 . $m2), $m1);
+$cand = \Proofhound\RugAlarm::candidates([
+    ['mint' => 'native', 'symbol' => 'SOL', 'value' => 900], ['mint' => Solana::USDC, 'symbol' => 'USDC', 'value' => 500, 'stable' => true],
+    ['mint' => 'J1toso1uCk3RLmjorhTtrVwY9HJ7X8V9yYac6Y7kGCPn', 'symbol' => 'JITOSOL', 'value' => 400], ['mint' => $tC, 'symbol' => 'WIF', 'value' => 3],
+    ['mint' => $tB, 'symbol' => 'JUP', 'value' => 50], ['mint' => $tA, 'symbol' => 'BONK', 'value' => 100],
+]);
+t('rug alarm: holdings looked at skip SOL, stablecoins, staking tokens and dust, largest first', array_column($cand, 'symbol') === ['BONK', 'JUP'], json_encode(array_column($cand, 'symbol')));
+$now0 = time();
+$ps = \Proofhound\Skills\Liquidity::pullShare([
+    ['attributes' => ['kind' => 'remove', 'volume_in_usd' => '300', 'block_timestamp' => $iso($now0 - 3600)]],
+    ['attributes' => ['kind' => 'remove', 'volume_in_usd' => '100', 'block_timestamp' => $iso($now0 - 2 * 86400)]],
+    ['attributes' => ['kind' => 'add', 'volume_in_usd' => '50', 'block_timestamp' => $iso($now0 - 600)]],
+], 100.0, $now0);
+t('rug alarm: the share pulled counts only the last 24 hours of removals against the money left', $ps['removed24'] == 300 && $ps['share'] == 75.0, json_encode($ps));
+
+// Token check: money in the pool locked, and a sale simulated from a real holder's wallet.
+$TK = \Proofhound\Skills\Token::class;
+t('pool lock: 90% or more locked passes, a young unlisted token under 10% fails and under 90% needs caution', $TK::lockVerdict(99.7, true, false) === 'pass' && $TK::lockVerdict(0.0000004, true, false) === 'fail' && $TK::lockVerdict(50.0, true, false) === 'warn');
+t('pool lock: an older or listed token is never failed, a token on its launchpad curve passes, no figure is no data', $TK::lockVerdict(0.0, false, false) === 'info' && $TK::lockVerdict(0.0, true, true) === 'curve' && $TK::lockVerdict(null, true, true) === 'curve' && $TK::lockVerdict(null, true, false) === 'unknown');
+$sv = function ($err, array $logs) use ($TK) {
+    $r = $TK::sellTestVerdict($err, $logs);
+    return $r[0] . ':' . $r[1];
+};
+t('real-wallet sale: a simulation that goes through passes', $sv(null, []) === 'pass:ok');
+t('real-wallet sale: a fee or slippage stop says nothing about the token', $sv('InsufficientFundsForFee', []) === 'unknown:fee' && $sv(['InstructionError' => [3, ['Custom' => 6001]]], ['Program JUP6LkbZbjS1jKKwapdHNy74zcZ3tLUZoi5QNyVTaV4 failed: custom program error: 0x1771']) === 'unknown:slippage');
+t('real-wallet sale: a frozen account, a transfer hook or turned-off transfers fail', $sv(['InstructionError' => [2, ['Custom' => 17]]], ['Program log: Error: Account is frozen', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x11']) === 'fail:token' && $sv(['InstructionError' => [2, 'ProgramFailedToComplete']], ['Program log: TransferHook: blocked']) === 'fail:token' && $sv('x', ['Program log: Error: Transfer is disabled for this mint']) === 'fail:token');
+t('real-wallet sale: a balance error inside the token program is caution, not a fail', $sv(['InstructionError' => [3, ['Custom' => 1]]], ['Program log: Error: insufficient funds', 'Program TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA failed: custom program error: 0x1']) === 'warn:other');
+$methodSrc = (string) file_get_contents(PH_ROOT . '/views/method.php');
+t('rules: the two new rules carry a weight, the sale is critical, and /method lists both', isset(\Proofhound\Risk::WEIGHTS['lp_lock'], \Proofhound\Risk::WEIGHTS['sell_sim']) && in_array('sell_sim', \Proofhound\Risk::CRITICAL, true) && strpos($methodSrc, "['lp_lock'") !== false && strpos($methodSrc, "['sell_sim'") !== false);
+$LL = new Ledger();
+$lc = $LL->addCall(['source' => 'coingecko', 'label' => 'pool', 'endpoint' => '/onchain/networks/solana/pools/x', 'url' => 'u', 'status' => 200, 'ok' => true, 'ms' => 1, 'cached' => false, 'fetched_at' => 'now', 'age' => 0], []);
+$lf = ['lp_locked' => $LL->add($lc, 'Share of the main pool locked or burned', 0.0000004, 'pct_abs', 'data.attributes.locked_liquidity_percentage'), 'pool_age' => $LL->add($lc, 'Age of the oldest active pool', 5.0, 'hours', 'data.attributes.pool_created_at')];
+$lck = null;
+foreach ($TK::checks($LL, $lf, null, ['pools' => [['dex' => 'pumpswap']], 'lock_pool' => ['name' => 'X / SOL', 'dex' => 'pumpswap', 'rank' => 0]], null) as $x) {
+    if ($x['key'] === 'lp_lock') {
+        $lck = $x;
+    }
+}
+t('pool lock: a five-hour-old unlisted token with nothing locked fails, citing the figure', $lck && $lck['status'] === 'fail' && strpos($lck['detail'], '[' . $lf['lp_locked'] . ']') !== false && \Proofhound\Verifier::check($lck['detail'], $LL)['ok']);
+
+// Posts with their sources: built from the report summary, every figure an evidence value, private reports refused.
+$pL = new Ledger();
+$pc = $pL->addSource('test', '', []);
+$pPrice = $pL->add($pc, 'Price', 0.5, 'usd', 'p');
+$pScore = $pL->add($pc, 'Risk score', 12, 'score', 's');
+$pLiq = $pL->add($pc, 'DEX liquidity across all pools', 1310000, 'usd_c', 'l');
+$pRep = function (array $over) use ($pL, $pScore, $pPrice, $pLiq) {
+    return $over + ['id' => 'abc123xy', 'kind' => 'token', 'source' => 'web', 'title' => 'FOO token check', 'subject' => ['symbol' => 'FOO', 'name' => 'Foo'],
+        'summary' => "Foo (FOO) rates **Low risk** with a score of 12/100 [$pScore]. It trades at \$0.5 [$pPrice] with \$1.31M [$pLiq] of DEX liquidity.",
+        'evidence' => array_values($pL->evidence()), 'calls' => array_values($pL->calls())];
+};
+$p1 = \Proofhound\Post::forReport($pRep([]), 'https://example.org');
+t('post: a token check becomes a post that leads with the question and ends with the report link', $p1['ok'] && strpos($p1['post'], 'Is $FOO safe to buy?') === 0 && substr($p1['post'], -strlen('https://example.org/r/abc123xy')) === 'https://example.org/r/abc123xy' && strpos($p1['post'], '[E') === false && strpos($p1['post'], '**') === false, isset($p1['post']) ? $p1['post'] : $p1['error']);
+t('post: it fits X\'s 280 characters with the link counted as 23', $p1['ok'] && $p1['chars'] <= 280 && strpos($p1['intent'], 'https://x.com/intent/post?text=') === 0);
+t('post: reports about one wallet, an account or a private chat are refused', !\Proofhound\Post::forReport($pRep(['kind' => 'trail']))['ok'] && !\Proofhound\Post::forReport($pRep(['kind' => 'wallet']))['ok'] && !\Proofhound\Post::forReport($pRep(['source' => 'chat']))['ok'] && !\Proofhound\Post::offered($pRep(['kind' => 'coach'])));
+$p2 = \Proofhound\Post::forReport($pRep(['summary' => "It trades at \$9.99 [$pPrice]."]), 'https://example.org');
+t('post: a figure that is not in the report\'s evidence is refused', !$p2['ok']);
+$long = str_repeat("Foo trades at \$0.5 [$pPrice] with \$1.31M [$pLiq] of DEX liquidity across its pools today. ", 12);
+$p3 = \Proofhound\Post::forReport($pRep(['summary' => $long]), 'https://example.org');
+$fits = $p3['ok'] && $p3['chars'] <= 280;
+foreach ($p3['ok'] ? $p3['thread'] : [] as $i => $tt) {
+    $fits = $fits && ($i === 0 || \Proofhound\Post::weight($tt) <= 280);
+}
+t('post: a long summary becomes a post and a thread of at most three posts, each within the limit', $fits && count($p3['thread']) <= 3 && count($p3['thread']) >= 2);
+t('post: bidirectional marks are removed and CJK counts double', \Proofhound\Post::plain("A\u{202E}B") === 'AB' && \Proofhound\Post::weight("\u{5927}a") === 3);
+t('post: a generic report leads with its title label, without the date', \Proofhound\Post::lead(['kind' => 'regime', 'title' => 'Market mood: risk-off, Dec 7, 13:24 UTC', 'subject' => []]) === 'Market mood:');
+
+// Review of the 1.4 features: code the CoinGecko MCP server runs is one SDK call with literal arguments, so a number
+// can never be made up; posts never come from reports about a wallet; trades from CoinGecko are validated.
+$cgOk = ["async function run(client) { return await client.simple.price.get({ ids: 'bitcoin', vs_currencies: 'usd' }); }", "async function run(client) {\n  return client.global.get();\n}"];
+$cgBad = ["async function run(c){return {bitcoin:{usd:1}}}", "async function run(client) { const r = await client.global.get(); return r; }", "async function run(client) { return await client.simple.price.get({ ids: x() }); }", "async function run(client) { return await client.simple.price.get({ ids: 'a' }).then(r => ({usd: 1})); }"];
+t('coingecko mcp: one SDK call with literal arguments is accepted', !array_filter(array_map([\Proofhound\CgMcp::class, 'checkCode'], $cgOk)));
+t('coingecko mcp: code that returns its own values or runs logic is refused', count(array_filter(array_map([\Proofhound\CgMcp::class, 'checkCode'], $cgBad))) === count($cgBad));
+$cgL = new \Proofhound\Ledger();
+$cgCall = $cgL->addCall(['source' => 'coingecko-mcp', 'label' => 't', 'ok' => true], []);
+$cgIds = \Proofhound\CgMcp::facts($cgL, $cgCall, ['data' => ['active_cryptocurrencies' => 17000, 'market_cap_percentage' => ['btc' => 53.9, 'eth' => 11.2]]], 'CoinGecko', ['data.market_cap_percentage.btc']);
+t('coingecko mcp: fields keep only the numbers asked for', count($cgIds) === 1 && $cgL->v($cgIds[0]) == 53.9);
+$pw = ['id' => 'abc123', 'kind' => 'news', 'source' => 'web', 'summary' => 'x', 'subject' => ['address' => 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'], 'data' => ['address' => 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN']];
+$pa = ['id' => 'abc124', 'kind' => 'ask', 'source' => 'web', 'summary' => 'x', 'subject' => [], 'data' => ['tools' => [['name' => 'xray_wallet']]]];
+$pt = ['id' => 'abc125', 'kind' => 'token', 'source' => 'web', 'summary' => 'x', 'subject' => ['mint' => 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'], 'data' => []];
+t('post: never offered for a wallet\'s news or an answer that read a wallet, offered for a token check', !\Proofhound\Post::offered($pw) && !\Proofhound\Post::offered($pa) && \Proofhound\Post::offered($pt));
+$cwRows = \Proofhound\CopyWatch::parse([
+    ['attributes' => ['block_timestamp' => '2026-12-07T08:00:00Z', 'to_token_address' => 'javascript:alert(1)', 'from_token_address' => 'So11111111111111111111111111111111111111112', 'tx_hash' => 'x']],
+    ['attributes' => ['block_timestamp' => '2026-12-07T08:01:00Z', 'to_token_address' => 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', 'from_token_address' => 'So11111111111111111111111111111111111111112', 'tx_hash' => '"><b>']],
+]);
+t('copy-trade: trades with a bad token address are dropped, a bad transaction hash is blanked', count($cwRows) === 1 && $cwRows[0]['got'] === 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN' && $cwRows[0]['tx'] === '');
 
 // Chat: the wallet tools exist only in a chat that knows a wallet, and chat answers never reach public lists.
 $tn = function (array $opt) {

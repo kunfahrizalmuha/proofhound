@@ -1,6 +1,6 @@
 # Proofhound audit
 
-**Version 1.3.0 · December 7, 2026 · live site https://proofhound.up.railway.app**
+**Version 1.4.0 · December 7, 2026 · live site https://proofhound.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/). Nothing here asks you to take our word for it.
 
@@ -8,11 +8,11 @@ This page lists every claim that matters, the evidence for it, and the command t
 
 | Area | Result |
 | --- | --- |
-| It works as described | The live site runs on PHP 8.3 in a Railway container. All 203 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 101 offline tests pass. |
+| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 149 offline tests pass. |
 | The numbers are real | Every figure in a report is tied to a stored API response and a JSON path, or to a formula over other figures, and a verifier refuses any figure it cannot trace before a report is saved. An independent script that shares no code with the app reads CoinGecko directly and gets the same SOL price (0.10% apart). |
-| The Solana side is safe | The server never holds a user's key and never signs for a user: swaps come back unsigned, and `/api/tx/send` only relays what the user's wallet signed. The agent's own key signs only receipts and saved verdicts, on devnet. Receipts of the newest live reports match their reports on Solana (3 of 3). |
+| The Solana side is safe | The server never holds a user's key and never signs for a user: swaps come back unsigned, and `/api/tx/send` only relays what the user's wallet signed. The agent's own key signs only receipts and saved verdicts on devnet, and price statements it builds itself under their own prefix (see [Signed prices](#signed-prices)). Receipts of the newest live reports match their reports on Solana (3 of 3). |
 | Secrets stay secret | No key, token or private key is in the code or in any commit. On Railway the secrets are service variables sent through stdin, never typed on a command line or printed. Private files sit outside the web root and are never served (13 paths checked on the live site). |
-| It is safe to use | Our own review and an independent second review found 13 issues: 2 high (each only when a setting is left empty), 1 medium-high, 4 medium, 2 low-medium, 3 low and 1 informational. All are fixed and live; 12 of the 13 fixes are proved by a test. Details in [Security review](#security-review), and what is still open in [Known limits](#known-limits). |
+| It is safe to use | Our own checks and two independent reviews found 22 issues. The first review of the whole app found 13 (2 high, each only when a setting is left empty, 1 medium-high, 4 medium, 2 low-medium, 3 low, 1 informational); the second review of the ten 1.4 features found 9 (1 high, 2 medium, 1 medium-low, 3 low, 2 informational). All are fixed and live, and 20 of the 22 fixes are proved by a test. Details in [Security review](#security-review), and what is still open in [Known limits](#known-limits). |
 
 ## Check it yourself
 
@@ -37,13 +37,15 @@ What each script checks, and its last result, is in [tests/README.md](tests/READ
 
 | Claim | Evidence (December 7, 2026) | Check it |
 | --- | --- | --- |
-| The site works on PHP 8.3, not only on the PHP 7.2 it was built on | 203 pages (every sitemap entry plus the app pages) fetched from the live container: no error status, no PHP notice, no dash in the visible text. A scan of 113 PHP files finds no construct PHP 8 refuses (unparenthesized nested ternaries, reserved words, removed functions). | page sweep, `tests/verify_live.py` |
+| The site works on PHP 8.3, not only on the PHP 7.2 it was built on | 231 pages (every sitemap entry plus the app pages) fetched from the live container: no error status, no PHP notice, no dash in the visible text. A scan of 113 PHP files finds no construct PHP 8 refuses (unparenthesized nested ternaries, reserved words, removed functions). | page sweep, `tests/verify_live.py` |
 | The agents work, not just the pages | Eleven agents started through the live job API, the same one the browser uses: Token check (BONK, 109 of 109 figures traced), Chart check (43 of 43), Price swings (28 of 28), Supply check (27 of 27), Top traders (33 of 33), Rug pull watch (13 of 13), Network check (37 of 37), Busiest DEXes (70 of 70), About to graduate (87 of 87), Wallet trades (73 of 73) and Money trail (57 of 57). | the reports on the live site |
 | Every figure is traced | The newest reports on the live site that carry figures trace all of them (11 of 11). The verifier is attacked daily on `/eval` with altered, miscited, unit-swapped and invented figures. | `tests/verify_live.py`, `/eval` |
 | The numbers come from CoinGecko | SOL on the live site against CoinGecko read directly by a script that shares no code with the app: 0.10% apart (the site caches for seconds to minutes). Every report links each figure to the stored response of the call it came from. | `tests/verify_live.py` |
 | Reports cannot be changed silently | Each report's SHA-256 is written to Solana devnet in a Memo transaction signed by the agent. The receipts of the three newest anchored reports on the live site match. | `tests/verify_live.py`, `/receipts` |
 | The bot works on the server | Telegram's `getWebhookInfo` points at `https://proofhound.up.railway.app/api/telegram` with no pending update and no error; the webhook refuses any request without its secret header. | `tests/verify_live.py` |
 | The MCP server is real | It lists 37 tools on the live site and refuses a batch over 20 messages. | `tests/verify_live.py` |
+| The 1.4 features work | The Telegram group guard answered `$BONK`, a pasted mint and `/check@proofhoundbot JUP` against a mock Telegram server, stayed silent for wallets, `$100`, bots and other bots' commands, and only admins could turn it off. A copy-trade follow on a real active trader caught two new buys and ran Check before you buy on each; a rug alarm fired once on a token whose pool money was pulled out. Just graduated checked four real graduations (38 of 38 figures traced each run). Two new Token check rules ran on eight tokens (every figure traced). | `tests/run.php`, the reports |
+| Signed prices can be checked on Solana | A price statement signed by the agent key, with the instruction for Solana's Ed25519 signature program, was accepted by that program in a devnet simulation, and a copy with one bit changed was refused. The live oracle's statement verifies and a doubled price does not. | `tests/verify_live.py`, `tests/run.php` |
 | Payments work end to end | A paid report over x402 was bought on devnet: the payer sent 1,000,000 lamports with the Solana Pay reference, Proofhound found and checked the transfer and returned the report. | transaction below |
 
 ### On Solana devnet
@@ -86,6 +88,26 @@ This is a code review plus tests, not a paid penetration test. What is still ope
 | 12 | Low | Some limits could be stepped around: three account actions opened a practice account without the opening limit, parallel requests could slip past a limit, and limit counters were never deleted. | Every path that opens an account uses the same limit; each limit step is one atomic statement; old counters are pruned. | `tests/security_unit.php` (2 checks) |
 | 13 | Info | `CRON_SECRET` travelled in URLs, where access logs keep it, and the real-time worker received the CoinGecko key from the server. | The secret travels in the `X-Cron-Secret` header and must be 16 characters or more; the worker reads its own key. | `tests/security_http.py` (2 checks) |
 
+### Second review: the ten 1.4 features
+
+The same way, on the same day: a separate AI reviewer read only the new code (the group guard, the rug alarm, the copy-trade guard, CoinGecko's MCP server in the chat, the signed price oracle, Just graduated, posts with sources, the two new Token check rules and the weekly card).
+
+| # | Severity | What could go wrong | Fix | Proof |
+| --- | --- | --- | --- | --- |
+| 1 | High | A 300 KB "signature" sent to `/api/oracle/verify` made the base58 decoder run for minutes; eight such requests would hold every web worker. | The oracle refuses any signature that is not 80 to 90 base58 characters before decoding, and the decoder refuses input over 128 characters. | `tests/security_http.py` (refused in under two seconds), `tests/run.php` (2 checks) |
+| 2 | Medium | The public agent page listed the newest alerts, which now include rug alarms and followed buys that point to someone's wallet. | The agent page shows token alerts only; wallet alerts, rug alarms and followed buys are never listed. | `tests/security_http.py` |
+| 3 | Medium | The language model's code ran on CoinGecko's MCP server, and any number it returned became evidence, so code that returned a constant could plant a "sourced" figure. | Only one SDK call with literal arguments is accepted, and its result is used as CoinGecko returned it; the model picks numbers by JSON path, never by computing them. | `tests/run.php` (3 checks: accepted, refused, fields) |
+| 4 | Medium-low | One address could fill the copy-trade list with many client IDs, and the loop read few wallets per tick. | At most 15 follows per visitor address, 300 in all, wallets read per tick grow with the list (up to 20), at most 4 fresh buy checks per tick, and a limit on the bot's follow button. | `tests/security_http.py` (copy-trade checks) |
+| 5 | Low | One group could use the whole hourly budget of new checks, lookups were not budgeted, and help or refusal replies were not limited. | 30 checks per group per hour (the shared budget is 120), a global lookup budget, and at most three help or status replies per person per five minutes. | Code review (Telegram limits need a live bot) |
+| 6 | Low | The sell test used a top holder, often an insider that a honeypot lets sell. | Recent buyers from the trade sample are tried first; when a top holder is used, the check says so and that a buyer's sale would be stronger. | The Token check reports (BONK and WIF sold from a recent buyer's wallet) |
+| 7 | Info | The oracle accepted loosely typed fields, could sign a price of zero, and signed prices from thin pools. | Exact field types, no zero or unwritable price, and a token whose pools hold under 10,000 USD is not signed; the pools' money is now part of the signed statement. | `tests/run.php` (oracle checks) |
+| 8 | Low | A post could be built from the news about a wallet's holdings or from an answer that read a wallet. | Posts are refused for any report about a wallet address and any answer that used a wallet tool. | `tests/run.php` |
+| 9 | Info | Trade fields from CoinGecko reached links unchecked, the MCP server's full URL was stored, and its replies had no size limit. | Addresses and hashes are validated, only the host is stored, and replies over 2 MB are cut off. | `tests/run.php` |
+
+### Signed prices
+
+The oracle signs with the agent's key, the same one that signs receipt memos and attestations. The three never mix: an oracle message starts with `proofhound:oracle:v1` on its own line, a receipt memo with `proofhound:v1:`, and an attestation is a Solana transaction; the oracle signs only statements it builds itself from CoinGecko's answer, never input from a caller.
+
 Found in our own checks and fixed the same day:
 
 - **Broken symbols in scheduled reports.** On Windows, PHP 7.2 starts in a code-page locale where upper-casing rewrites bytes above 127, so a token named "大A" turned into invalid text and its report was stored without a title. The app now sets a neutral locale at start, the broken report was rebuilt, and a test guards it.
@@ -107,11 +129,11 @@ The review also checked these, and they were already fine:
 
 ```bash
 php tests/security_unit.php     # 22 checks on the app code, with a throwaway database and no network
-python tests/security_http.py   # 13 checks over HTTP against a local copy it starts on 127.0.0.1:8239
-python tests/verify_live.py     # 20 read-only checks against the live site
+python tests/security_http.py   # 20 checks over HTTP against a local copy it starts on 127.0.0.1:8239
+python tests/verify_live.py     # 22 read-only checks against the live site
 ```
 
-Last results (December 7, 2026): 22 of 22, 13 of 13 and 20 of 20 passed.
+Last results (December 7, 2026): 22 of 22 and 20 of 20 passed; the live checks are listed in [tests/README.md](tests/README.md).
 
 ## Secrets
 
@@ -135,4 +157,6 @@ Last results (December 7, 2026): 22 of 22, 13 of 13 and 20 of 20 passed.
 - Receipts and saved verdicts are sent on devnet. With `ANCHOR_CLUSTER=mainnet-beta`, every report a visitor starts would cost the agent wallet a fee; that setting is not used.
 - CoinGecko records liquidity events only on some DEXes (PumpSwap and Meteora DAMM v2), and its top trader data is in Beta; the reports say so when a token is not covered.
 - Rate limits are per visitor address, with a hard hourly stop for everyone. They stop one visitor from spending the API keys; a large flood from many addresses still meets only Railway's edge.
-- The security review was done by us and by an AI reviewer. No outside firm has tested the site.
+- The group guard sees pasted addresses only when the bot is a group admin (or its privacy mode is off); its limits are proved by code review, since testing them needs a live bot in a live group.
+- The keyless CoinGecko MCP server has shared limits, and its data can lag the Pro API a little; the chat uses it only for questions Proofhound's own agents do not cover.
+- The security reviews were done by us and by AI reviewers. No outside firm has tested the site.

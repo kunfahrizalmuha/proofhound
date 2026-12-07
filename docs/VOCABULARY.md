@@ -38,10 +38,16 @@ One set of names for the website, the Telegram bot, the guides, the MCP tool des
 | One-tap exit | Sell a token (one-tap exit) | Sell |
 | Limit order, DCA | Buy later at a price (limit order), buy in parts on a schedule (DCA) | Limit or DCA |
 | Words explained (bot /words) | Words explained | Words explained |
+| Group guard, scam shield | Telegram group guard (the bot answers every token posted in a group) | Group guard |
+| Copy-trade guard, copy watch | Follow a wallet's buys (each new buy gets a Check before you buy) | Follow its buys, Alert me when it buys |
+| Rug alarm | Rug alarm for your wallets (money pulled from the pools of tokens a followed wallet holds) | Rug alarm |
+| Weekly card | Weekly wallet report card | Report card |
+| Oracle, signed price | Signed prices for other agents | Signed price |
+| Share post, X post | Post with its sources | Write a post, Share as a post |
 
 ## The extra agents
 
-Twenty agents plug into one registry, so each is on the website (/skills and /s/{kind}), in the bot, in the chat and on the MCP server at once.
+Twenty-one agents plug into one registry, so each is on the website (/skills and /s/{kind}), in the bot, in the chat and on the MCP server at once.
 
 | Kind | Name to use |
 |---|---|
@@ -65,19 +71,21 @@ Twenty agents plug into one registry, so each is on the website (/skills and /s/
 | network | Network check (how busy Solana is and what a swap costs in fees) |
 | dexes | Busiest DEXes (the Solana trading apps with the most trading) |
 | launchpad | About to graduate (launchpad tokens close to leaving their bonding curve) |
+| graduated | Just graduated (the newest graduations, each checked in its first hours) |
 
 ## Words
 
 - Every number "comes with its source"; a report is "100% grounded" when every figure is traced.
 - Risk levels: Low, Moderate, High, Critical; the score runs 0 to 100 and higher is riskier.
 - DEX: a trading app on Solana where people swap tokens (Raydium, Orca, Meteora, PumpSwap). Bonding curve: the starting price formula of a launchpad such as pump.fun; a token "graduates" when the curve fills and it moves to a normal trading pool.
+- Token check rules added in 1.4: Money in the pool locked (money that cannot be pulled out of the main pool), Selling works from a real wallet (a real holder's sale, simulated on Solana).
 - Liquidity: the money in trading pools. Market cap, holders, mint authority (printing new tokens), freeze authority (freezing your tokens), honeypot (you can buy but not sell): explain once, then use the plain phrase.
 - No en or em dashes anywhere.
 
 ## Facts (December 2026)
 
-- 57 entries in the A to Z catalog (/skills), each with a guide; 20 of them are the extra agents above.
-- 37 MCP tools, 55 bot commands, 218 risk checks across the agents, 53 CoinGecko endpoints, 101 offline tests plus 22 security unit checks, 13 security HTTP checks and 20 live checks.
+- 64 entries in the A to Z catalog (/skills), each with a guide; 21 of them are the extra agents above.
+- 39 MCP tools, 56 bot commands plus 3 for groups, 230 risk checks across the agents, 23 Token check rules, 53 CoinGecko REST endpoints plus CoinGecko's MCP server in the chat, 141 offline tests plus 22 security unit checks, 18 security HTTP checks and the live checks.
 - Live at https://proofhound.up.railway.app (one Railway service, PHP 8.3); the code is at https://github.com/kunfahrizalmuha/proofhound.
 - `php bin/proofhound.php dryrun` simulates every feature that moves funds on mainnet without funds, signs with throwaway keys, simulates receipts and attestations on devnet, and runs the practice account end to end.
 - Receipts and attestations are sent for real on devnet (the agent wallet is funded with devnet SOL), and a paid report over x402 was bought end to end with a devnet payer.

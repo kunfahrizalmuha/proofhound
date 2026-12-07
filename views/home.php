@@ -175,7 +175,7 @@ use Proofhound\Markdown;
     <li><h3>Gather</h3><p>Up to 13 CoinGecko endpoints, fetched in parallel: onchain market data, pools, top holders, security flags, candles, trades, coin profile, sector peers and insights.</p></li>
     <li><h3>Cross-check on Solana</h3><p>The mint account is read straight from a Solana RPC: mint and freeze authority, Token-2022 extensions such as permanent delegate or transfer fees.</p></li>
     <li><h3>Test a real trade</h3><p>Jupiter quotes a 1 SOL buy and the sell-back. A token you cannot sell, or one with a large round-trip cost, fails here.</p></li>
-    <li><h3>Score, write, verify</h3><p>21 fixed rules score the risk, including copycats, holders joining or leaving, and real or fake trading. The memo is written from the evidence ledger, and a verifier rejects any figure it cannot trace.</p></li>
+    <li><h3>Score, write, verify</h3><p>23 fixed rules score the risk, including a sale simulated from a real holder's wallet, money locked in the pool, copycats, holders joining or leaving, and real or fake trading. The memo is written from the evidence ledger, and a verifier rejects any figure it cannot trace.</p></li>
     <li><h3>Sign a receipt</h3><p>The report's SHA-256 is written to Solana in a Memo transaction signed by the agent's own key, so anyone can prove it was not edited.</p></li>
   </ol>
 </section>

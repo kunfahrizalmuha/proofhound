@@ -1,6 +1,7 @@
 <?php
 namespace Proofhound\Skills;
 
+use Proofhound\CgMcp;
 use Proofhound\Ctx;
 use Proofhound\Agent;
 use Proofhound\Demo;
@@ -18,6 +19,13 @@ class Ask
 {
     const MAX_ROUNDS = 5;
     const MAX_CALLS = 6;
+    // Questions about CoinGecko data the Solana tools do not cover: other chains' coins, the whole market,
+    // categories, exchanges, NFTs, history. Only then is the CoinGecko SDK tool offered (it costs tokens to describe).
+    const SDK_MATCH = '/\b(btc|bitcoin|eth|ethereum|bnb|xrp|doge|dogecoin|cardano|tron|ton|sui|avax|polkadot|litecoin|exchanges?|binance|coinbase|kraken|nfts?|categor(?:y|ies)|dominance|all[- ]?time|ath|atl|history|historical|ranks?|ranked|global market|total market|whole market|crypto market|derivatives?|treasur(?:y|ies)|etfs?|fear|greed|coingecko)\b/';
+
+    // One CoinGecko MCP client per run, so its session and its call budget are shared by every tool call of one answer.
+    private static $sdk = null;
+    private static $sdkRun = null;
 
     // The tools for one question: the core research tools, the registry skills the question is
     // about (all of them are callable, only the relevant ones are offered to save tokens), and,
@@ -42,6 +50,13 @@ class Ask
                 $sc = Registry::schema($m);
                 $out[] = $fn($m['mcp'], $m['blurb'], (array) $sc['properties'], $sc['required']);
             }
+        }
+        if (CgMcp::enabled() && preg_match(self::SDK_MATCH, $l)) {
+            $out[] = $fn('coingecko_sdk', 'CoinGecko data the other tools do not cover (any coin such as Bitcoin or Ethereum, the whole market, categories, exchanges, NFTs, derivatives, treasuries, history), read through CoinGecko\'s official MCP server. Pass exactly one SDK call whose result is returned as it is, for example async function run(client) { return await client.simple.price.get({ ids: \'bitcoin\', vs_currencies: \'usd\' }); } (literal arguments only; code that computes or builds its own result is refused), and list the JSON paths you need in fields, for example ["data.market_cap_percentage.btc"]. Methods: client.simple.price.get({ ids, vs_currencies, include_24hr_change: true, include_market_cap: true }), client.coins.markets.get({ vs_currency, ids }), client.coins.getID(id, { localization: false, tickers: false, community_data: false, developer_data: false }), client.coins.marketChart.get(id, { vs_currency, days }), client.coins.categories.get(), client.global.get(), client.search.trending.get(), client.exchanges.getID(id), client.nfts.getID(id). Shapes: simple.price returns { bitcoin: { usd, usd_24h_change, usd_market_cap } }; global.get() returns { data: { total_market_cap: { usd }, market_cap_percentage: { btc, eth }, market_cap_change_percentage_24h_usd } }; coins.markets returns an array of { id, current_price, market_cap, market_cap_rank, price_change_percentage_24h }. Read everything you need in one call; at most two calls per answer, and a failed call returns the error so you can fix the code.', [
+                'code' => ['type' => 'string', 'description' => 'TypeScript: async function run(client) { return await client.<method>(<literal arguments>); }'],
+                'fields' => ['type' => 'array', 'items' => ['type' => 'string'], 'description' => 'JSON paths of the numbers you need in the result, for example bitcoin.usd or data.total_market_cap.usd'],
+                'intent' => ['type' => 'string', 'description' => 'What the code reads, in a few words'],
+            ], ['code']);
         }
         $client = isset($opt['client']) ? (string) $opt['client'] : '';
         if ($client !== '' && Demo::has($client)) {
@@ -172,7 +187,9 @@ class Ask
                 continue;
             }
             $ctx->end($s, 'ok', 'Drafted the answer');
-            $answer = trim(str_replace(["\u{2014}", "\u{2013}"], [', ', '-'], $r['text']));
+            // Some models write evidence tags in full-width brackets (【E1】); the site and the verifier read [E1].
+            $answer = trim(str_replace(["\u{2014}", "\u{2013}", "\u{3010}", "\u{3011}"], [', ', '-', ' [', ']'], $r['text']));
+            $answer = preg_replace('/ +\[/', ' [', $answer);
             break;
         }
 
@@ -235,6 +252,9 @@ class Ask
         }
         if (in_array($name, ['account_portfolio', 'demo_swap', 'set_price_alert'], true)) {
             return self::accountTool($ctx, $name, $a, $client, $opt);
+        }
+        if ($name === 'coingecko_sdk') {
+            return self::sdkTool($ctx, $a);
         }
         $reg = Registry::byField('mcp', $name);
         if ($reg && empty($reg['hidden'])) {
@@ -361,6 +381,47 @@ class Ask
             return ['ok' => false, 'text' => 'The tool failed: ' . ($T && isset($T['error']) ? $T['error'] : 'no data'), 'section' => null];
         }
         return self::factsResult($L, $before, $T, $memo, $title, $name, $mint);
+    }
+
+    // CoinGecko's MCP server: runs the model's SDK code there, records the call, and returns the numeric leaves of
+    // the result as tagged facts, so the verifier traces any figure the answer takes from it.
+    public static function sdkTool(Ctx $ctx, array $a): array
+    {
+        $runKey = $ctx->runId !== null ? $ctx->runId : spl_object_hash($ctx);
+        if (self::$sdk === null || self::$sdkRun !== $runKey) {
+            self::$sdk = new CgMcp($ctx->L);
+            self::$sdkRun = $runKey;
+        }
+        $code = trim((string) (isset($a['code']) ? $a['code'] : ''));
+        $intent = trim((string) (isset($a['intent']) ? $a['intent'] : ''));
+        $s = $ctx->begin('fetch', 'Reading CoinGecko through its MCP server' . ($intent !== '' ? ': ' . mb_substr($intent, 0, 60) : ''));
+        $r = self::$sdk->execute($code, $intent);
+        if (!$r['ok']) {
+            $ctx->end($s, 'warn', mb_substr((string) $r['error'], 0, 160));
+            return ['ok' => false, 'text' => 'The CoinGecko SDK call failed: ' . $r['error'] . (strpos((string) $r['error'], 'At most') === 0 ? '' : ' Fix the code and call again if needed.'), 'section' => null];
+        }
+        $L = $ctx->L;
+        $fields = isset($a['fields']) && is_array($a['fields']) ? array_slice(array_map('strval', $a['fields']), 0, 20) : [];
+        $ids = CgMcp::facts($L, $r['call'], $r['result'], 'CoinGecko' . ($intent !== '' ? ' (' . mb_substr($intent, 0, 40) . ')' : ''), $fields);
+        $ctx->end($s, 'ok', count($ids) . ' figures read');
+        if (!$ids) {
+            return ['ok' => true, 'text' => "CoinGecko SDK result (no figures):\n" . mb_substr($r['text'], 0, 1500), 'section' => null];
+        }
+        $ev = $L->evidence();
+        $lines = [];
+        $short = [];
+        foreach ($ids as $i => $id) {
+            $lines[] = $id . ' | ' . $ev[$id]['label'] . ' | ' . $ev[$id]['display'];
+            if ($i < 6) {
+                $short[] = $ev[$id]['label'] . ' ' . $ev[$id]['display'] . ' [' . $id . ']';
+            }
+        }
+        $summary = 'From CoinGecko\'s MCP server: ' . implode('; ', $short) . '.';
+        return [
+            'ok' => true,
+            'text' => "CoinGecko data (official MCP server)\nFacts (TAG | label | value):\n" . implode("\n", $lines),
+            'section' => ['title' => 'CoinGecko data', 'summary' => $summary, 'md' => $summary],
+        ];
     }
 
     // The tool's new ledger entries as tagged lines, the deciding ones first, with its checks.

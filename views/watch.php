@@ -47,7 +47,18 @@
     <div data-watch-wallets>
       <div class="sk-row"><span class="sk-line w70"></span></div>
     </div>
-    <p class="muted small">Add one from any <a href="/wallet">wallet scan</a> with “Alert me”. The agent scans the wallet again on schedule and alerts you when it drifts outside its safety rules.</p>
+    <p class="muted small">Add one from any <a href="/wallet">wallet scan</a> with “Alert me”. The agent scans the wallet again on schedule and alerts you when it drifts outside its safety rules, or when money is pulled out of the trading pools of something it holds (a rug alarm).</p>
+  </section>
+
+  <section class="panel" aria-labelledby="w-copy-h">
+    <div class="panel-head">
+      <h2 class="panel-title" id="w-copy-h">Wallets whose buys you follow</h2>
+      <p class="muted small" data-copy-next></p>
+    </div>
+    <div data-copy-wallets>
+      <div class="sk-row"><span class="sk-line w70"></span></div>
+    </div>
+    <p class="muted small">Tap “Follow its buys” on a wallet scan, Wallet trades or Money trail report. When that wallet buys a token, the agent runs Check before you buy on it first and tells you the answer, so you never copy a trade blind. Nothing is bought for you.</p>
   </section>
 
   <section class="panel" aria-labelledby="w-alerts-h">

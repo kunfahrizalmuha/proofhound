@@ -57,7 +57,19 @@ $callLink = function ($cid) use ($r) {
       <?php endif; ?>
       <a class="btn btn-ghost" href="<?= e(\Proofhound\Telegram::link('r_' . $r['id'])) ?>" target="_blank" rel="noopener"><?= icon('send') ?><span>Telegram</span></a>
       <button type="button" class="btn btn-ghost" data-copy="<?= e(base_url() . '/r/' . $r['id']) ?>" data-copy-label="Link copied"><?= icon('link') ?><span>Copy link</span></button>
+      <?php if (\Proofhound\Post::offered($r)): ?>
+      <button type="button" class="btn btn-ghost" data-post="<?= e($r['id']) ?>" aria-controls="post-panel-<?= e($r['id']) ?>" aria-expanded="false"><?= icon('file-text') ?><span>Write a post</span></button>
+      <?php endif; ?>
     </div>
+    <?php if (\Proofhound\Post::offered($r)): ?>
+    <section class="post-panel" id="post-panel-<?= e($r['id']) ?>" data-post-panel hidden aria-label="A post with its sources">
+      <div class="post-head">
+        <h2 class="post-title">A post with its sources</h2>
+        <button type="button" class="icon-btn sm" data-post-close aria-label="Close the post"><?= icon('x') ?></button>
+      </div>
+      <div class="post-body" data-post-body aria-live="polite"></div>
+    </section>
+    <?php endif; ?>
     <?php
     // More checks on the same token or wallet: the other agents that take this subject, one tap each.
     $more = [];
@@ -78,6 +90,10 @@ $callLink = function ($cid) use ($r) {
         if ($mm) {
             $moreBtns[] = '<a class="chip" href="/?kind=' . e($mk) . '&amp;mint=' . e(rawurlencode($moreArg)) . '" data-run-link data-kind="' . e($mk) . '" data-mint="' . e($moreArg) . '"><span aria-hidden="true">' . e($mm['emoji']) . '</span>&nbsp;' . e($mm['label']) . '</a>';
         }
+    }
+    // Copy-trade guard: an alert each time this wallet buys a token, with that buy checked first.
+    if ($moreBtns && in_array($kind, ['wallet', 'trail', 'trades'], true)) {
+        $moreBtns[] = '<button type="button" class="chip" data-copy-watch="' . e($moreArg) . '" title="Get an alert each time this wallet buys a token, with Check before you buy run on that token first"><span aria-hidden="true">&#x1F514;</span>&nbsp;<span>Follow its buys</span></button>';
     }
     ?>
     <?php if ($moreBtns): ?>

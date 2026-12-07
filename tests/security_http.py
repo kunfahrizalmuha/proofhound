@@ -96,8 +96,46 @@ try:
         con.execute("INSERT INTO activity (kind, message, run_id, data, created_at) VALUES ('ask', ?, ?, '{}', ?)", (title, rid, now))
     con.commit()
     con.close()
+    con = sqlite3.connect(db)
+    for kind, msg in [('copy', 'PRIVATE COPY ALERT 991'), ('rug', 'PRIVATE RUG ALERT 991'), ('wallet', 'PRIVATE WALLET ALERT 991'), ('move', 'PUBLIC TOKEN ALERT 991')]:
+        con.execute("INSERT INTO alerts (client, mint, symbol, kind, message, created_at) VALUES ('c', 'm', 'S', ?, ?, ?)", (kind, msg, now))
+    con.commit()
+    con.close()
     log = req('/agent')[1]
     check('[7] the agent log leaves out chat questions and keeps public ones', 'PRIVATE CHAT QUESTION 7731' not in log and 'PUBLIC QUESTION 7731' in log)
+    check('[7] the agent page shows token alerts only, never wallet alerts, rug alarms or followed buys', 'PRIVATE' not in log.replace('PRIVATE CHAT', '') and 'PUBLIC TOKEN ALERT 991' in log)
+
+    # Signed prices: only what the oracle builds is signed, and a changed field fails verification.
+    check('oracle: a request without an asset is refused', req('/api/oracle', headers={'X-Forwarded-For': '2.2.2.2'})[0] == 422)
+    oq = req('/api/oracle?coin=solana', headers={'X-Forwarded-For': '2.2.2.2'})
+    if oq[0] == 200:
+        oj = json.loads(oq[1])
+        # Each check comes from another visitor address: the test server allows three lookups per visitor.
+        ver = lambda st, sig, ip: json.loads(req('/api/oracle/verify', 'POST', json.dumps({'statement': st, 'signature': sig}), {'Content-Type': 'application/json', 'X-Forwarded-For': ip})[1])
+        bad = dict(oj['statement'], price_usd='1')
+        check('oracle: a signed price verifies, and the same signature on a changed price does not', ver(oj['statement'], oj['signature'], '3.3.3.3').get('valid') is True and ver(bad, oj['signature'], '4.4.4.4').get('valid') is False)
+    else:
+        check('oracle: a signed price could be read (needs CoinGecko)', False, oq[0])
+
+    # Copy-trade guard: following a wallet's buys needs a client ID and a real address, and only the owner can stop it.
+    ca, cb = {'X-Client-Id': 'a' * 32, 'Content-Type': 'application/json'}, {'X-Client-Id': 'b' * 32, 'Content-Type': 'application/json'}
+    check('copy-trade: following without a client ID is refused', req('/api/copy-watch', 'POST', '{}', {'Content-Type': 'application/json'})[0] == 400)
+    check('copy-trade: an address that is not a wallet is refused', req('/api/copy-watch', 'POST', json.dumps({'wallet': 'not-an-address'}), ca)[0] == 422)
+    added = req('/api/copy-watch', 'POST', json.dumps({'wallet': '9xTJhGFxQrcmnHRixJepUP3o2RKXBuRc7yWDqkVEe6MC'}), ca)
+    cid = (json.loads(req('/api/copy-watch', headers=ca)[1]).get('wallets') or [{}])[0].get('id')
+    other = json.loads(req('/api/copy-watch/%s' % cid, 'DELETE', None, cb)[1]).get('ok')
+    own = json.loads(req('/api/copy-watch/%s' % cid, 'DELETE', None, ca)[1]).get('ok')
+    check('copy-trade: another visitor cannot stop someone else\'s follow, the owner can', added[0] == 200 and other is False and own is True, (added[0], other, own))
+
+    # The oracle refuses a long signature at once instead of decoding it (a slow decode could hold every worker).
+    # A fresh visitor address (the right-most X-Forwarded-For entry), since the checks above used up the lookup budget.
+    fresh = {'X-Forwarded-For': '1.0.0.9'}
+    st = (json.loads(req('/api/oracle?coin=solana', headers=fresh)[1]) or {}).get('statement') or {'v': 1}
+    t0 = time.time()
+    c = req('/api/oracle/verify', 'POST', json.dumps({'statement': st, 'signature': '2' * 300000}), dict(fresh, **{'Content-Type': 'application/json'}))
+    # php -S prints a startup notice for a large request body before the app runs; the answer is the JSON after it.
+    body = c[1][c[1].find('{'):] if '{' in c[1] else c[1]
+    check('[review 1] a 300 KB signature is refused in under two seconds', c[0] == 200 and json.loads(body).get('valid') is False and time.time() - t0 < 2.0, (c[0], body[:120], round(time.time() - t0, 2)))
 
     # Private files are outside the web root.
     paths = ['/.env', '/data/proofhound.sqlite', '/src/Web.php', '/deploy/railway/start.sh', '/Dockerfile', '/.git/config', '/tests/security_unit.php', '/.ENV']

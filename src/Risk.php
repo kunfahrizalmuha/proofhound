@@ -32,10 +32,12 @@ class Risk
         'wash' => 12,
         'bundle' => 15,
         'deployer' => 15,
+        'lp_lock' => 20,
+        'sell_sim' => 35,
     ];
 
     // Failing any of these puts the token at High risk or worse whatever the score.
-    const CRITICAL = ['mint_authority', 'freeze_authority', 'token_program', 'honeypot', 'sell_route', 'authenticity'];
+    const CRITICAL = ['mint_authority', 'freeze_authority', 'token_program', 'honeypot', 'sell_route', 'authenticity', 'sell_sim'];
 
     public static function check(string $key, string $label, string $status, string $detail, array $evidence = []): array
     {

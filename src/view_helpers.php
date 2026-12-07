@@ -203,7 +203,8 @@ function token_glance(array $r): string
     ];
     $sec = [
         $cell('Mint authority (onchain)', 'Mint authority'), $cell('Freeze authority (onchain)', 'Freeze authority'), $cell('Honeypot flag', 'Honeypot'),
-        $cell('Round-trip cost', 'Sell-back cost'), $cell('Supply held by the top 10 holders', 'Top 10'), $cell('Holder count', 'Holders'),
+        $cell('Round-trip cost', 'Sell-back cost'), $cell('SOL the simulated sale should return', 'Real-wallet sale'), $cell('Share of the main pool locked or burned', 'Pool money locked'),
+        $cell('Supply held by the top 10 holders', 'Top 10'), $cell('Holder count', 'Holders'),
         $cell('Developer wallet holding', 'Developer holds'), $cell('Developer wallet SOL balance', 'Developer SOL'), $cell('Bonding curve progress', 'Bonding curve'),
         $cell('Graduated at', 'Graduated'), $cell('GeckoTerminal trust score', 'GT score'), $cell('Other Solana tokens using this ticker', 'Copycats'),
     ];

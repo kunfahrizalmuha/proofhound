@@ -6,7 +6,7 @@ namespace Proofhound\Skills;
 // agents all read this list, so a skill added here is usable everywhere at once.
 class Registry
 {
-    const CLASSES = ['Swap', 'Regime', 'Derivs', 'Listings', 'Launchpad', 'Dexes', 'Network', 'Venues', 'XStocks', 'Treasuries', 'Whales', 'Liquidity', 'Traders', 'Chart', 'Swings', 'Supply', 'Nft', 'Coach', 'Trail', 'Trades', 'TimeMachine'];
+    const CLASSES = ['Swap', 'Regime', 'Derivs', 'Listings', 'Launchpad', 'Graduated', 'Dexes', 'Network', 'Venues', 'XStocks', 'Treasuries', 'Whales', 'Liquidity', 'Traders', 'Chart', 'Swings', 'Supply', 'Nft', 'Coach', 'Trail', 'Trades', 'TimeMachine'];
     const FILLER = ['of', 'for', 'on', 'in', 'the', 'show', 'me', 'check', 'run', 'please', 'what', 'whats', "what's", 'is', 'are', 'who', 'about', 'token', 'coin', 'a', 'an', 'to', 'and', 'my', 'do', 'does', 'how', 'with', 'tell', 'give', 'get', 'now', 'today', 'right', 'at', 'it', 'its'];
 
     private static $all = null;

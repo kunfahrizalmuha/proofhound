@@ -307,6 +307,11 @@ function b58_decode(string $str)
     if ($str === '') {
         return '';
     }
+    // Addresses, signatures and blockhashes are at most 90 characters. The loop below is quadratic, so a long
+    // string from a visitor could hold a worker for minutes: anything past 128 characters is refused.
+    if (strlen($str) > 128) {
+        return null;
+    }
     $bytes = [0];
     $len = strlen($str);
     for ($i = 0; $i < $len; $i++) {

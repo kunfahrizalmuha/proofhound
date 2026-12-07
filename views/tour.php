@@ -56,7 +56,7 @@ $llm = \Proofhound\Llm::available();
     </li>
     <li class="tour-step">
       <h2>Use it from a wallet or another agent</h2>
-      <p>Check before you buy is a Solana Action (Blink) that builds the swap only when the answer is not Do not buy, selling is a Blink too, other agents get twenty-seven MCP tools or can pay per report over HTTP 402 on Solana, and there is a Telegram bot.</p>
+      <p>Check before you buy is a Solana Action (Blink) that builds the swap only when the answer is not Do not buy, selling is a Blink too, other agents get thirty-nine MCP tools or can pay per report over HTTP 402 on Solana, and there is a Telegram bot.</p>
       <code class="mono snippet break">claude mcp add --transport http proofhound <?= e($base) ?>/mcp</code>
       <div class="btn-row"><button type="button" class="btn btn-secondary sm" data-copy="claude mcp add --transport http proofhound <?= e($base) ?>/mcp" data-copy-label="Command copied"><?= icon('copy') ?><span>Copy MCP command</span></button><a class="btn btn-ghost sm" href="/guard"><?= icon('link') ?><span>Blink and API</span></a><a class="btn btn-ghost sm" href="/pay"><?= icon('coins') ?><span>Pay per report</span></a><a class="btn btn-ghost sm" href="<?= e(\Proofhound\Telegram::link()) ?>" target="_blank" rel="noopener"><?= icon('send') ?><span>Telegram bot</span></a></div>
     </li>

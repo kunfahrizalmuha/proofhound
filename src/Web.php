@@ -13,7 +13,7 @@ class Web
         self::rememberPublicUrl();
 
         // Pages that make a fresh CoinGecko or Solana call for any address someone types share one budget per visitor.
-        $lookup = (bool) preg_match('#^/(?:receipt/|api/verify/|api/attestation/|api/actions/(?:guarded-swap|exit)$)#', $path)
+        $lookup = (bool) preg_match('#^/(?:receipt/|api/verify/|api/attestation/|api/oracle(?:/verify)?$|api/actions/(?:guarded-swap|exit)$)#', $path)
             || ($path === '/exit' && !empty($_GET['mint']));
         if ($lookup && $method !== 'OPTIONS' && !Db::allow('lookup', (int) env('RATE_LOOKUP_PER_10MIN', 60), 600)) {
             self::json(['ok' => false, 'error' => 'Too many lookups in ten minutes. Wait a few minutes.', 'message' => 'Too many lookups in ten minutes. Wait a few minutes.'], 429);
@@ -229,10 +229,32 @@ class Web
             } elseif (preg_match('#^/api/watch-wallet/(\d+)$#', $path, $m) && $method === 'DELETE') {
                 $client = self::client();
                 self::json(['ok' => $client && Watcher::removeWallet($client, (int) $m[1])]);
+            } elseif (preg_match('#^/api/copy-watch(?:/(\d+))?$#', $path, $m)) {
+                CopyWatch::api($method, isset($m[1]) ? (int) $m[1] : 0, self::client());
             } elseif ($path === '/api/agent-wallet') {
                 self::json(Anchor::status(), 200, 20);
             } elseif (preg_match('#^/api/verify/([1-9A-HJ-NP-Za-km-z]{64,90})$#', $path, $m)) {
                 self::json(Anchor::verify($m[1]));
+            } elseif (preg_match('#^/api/post/([a-z0-9]{6,16})$#', $path, $m)) {
+                // A post for X built from a report, with every figure checked against the report's sources.
+                $rep = Store::report($m[1]);
+                if (!$rep) {
+                    self::json(['ok' => false, 'error' => 'No report with this ID.'], 404);
+                } else {
+                    $p = Post::forReport($rep);
+                    self::json($p, $p['ok'] ? 200 : 422, $p['ok'] ? 300 : 0);
+                }
+            } elseif ($path === '/api/oracle' && $method === 'GET') {
+                // A CoinGecko price signed by the agent key, for other agents and programs.
+                $q = Oracle::quote(isset($_GET['mint']) ? (string) $_GET['mint'] : '', isset($_GET['coin']) ? (string) $_GET['coin'] : '');
+                header('Access-Control-Allow-Origin: *');
+                self::json($q, $q['ok'] ? 200 : 422);
+            } elseif ($path === '/api/oracle/verify' && $method === 'POST') {
+                $in = json_decode((string) file_get_contents('php://input'), true);
+                header('Access-Control-Allow-Origin: *');
+                self::json(Oracle::verify(is_array($in) && isset($in['statement']) ? $in['statement'] : null, is_array($in) && isset($in['signature']) ? (string) $in['signature'] : ''));
+            } elseif ($path === '/oracle') {
+                View::page('oracle', ['signer' => ($kp = Anchor::keypair()) ? $kp['pubkey'] : null], ['title' => 'Signed prices for agents: CoinGecko prices signed on Solana terms | Proofhound', 'description' => 'Get a CoinGecko price signed by the Proofhound agent key, and check it offline or on Solana with the Ed25519 signature program.', 'path' => '/oracle']);
             } elseif ($path === '/api/cron') {
                 self::cron();
             } elseif ($path === '/api/tick' && $method === 'POST') {
@@ -489,7 +511,8 @@ class Web
     {
         $rows = Db::all("SELECT a.kind, a.message, a.run_id, a.data, a.created_at, r.source, r.grounded, r.figures, r.anchor_status FROM activity a LEFT JOIN runs r ON r.id = a.run_id WHERE COALESCE(r.source, '') != 'chat' ORDER BY a.created_at DESC LIMIT 80");
         $by = Db::all("SELECT COALESCE(source, 'web') AS source, COUNT(*) AS n, SUM(figures) AS figures, SUM(grounded) AS grounded FROM runs GROUP BY COALESCE(source, 'web')");
-        $alerts = Db::all('SELECT symbol, kind, message, run_id, created_at FROM alerts ORDER BY created_at DESC LIMIT 12');
+        // Token alerts only: alerts about a wallet (wallet alerts, rug alarms, followed buys) belong to the person who set them.
+        $alerts = Db::all("SELECT symbol, kind, message, run_id, created_at FROM alerts WHERE kind NOT IN ('wallet', 'rug', 'copy') ORDER BY created_at DESC LIMIT 12");
         View::page('agent', ['rows' => $rows, 'by' => $by, 'alerts' => $alerts, 'kv' => [
             'scout' => (int) Db::kvGet('last_scout', 0),
             'watch' => (int) Db::kvGet('last_watch', 0),
@@ -533,7 +556,7 @@ class Web
         $b = base_url();
         $urls = array_merge(['/', '/skills', '/account'], array_map(function ($x) {
             return '/skills/' . $x;
-        }, array_keys(Catalog::all())), [ '/trader', '/trader?book=ai', '/guard', '/scout', '/watch', '/wallet', '/smart', '/receipts', '/agent', '/track', '/eval', '/pay', '/tour', '/method']);
+        }, array_keys(Catalog::all())), [ '/trader', '/trader?book=ai', '/guard', '/scout', '/watch', '/wallet', '/smart', '/receipts', '/agent', '/track', '/eval', '/pay', '/tour', '/method', '/oracle']);
         echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
         foreach ($urls as $u) {
             echo '<url><loc>' . e($b . $u) . '</loc><changefreq>hourly</changefreq></url>' . "\n";

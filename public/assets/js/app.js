@@ -204,6 +204,65 @@
     copyText(b.getAttribute('data-copy')).then(function () { toast(b.getAttribute('data-copy-label') || 'Copied'); }, function () { toast('Copy failed. Select the text and copy it by hand.'); });
   });
 
+  // ---------- a post with its sources (report pages) ----------
+  function closePost(panel) {
+    panel.hidden = true;
+    var b = doc.querySelector('[aria-controls="' + panel.id + '"]');
+    if (b) { b.setAttribute('aria-expanded', 'false'); b.focus(); }
+  }
+  doc.addEventListener('click', function (e) {
+    var x = e.target.closest && e.target.closest('[data-post-close]');
+    if (x) { var p = x.closest('[data-post-panel]'); if (p) closePost(p); return; }
+    var b = e.target.closest && e.target.closest('[data-post]');
+    if (!b) return;
+    var panel = doc.getElementById(b.getAttribute('aria-controls'));
+    if (!panel) return;
+    if (!panel.hidden) { closePost(panel); return; }
+    panel.hidden = false;
+    b.setAttribute('aria-expanded', 'true');
+    if (panel.getAttribute('data-loaded') === '1' || b.getAttribute('aria-busy') === 'true') return;
+    var out = $('[data-post-body]', panel);
+    clear(out);
+    out.appendChild(h('p', { cls: 'post-status' }, icon('loader-circle', 'post-spin'), h('span', { text: 'Writing the post and checking every number against the report…' })));
+    b.setAttribute('aria-busy', 'true');
+    api('/api/post/' + encodeURIComponent(b.getAttribute('data-post'))).then(function (j) {
+      b.removeAttribute('aria-busy');
+      clear(out);
+      if (!j || !j.ok) {
+        out.appendChild(h('p', { cls: 'post-status is-error', text: (j && j.error) || 'The post could not be written. Try again in a moment.' }));
+        return;
+      }
+      panel.setAttribute('data-loaded', '1');
+      out.appendChild(h('pre', { cls: 'post-text', text: j.post }));
+      out.appendChild(h('p', { cls: 'post-meta', text: j.chars + ' of 280 characters as X counts them. Every number in it is a figure from this report, and the link opens its sources.' }));
+      var copyBtn = h('button', { type: 'button', cls: 'btn btn-secondary sm' }, icon('copy'), h('span', { text: 'Copy' }));
+      copyBtn.addEventListener('click', function () {
+        copyText(j.post).then(function () {
+          var l = copyBtn.querySelector('span');
+          l.textContent = 'Copied';
+          copyBtn.classList.add('is-done');
+          setTimeout(function () { l.textContent = 'Copy'; copyBtn.classList.remove('is-done'); }, 2200);
+        }, function () { toast('Copy failed. Select the text and copy it by hand.'); });
+      });
+      out.appendChild(h('div', { cls: 'post-actions' }, copyBtn,
+        h('a', { cls: 'btn btn-primary sm', href: j.intent, target: '_blank', rel: 'noopener' }, icon('external-link'), h('span', { text: 'Post on X' }))));
+      if (j.thread && j.thread.length > 1) {
+        var d = h('details', { cls: 'post-thread' }, h('summary', { text: 'As a thread of ' + j.thread.length + ' posts' }));
+        j.thread.forEach(function (t, i) {
+          d.appendChild(h('div', { cls: 'post-thread-item' },
+            h('pre', { cls: 'post-text', text: t }),
+            h('button', { type: 'button', cls: 'link-btn small', 'data-copy': t, 'data-copy-label': 'Post ' + (i + 1) + ' copied', text: 'Copy post ' + (i + 1) })));
+        });
+        out.appendChild(d);
+      }
+    });
+  });
+  doc.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var p = doc.querySelector('[data-post-panel]:not([hidden])');
+    if (p) closePost(p);
+  });
+
   // ---------- client id (watchlist ownership, no account) ----------
   function clientId() {
     var id = null;
@@ -743,6 +802,22 @@
           h('div', { cls: 'watch-actions' }, lvl, del)));
       });
     }
+    var cl = $('[data-copy-wallets]');
+    if (cl) {
+      clear(cl);
+      var cn = $('[data-copy-next]');
+      if (cn) cn.textContent = 'Read every ' + r.interval_min + ' minutes';
+      if (!r.copy || !r.copy.length) cl.appendChild(h('p', { cls: 'empty', text: 'You do not follow any wallet’s buys yet.' }));
+      (r.copy || []).forEach(function (c) {
+        var del = h('button', { type: 'button', cls: 'icon-btn sm', 'aria-label': 'Stop following the buys of ' + shortAddr(c.wallet) }, icon('trash-2'));
+        del.addEventListener('click', function () { api('/api/copy-watch/' + c.id, { method: 'DELETE', headers: watchHeaders() }).then(function (x) { if (x.ok) { toast('Stopped following ' + shortAddr(c.wallet)); loadWatch(); } else toast(x.error || 'Could not remove it. Try again.'); }); });
+        cl.appendChild(h('div', { cls: 'wwatch-row' },
+          h('div', null, h('span', { cls: 'cell-main mono', text: c.label ? c.label + ' · ' + shortAddr(c.wallet) : shortAddr(c.wallet, 6, 6) }),
+            h('span', { cls: 'watch-meta', text: (c.last_ts ? 'Last trade seen ' + ago(c.last_ts) : 'First read soon') + ' · checked ' + (c.last_check ? ago(c.last_check) : 'soon') }),
+            h('a', { cls: 'link-arrow', href: '/?kind=trades&mint=' + encodeURIComponent(c.wallet) }, doc.createTextNode('Its trades '), icon('arrow-up-right'))),
+          h('div', { cls: 'watch-actions' }, del)));
+      });
+    }
     if (!r.alerts.length) alerts.appendChild(h('p', { cls: 'empty', text: 'No alerts sent yet. When a rule trips, the alert and the agent’s report appear here.' }));
     r.alerts.forEach(function (a) {
       alerts.appendChild(h('div', { cls: 'alert-row' }, icon('triangle-alert'),
@@ -997,6 +1072,17 @@
         ww.removeAttribute('aria-busy');
         if (r.ok) { var sp = ww.querySelector('span'); if (sp) sp.textContent = 'Alert set'; toast('Alert set for this wallet. Alerts appear on the Alerts page.'); }
         else { ww.removeAttribute('disabled'); toast(r.error || 'Could not set an alert for this wallet.'); }
+      });
+    }
+    // Copy-trade guard: follow a wallet's buys.
+    var cw = e.target.closest && e.target.closest('[data-copy-watch]');
+    if (cw && !cw.hasAttribute('disabled')) {
+      cw.setAttribute('aria-busy', 'true'); cw.setAttribute('disabled', '');
+      api('/api/copy-watch', { method: 'POST', headers: watchHeaders(), body: JSON.stringify({ wallet: cw.getAttribute('data-copy-watch') }) }).then(function (r) {
+        cw.removeAttribute('aria-busy');
+        var spans = cw.querySelectorAll('span'), sp = spans[spans.length - 1];
+        if (r.ok) { if (sp) sp.textContent = 'Following its buys'; toast(r.already ? 'You already follow this wallet’s buys.' : 'Following this wallet’s buys. Each new buy is checked first; alerts appear on the Alerts page.'); }
+        else { cw.removeAttribute('disabled'); toast(r.error || 'Could not follow this wallet.'); }
       });
     }
   });

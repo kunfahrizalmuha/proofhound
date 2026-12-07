@@ -535,6 +535,22 @@ tr.sk-row td { padding: 14px 10px; }
 .rep-more-h { width: 100%; color: var(--muted); font-size: 13px; font-weight: 560; }
 .rep-more .chip { gap: 6px; text-decoration: none; }
 @media (min-width: 640px) { .rep-more-h { width: auto; margin-right: 4px; } }
+/* A post with its sources: a panel under the report actions. */
+.post-panel { flex-basis: 100%; min-width: 0; border: 1px solid var(--hairline); border-radius: var(--r-lg, 14px); background: var(--surface-1); padding: 14px 16px 16px; }
+.post-panel:not([hidden]) { animation: ph-rise 220ms var(--ease) both; }
+.post-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.post-title { font-size: 15px; font-weight: 680; margin: 0; }
+.post-body { display: grid; gap: 10px; margin-top: 8px; }
+.post-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 15px; line-height: 1.5; color: var(--ink); background: var(--surface-2); border-radius: var(--r-md); padding: 12px 14px; }
+.post-meta { margin: 0; color: var(--muted); font-size: 13px; }
+.post-status { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--muted); font-size: 14px; }
+.post-status.is-error { color: var(--fail, #fb605c); }
+.post-spin { animation: spin 0.9s linear infinite; }
+.post-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.post-actions .btn.is-done { border-color: var(--pass, #5ecd97); color: var(--pass, #5ecd97); }
+.post-thread summary { cursor: pointer; color: var(--body); font-size: 14px; }
+.post-thread-item { display: grid; gap: 4px; margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .post-spin { animation: none; } .post-panel:not([hidden]) { animation: none; } }
 .rep-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; margin-top: 24px; }
 .rep-main, .rep-side { min-width: 0; }
 .rep-side { display: grid; gap: 16px; align-content: start; }

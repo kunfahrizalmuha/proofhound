@@ -86,6 +86,29 @@ for r in [x for x in recent if x.get('anchored')][:3]:
         verified += 1 if v.get('match') is True else 0
 check('receipts on Solana match their reports (%d of 3 checked)' % verified, verified == 3, verified)
 
+# Signed prices: a fresh statement verifies, a changed price does not.
+c, b, _ = req('/api/oracle?coin=solana')
+o = json.loads(b) if c == 200 else {}
+st, sig = o.get('statement'), o.get('signature', '')
+ok_sig = False
+bad_sig = True
+if st and sig:
+    v1 = json.loads(req('/api/oracle/verify', 'POST', json.dumps({'statement': st, 'signature': sig}), {'Content-Type': 'application/json'})[1])
+    forged = dict(st, price_usd=str(float(st['price_usd']) * 2))
+    v2 = json.loads(req('/api/oracle/verify', 'POST', json.dumps({'statement': forged, 'signature': sig}), {'Content-Type': 'application/json'})[1])
+    ok_sig, bad_sig = v1.get('valid') is True, v2.get('valid') is True
+check('signed price: a fresh statement from the agent key verifies, a doubled price does not', ok_sig and not bad_sig, (c, ok_sig, bad_sig))
+
+# A post built from the newest token check keeps to 280 characters and links its report.
+tok = next((r for r in recent if r.get('kind') == 'token'), None)
+if tok:
+    pc, pb, _ = req('/api/post/' + tok['id'])
+    post = json.loads(pb) if pc == 200 else {}
+    text = post.get('post', '')
+    check('post with sources: at most 280 characters on X and links its report', pc == 200 and 0 < int(post.get('chars', 999)) <= 280 and ('/r/' + tok['id']) in text, (pc, post.get('chars')))
+else:
+    print('  skip  post check (no token check among the newest reports)')
+
 # Independent cross-check with CoinGecko, sharing no code with the app.
 key = os.environ.get('COINGECKO_API_KEY', '')
 if key:

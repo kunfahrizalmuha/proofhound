@@ -105,7 +105,7 @@ class Watcher
             $wallets[$k]['last_state'] = json_decode($w['last_state'], true);
         }
         $beat = json_decode((string) Db::kvGet('stream_beat', ''), true);
-        return ['stream' => $beat && $beat['at'] > time() - 120 && $beat['connected'] ? ['on' => true, 'ticks' => $beat['ticks'], 'mints' => $beat['mints']] : ['on' => false], 'items' => $rows, 'alerts' => $alerts, 'wallets' => $wallets, 'wallet_interval_min' => (int) env('WALLET_WATCH_INTERVAL_MIN', 60), 'next_check' => (int) Db::kvGet('last_watch', 0) + 60 * (int) env('WATCH_INTERVAL_MIN', 10)];
+        return ['stream' => $beat && $beat['at'] > time() - 120 && $beat['connected'] ? ['on' => true, 'ticks' => $beat['ticks'], 'mints' => $beat['mints']] : ['on' => false], 'items' => $rows, 'alerts' => $alerts, 'wallets' => $wallets, 'copy' => CopyWatch::listFor($client), 'wallet_interval_min' => (int) env('WALLET_WATCH_INTERVAL_MIN', 60), 'next_check' => (int) Db::kvGet('last_watch', 0) + 60 * (int) env('WATCH_INTERVAL_MIN', 10)];
     }
 
     public static function toChat(string $client, string $text, $mint = null, $runId = null, string $title = 'Proofhound alert'): void
@@ -171,6 +171,39 @@ class Watcher
         return Db::exec('DELETE FROM wallet_watch WHERE client = ? AND id = ?', [$client, $id]) > 0;
     }
 
+    const CARD_EVERY = 7 * 86400;
+
+    // The weekly report card: once every seven days per followed wallet whose owner linked Telegram, at most one
+    // wallet per call. Portfolio coach and Money trail run for it, and one message sums them up.
+    public static function weeklyCard()
+    {
+        if (!Telegram::enabled()) {
+            return null;
+        }
+        $now = time();
+        foreach (Db::all('SELECT w.id, w.address, w.client, t.chat_id FROM wallet_watch w JOIN tg_chats t ON t.client = w.client ORDER BY w.id') as $w) {
+            $st = json_decode((string) Db::kvGet('wallet_card:' . $w['id'], ''), true);
+            $st = is_array($st) ? $st : [];
+            if (!empty($st['at']) && (int) $st['at'] > $now - self::CARD_EVERY) {
+                continue;
+            }
+            $opt = ['arg' => $w['address'], 'source' => 'watch', 'no_llm' => true];
+            $coach = Agent::run('coach ' . $w['address'], null, ['kind' => 'coach'] + $opt);
+            if (!$coach['ok']) {
+                // Try again in a day rather than every minute.
+                Db::kvSet('wallet_card:' . $w['id'], json_enc(['at' => $now - self::CARD_EVERY + 86400] + $st));
+                return ['wallet' => short_addr($w['address']), 'error' => isset($coach['error']) ? $coach['error'] : 'coach failed'];
+            }
+            $trail = Agent::run('money trail ' . $w['address'], null, ['kind' => 'trail'] + $opt);
+            $prev = !empty($st['coach']) ? Store::report((string) $st['coach']) : null;
+            $card = Telegram::walletCard($coach['report'], $trail['ok'] ? $trail['report'] : null, $prev);
+            Telegram::show($w['chat_id'], $card);
+            Db::kvSet('wallet_card:' . $w['id'], json_enc(['at' => $now, 'coach' => $coach['id'], 'trail' => $trail['ok'] ? $trail['id'] : null]));
+            return ['wallet' => short_addr($w['address']), 'coach' => $coach['id'], 'trail' => $trail['ok'] ? $trail['id'] : null];
+        }
+        return null;
+    }
+
     public static function tickWallets(): array
     {
         $due = time() - 60 * (int) env('WALLET_WATCH_INTERVAL_MIN', 60) + 30;
@@ -210,6 +243,12 @@ class Watcher
                 $alerts++;
             }
             Db::exec('UPDATE wallet_watch SET last_state = ?, last_check = ? WHERE id = ?', [json_enc($now), time(), $w['id']]);
+            // Rug alarm: money pulled out of the main pool of something this wallet holds.
+            try {
+                $alerts += RugAlarm::check($w, $res['report']);
+            } catch (\Throwable $e) {
+                error_log('rug alarm: ' . $e->getMessage());
+            }
         }
         return ['checked' => count($rows), 'alerts' => $alerts];
     }

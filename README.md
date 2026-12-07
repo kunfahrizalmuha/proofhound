@@ -13,16 +13,16 @@
   <a href="https://proofhound.up.railway.app"><img src="https://img.shields.io/badge/Live_site-Open_Proofhound-ecd9ac?style=for-the-badge&labelColor=0a100d" alt="Live site"></a>
   <a href="https://t.me/proofhoundbot"><img src="https://img.shields.io/badge/Telegram-%40proofhoundbot-229ED9?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram bot @proofhoundbot"></a>
   <a href="https://proofhound.up.railway.app/chat"><img src="https://img.shields.io/badge/Chat-ask_in_plain_words-5ecd97?style=for-the-badge&labelColor=0a100d" alt="Chat"></a>
-  <a href="#use-it-from-another-agent-mcp"><img src="https://img.shields.io/badge/MCP-37_tools-171D26?style=for-the-badge" alt="MCP server with 37 tools"></a>
+  <a href="#use-it-from-another-agent-mcp"><img src="https://img.shields.io/badge/MCP-39_tools-171D26?style=for-the-badge" alt="MCP server with 39 tools"></a>
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Data-CoinGecko_Pro_API-8DC63F?style=flat-square" alt="Data: CoinGecko Pro API">
   <img src="https://img.shields.io/badge/Track-AI_Agents_with_CoinGecko_Data-2F6FDE?style=flat-square" alt="Track: AI Agents with CoinGecko Data">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
-  <img src="https://img.shields.io/badge/version-1.3.0-535861?style=flat-square" alt="Version 1.3.0">
+  <img src="https://img.shields.io/badge/version-1.4.0-535861?style=flat-square" alt="Version 1.4.0">
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-5ecd97?style=flat-square" alt="Audit: every claim tested"></a>
-  <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-13_findings_fixed-5ecd97?style=flat-square" alt="Security review: 13 findings fixed"></a>
+  <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-22_findings_fixed-5ecd97?style=flat-square" alt="Security review: 22 findings fixed"></a>
 </p>
 
 ## At a glance
@@ -30,9 +30,9 @@
 | | |
 | --- | --- |
 | **Try it** | [Live site](https://proofhound.up.railway.app) · [Check BONK](https://proofhound.up.railway.app/?q=BONK) · [Chat](https://proofhound.up.railway.app/chat) · [Every agent, A to Z](https://proofhound.up.railway.app/skills) · [Telegram bot](https://t.me/proofhoundbot) · [Receipts on Solana](https://proofhound.up.railway.app/receipts) |
-| **Answers** | "Is this token safe?" as Low, Moderate, High or Critical risk with the warning signs in plain words; "Should I buy this?" as Looks OK to buy, Be careful or Do not buy, priced on a real Jupiter quote; what a wallet holds, where its money came from and what it has been buying. |
-| **Agents** | 57 entries in the A to Z catalog, each with a guide. Twenty of them are extra agents plugged into one registry (Rug pull watch, Top traders, Money trail, Chart check, About to graduate and more), so each one is on the website, in the bot, in the chat and over MCP at once. 218 risk checks across the agents, each written as a sentence. |
-| **Agentic** | It works with nobody watching: two paper-trading robots (one on fixed rules, one a language model with tools), the New tokens scan, About to graduate, Busiest DEXes, Market mood, alerts and nine other schedules. Every past decision is re-priced so the agent is judged, and calibrates itself, on what happened next. |
+| **Answers** | "Is this token safe?" as Low, Moderate, High or Critical risk with the warning signs in plain words; "Should I buy this?" as Looks OK to buy, Be careful or Do not buy, priced on a real Jupiter quote and a sale simulated from a real holder's wallet; what a wallet holds, where its money came from and what it has been buying. Paste a token in a Telegram group and the bot answers there too. |
+| **Agents** | 64 entries in the A to Z catalog, each with a guide. Twenty-one of them are extra agents plugged into one registry (Rug pull watch, Top traders, Money trail, Chart check, About to graduate, Just graduated and more), so each one is on the website, in the bot, in the chat and over MCP at once. 230 risk checks across the agents, each written as a sentence. |
+| **Agentic** | It works with nobody watching: two paper-trading robots (one on fixed rules, one a language model with tools), the New tokens scan, About to graduate, Just graduated, Busiest DEXes, Market mood, alerts, rug alarms on the wallets you follow, alerts when a followed wallet buys, weekly wallet report cards and more schedules. Every past decision is re-priced so the agent is judged, and calibrates itself, on what happened next. |
 | **Proof** | Every figure in a report opens the API response, JSON path and fetch time behind it, and a verifier refuses any figure it cannot trace. Each report's hash is signed onto Solana by the agent. [AUDIT.md](AUDIT.md) lists every claim with its evidence and the command to check it again. |
 | **Solana** | Mint accounts read on chain (the chain wins over any flag), Jupiter quotes as a trade test, receipts and saved verdicts (Solana Attestation Service) sent on devnet, Blinks, Squads proposals, wallets connected or created in the browser and signed by the user, pay per report over x402. |
 | **Built with** | PHP, SQLite and plain JavaScript, no framework and no build step. One Docker container on Railway runs the site, the agent loop and the Telegram webhook. |
@@ -112,10 +112,10 @@ Someone new to crypto who was sent a token and wants a plain answer before buyin
 
 | What the track asks for | How Proofhound does it |
 | --- | --- |
-| An agent built on CoinGecko data | CoinGecko is the core of every report: 53 endpoints across the Pro and onchain (GeckoTerminal) APIs, plus the CoinGecko WebSocket for live alerts. See [How CoinGecko API is used](#how-coingecko-api-is-used). |
+| An agent built on CoinGecko data | CoinGecko is the core of every report: 53 endpoints across the Pro and onchain (GeckoTerminal) APIs, the CoinGecko WebSocket for live alerts, and CoinGecko's official MCP server inside the chat. See [How CoinGecko API is used](#how-coingecko-api-is-used). |
 | It acts, not only answers | Two robots trade practice books on their own; the Autopilot trades a visitor's practice account inside their limits; the Chat and Ask a question call any agent as a tool and prepare trades; scheduled agents post alerts; every decision is re-priced later and the rule weights calibrate on the outcomes. |
 | Reliable output | Every figure is traced to a stored API response or a formula over traced figures, and the verifier refuses anything else, including the language model's text. Each report is signed onto Solana. |
-| Usable by people and by other agents | A website and a Telegram bot in plain words, a chat, and an MCP server with 37 tools, Solana Actions (Blinks), a Solana Agent Kit plugin and pay per report over x402 for other agents. |
+| Usable by people and by other agents | A website, a Telegram bot (also in groups) and a chat in plain words; for other agents an MCP server with 39 tools, signed prices they can check on Solana, Solana Actions (Blinks), a Solana Agent Kit plugin and pay per report over x402. |
 
 ## Features
 
@@ -126,7 +126,7 @@ Type a ticker, a name or an address. The answer comes first, in plain words; eve
 | Feature | What happens |
 | --- | --- |
 | **Token suggestions while you type** | Every token box (the home page, the agent cards on `/skills`, Check before you buy, Sell, Alerts and the robot rule test) opens a list as you type: listed coins from CoinGecko search that live on Solana first, then Solana tokens found in CoinGecko's onchain pool search, each with its logo, name, CoinGecko rank or the money in its pools, and its address. Picking one runs the check on that exact token. A pasted address is looked up as a token, or offered as a wallet scan. `GET /api/suggest?q=jup`. |
-| **Token check** (due diligence) | "Is this token safe?" Up to 15 CoinGecko endpoints, the mint account on Solana and Jupiter quotes, scored by 21 rules into Low, Moderate, High or Critical risk (a score from 0 to 100, higher is riskier), with a written memo, charts and tables. Each check has a plain name that says what it looks at, not whether it passed: Printing new tokens (mint authority), Freezing your tokens (freeze authority), Hidden token rules, Honeypot test, Selling it back, Money in trading pools, Big holders, Creator's share, Real token or copycat, Bought up at launch, The creator's record and the rest. `/method` lists every token rule with its weight, data and thresholds. |
+| **Token check** (due diligence) | "Is this token safe?" Up to 15 CoinGecko endpoints, the mint account on Solana and Jupiter quotes, scored by 23 rules into Low, Moderate, High or Critical risk (a score from 0 to 100, higher is riskier), with a written memo, charts and tables. Each check has a plain name that says what it looks at, not whether it passed: Printing new tokens (mint authority), Freezing your tokens (freeze authority), Hidden token rules, Honeypot test, Selling it back, Selling works from a real wallet (a real holder's sale simulated on Solana, nothing sent), Money in trading pools, Money in the pool locked, Big holders, Creator's share, Real token or copycat, Bought up at launch, The creator's record and the rest. `/method` lists every token rule with its weight, data and thresholds. |
 | **Token card (bot) and At a glance (web)** | Send a ticker or a contract address to the bot and it answers with one card. The verdict comes first, in plain words: the risk level, the score and which checks failed. Then price and trading (price in USD and in SOL with compact zeros, market cap, volume, liquidity and SOL in the main pool, five minute, one hour and six hour moves, buys and sells, the high), then the safety checks, each written as a sentence (whether anyone can still create more tokens or freeze yours, whether selling works, what an instant buy and sell costs), the top 10 share, the creator wallet, launch buying and copycats, then the first buyers as a grid of squares (holding, bought more, sold some, sold all), socials and links to GeckoTerminal, CoinGecko, Solscan and others. Tap a top holder's percentage to scan that wallet, with a Back button to the card; tap a first-buyer square to see that buyer: what it bought at launch, how soon, and what it holds now. The web report shows the same figures in an At a glance panel, each with its evidence tag. |
 | **Why did it move?** | Finds the sharpest hour, measures the volume surge and buyer versus seller flow from real trades, checks SOL, the token's sector, new pools, trending lists and CoinGecko Insights, and ranks the drivers. |
 | **First buyers at launch** (launch forensics) | For tokens under 14 days old (the Bought up at launch and The creator's record checks): the launch found through its metadata account, the launch block and the next two read on Solana, the first buyers and whether they were fresh wallets (bundles and snipers), and the deployer's stake, age and dead earlier tokens. |
@@ -182,6 +182,7 @@ Most of these run on their own schedules and post what is new since their last r
 | **Futures bets** (autonomous) | Every two hours: perpetual funding, open interest and basis for Solana-ecosystem assets from `/derivatives`, open-interest weighted per asset, crowded longs and shorts flagged. |
 | **New coins** (autonomous) | Every hour: coins newly listed on CoinGecko (`/coins/list/new`) that live on Solana, the newest given a light Token check, and what is new since the last run posted. |
 | **About to graduate** (autonomous) | Every hour: tokens on six launchpads (pump.fun, Raydium LaunchLab, Meteora DBC, LetsBonk, Bags, Moonshot) sorted by how full their bonding curve is, from `/onchain/networks/solana/dexes/{dex}/pools` and CoinGecko's launchpad details, with a quick token check on the closest and the tokens that graduated in the last day. |
+| **Just graduated** (autonomous) | Every hour: the newest tokens that finished their launchpad bonding curve, each given a full Token check and a Rug pull watch on its new pool in its first hours, with a plain warning that graduating is not a sign of safety. Posts what it found. |
 | **Busiest DEXes** (autonomous) | Every six hours: the Solana DEXes ranked by their share of trading in the 200 busiest pools on CoinGecko (`/onchain/networks/solana/pools`, `/onchain/networks/solana/dexes`). Pools whose volume cannot be real (an unlisted token with an empty pool, or a fortune priced from an unlisted token) are set aside and shown in their own table; posts when a different DEX takes the lead. |
 | **Stocks on Solana** (autonomous) | Every four hours: xStocks and other tokenized stocks with a Solana mint, aggregate price against the Solana DEX price, onchain liquidity and Jupiter exit cost. |
 | **Companies holding SOL** (autonomous) | Daily: public companies holding SOL from `/companies/public_treasury/solana`, who added or sold since the last check, entry values, and the largest holders' treasury details. |
@@ -203,6 +204,7 @@ Language models choose and explain; fixed rules and the verifier decide what hap
 | **AI robot** (AI trader, autonomous, a language model with tools) | Every hour, after the CoinGecko market-agent recipe: a language model calls up to eight tools (its book, the candidates, the market from `/global`, `/coins/top_gainers_losers` and `/search/trending`, the latest `/news`, a full Token check, hourly OHLCV, and the Market mood and Futures bets agents), writes a market view and decides buy, sell or hold with a thesis. Proofhound's guardrails decide what happens: every figure in the view and in each thesis must match the evidence ledger with the right tag or the decision is thrown out, every buy goes through a Token check and all entry rules (which can veto it), at most two buys per run, and the AI book is always paper and separate from the Rule robot's book, so the two can be compared. Each run is a report with the tools the model chose, its view, its theses and what the rules did with them; `/trader?book=ai` shows the two books side by side. |
 | **Autopilot** (a robot that trades your practice account) | Trades a practice account inside the user's limits (order size, maximum positions, Low or Moderate risk only, stop loss, take profit, how often). The stop and target run by rule first; then the model reads the account, candidates, market, Market mood and news through tools and decides. Every buy goes through the checked swap, and no new buys happen while the Market mood is nervous (risk-off). |
 | **Ask a question** (operator agent) | "Should I buy JUP or BONK with 1 SOL?" or "buy 0.1 SOL of JUP in my practice account". A language model picks from the research tools, every extra agent and, for a practice account, `account_portfolio`, `demo_swap` (with the user's risk limit enforced by the swap itself) and `set_price_alert`. It reads only the tagged facts the tools return; the verifier rejects any figure it cannot trace, and on rejection the tools' own memos are shown instead. |
+| **CoinGecko's MCP server in the chat** | For questions outside Proofhound's own agents (Bitcoin, Ethereum, the whole market, exchanges, NFTs), the chat and Ask a question can run a short query through CoinGecko's official MCP server (keyless, code mode). Every call is recorded in the evidence ledger with its code, and every number it returns becomes evidence with a JSON path, so the verifier checks it like any other. At most two calls per answer. |
 | **Test the robot's rules** (backtest) | "Backtest the trader on WIF": the Rule robot's rules replayed on 1,000 hourly CoinGecko candles with the round-trip cost measured on Jupiter today, against buy and hold, with the trades on the chart. |
 
 ### Chat, alerts and the Telegram bot
@@ -216,7 +218,11 @@ The same agents, where people already are.
 | **Alerts on wallets** (autonomous) | Every hour: scans each wallet you follow again and alerts when its risk level rises, a policy check starts failing, or its value moves 20% or more. |
 | **Live alerts** (CoinGecko WebSocket) | A worker streams every followed token over `OnchainSimpleTokenPrice` and hands threshold crossings to the alert logic within seconds. |
 | **Alerts in your own words** | "BONK drops 10% or liquidity falls 25%" becomes a rule with a direction. |
-| **Telegram bot** ([@proofhoundbot](https://t.me/proofhoundbot)) | Made for people new to crypto. Send a token name like BONK, or paste an address, and the bot answers with the token card. Everything else is a plain menu of buttons with plain names (Is this token safe?, Check before I buy, Scan a wallet, My alerts, Practice account, the two robots, Ask a question, Words explained and more), and 55 commands, each with a one-line description: 35 built in plus one for each extra agent. Taps lead deeper: a top holder's percentage scans that wallet, with a Back button to the card; More checks under a token card opens the agents that take a token (Rug pull watch, Top traders, Chart check, Price swings, Supply check, Whale watch), and a wallet scan offers Money trail, Wallet trades and Portfolio coach; a first-buyer square opens that buyer; a token in a wallet scan gets its own Token check. A tap never adds a message: the bot edits the same message through a loading state and the agent's live steps to the result. When a button needs input (a wallet, a question, a signature) the next message is used. Reports and token histories on the website open in the bot with one tap, and the website's alerts can be linked so they arrive in Telegram. |
+| **Telegram group guard** | Add the bot to a group and make it an admin: every token address or $TICKER someone posts gets a reply with the risk level, what failed and the money in its pools, with a link to the full report. At most two tokens per message, a limit per group, a recent report reused instead of checked again, and `/guard off` for admins. |
+| **Rug alarm for your wallets** (autonomous) | Every hour, the five largest tokens held by each wallet you follow are checked for money pulled out of their pools. When half or more of a pool's money left in a day, you get an alert with the Rug pull watch report and a one-tap sale. |
+| **Follow a wallet's buys** (copy-trade guard, autonomous) | Follow a wallet you might copy. Each new buy gets Check before you buy, and you are told what it bought, for how much, and whether it looks OK to buy, needs care or should not be bought. A Do not buy answer never comes with a buy link. |
+| **Weekly wallet report card** | Once a week in Telegram, for each wallet you follow: what it is worth against last week, its largest holdings, what needs attention and the money in and out, from a Portfolio coach and a Money trail report. |
+| **Telegram bot** ([@proofhoundbot](https://t.me/proofhoundbot)) | Made for people new to crypto. Send a token name like BONK, or paste an address, and the bot answers with the token card. Everything else is a plain menu of buttons with plain names (Is this token safe?, Check before I buy, Scan a wallet, My alerts, Practice account, the two robots, Ask a question, Words explained and more), and 56 commands, each with a one-line description: 35 built in plus one for each extra agent, and three more in groups (/check, /guard, /help). Taps lead deeper: a top holder's percentage scans that wallet, with a Back button to the card; More checks under a token card opens the agents that take a token (Rug pull watch, Top traders, Chart check, Price swings, Supply check, Whale watch), and a wallet scan offers Money trail, Wallet trades and Portfolio coach; a first-buyer square opens that buyer; a token in a wallet scan gets its own Token check. A tap never adds a message: the bot edits the same message through a loading state and the agent's live steps to the result. When a button needs input (a wallet, a question, a signature) the next message is used. Reports and token histories on the website open in the bot with one tap, and the website's alerts can be linked so they arrive in Telegram. |
 | **Words explained** (bot /words) | The words the reports use, explained for people new to crypto: tiny prices written with a zero count, market cap, liquidity, holders, printing and freezing tokens, honeypots, snipers and bundles, the risk score, Market mood and more. A Words explained button sits under every token card and on the menu. |
 | **Every agent, A to Z, with guides** | `/skills` lists all 57 entries A to Z with search, category filters and a letter index; `/skills/<name>` is each one's guide: what it does, how to use it on the website, in the bot and over MCP (with an example call), how to read the result, and the CoinGecko endpoints it uses, read from its code. Entries are found automatically: a new file in `src/Skills/` with a `meta()` appears everywhere, guide included. In the bot: `/guide` and a How it works button on every agent. Token and wallet reports carry a More checks row under the title: one tap runs another agent on the same token or wallet. |
 
@@ -228,6 +234,7 @@ Ways to check the agent instead of trusting it.
 | --- | --- |
 | **Evidence ledger** | Every report lists every evidence item and every API call, each linked to the stored raw response and the endpoint's documentation. |
 | **Ask about a report** | Follow-up questions on any report, answered only from that report's ledger, with a language model when one is configured and a ledger search when not. |
+| **Post with its sources** | Any report becomes a post for X (at most 280 characters, or a short thread) with its key figures and a link where every number shows its source. Every figure in the post is checked against the report's ledger before it is offered. Reports about one wallet and chat answers never get a post. |
 | **Receipt on Solana** | Every report's SHA-256 is written to Solana in a Memo transaction signed by the agent, sent for real on devnet. Anyone can check whether a report was changed against its receipt on `/receipts`. |
 | **Verdict saved on Solana** (Solana Attestation Service) | Each Token check verdict (level, score, figures traced, report ID, hash) is written as an SAS attestation that any program can read, one per token per day. Sent for real on devnet. |
 | **Track record and calibration** | How the calls turned out: every new-token keep or drop, Check before you buy answer, Rule robot buy or skip and risk level is re-priced from CoinGecko after 1 hour, 24 hours and 7 days. Rules whose flags do not predict crashes lose weight and rules that do gain it, in small logged steps. |
@@ -240,6 +247,7 @@ Ways to check the agent instead of trusting it.
 | --- | --- |
 | **MCP server** | 37 tools for any MCP client (Claude, Cursor and others): Token checks, Check before you buy, Wallet scans, testing the robot's rules, Why it crashed, Hot themes, the Stablecoin check, news, both robots' books with the AI robot's view and theses, smart money, the twenty extra agents, saved verdicts and receipts, every answer with its evidence list. |
 | **Pay per report (x402)** | Other agents buy a report per request: HTTP 402 with x402-style requirements and a Solana Pay reference, the transfer found and checked on Solana, the report returned with `X-PAYMENT-RESPONSE`. Bought end to end on devnet with a devnet payer. A dependency-free client is in `integrations/x402-client`. |
+| **Signed prices for other agents** (`/oracle`) | A CoinGecko price signed by the agent's Solana key, valid for five minutes, with a ready instruction for Solana's Ed25519 signature program, so another agent or an onchain program can prove where the price came from and when. The oracle signs only statements it builds from CoinGecko data, under its own domain prefix. A tampered statement was refused by the Ed25519 program in a devnet simulation. |
 | **Solana Agent Kit plugin** | `integrations/solana-agent-kit`: Check before you buy and Token check actions, and a `guardedTrade` that refuses a Do not buy answer. |
 | **Dry run** | `php bin/proofhound.php dryrun`: every feature that moves funds, simulated on mainnet with no funds and nothing sent. See [Dry run](#dry-run-every-feature-that-moves-funds-with-no-funds). |
 | **Installable app and tour** | A PWA with offline fallback, and a 3-minute guided tour at `/tour`. |
@@ -280,12 +288,15 @@ CoinGecko data is the core of every report: 53 endpoints in all. All calls use t
 | `/companies/public_treasury/solana`, `/entities/list`, `/public_treasury/{id}` and its transaction history | Companies holding SOL |
 | `/nfts/{id}`, `/nfts/{id}/market_chart`, `/nfts/markets` | NFT check and the Solana NFT board |
 | `/coins/{id}/history` | The price on the start date for What if I had bought |
+| `/onchain/networks/solana/pools/{pool}` | Money in the pool locked: the main pool's locked or burned share (`locked_liquidity_percentage`) |
 | `/onchain/networks/solana/pools/{pool}/liquidity_events` | Rug pull watch: money added to and taken out of a token's largest pools, and the wallet behind each withdrawal |
 | `/onchain/networks/solana/tokens/{address}/top_traders` | Top traders: profit taken and paper profit, what the winners paid, who is cashing out |
 | `/onchain/networks/solana/wallets/{address}/transfers` | Money trail: money in and out of a wallet, its counterparties and its likely funder |
 | `/onchain/networks/solana/wallets/{address}/trades` | Wallet trades: what a wallet buys and sells, how often and on which DEXes |
 | `/coins/{id}/supply_breakdown` | Supply check: circulating, total and outstanding supply, checked against the mint on Solana |
 | `/onchain/networks/solana/dexes`, `/onchain/networks/solana/dexes/{dex}/pools`, `/onchain/networks/solana/pools` | Busiest DEXes (the 200 busiest pools by volume) and About to graduate (launchpad pools, with the bonding curve progress from token data) |
+
+**CoinGecko's official MCP server** (`https://mcp.api.coingecko.com/mcp`, keyless, code mode) answers chat questions outside Proofhound's own agents: the model writes a short query against CoinGecko's SDK, the server runs it, and the result's numbers enter the evidence ledger.
 
 The **CoinGecko WebSocket** (`wss://stream.coingecko.com/v1`, channel `OnchainSimpleTokenPrice`) streams followed tokens in real time, and the onchain simple price endpoint re-prices every past decision for the track record and marks the robots' positions every cycle.
 
@@ -295,6 +306,8 @@ Every block that shows CoinGecko data says **Data by CoinGecko API** with a link
 
 - **Onchain data as the source of truth.** The agent reads each mint account with `getAccountInfo` / `getMultipleAccounts` (jsonParsed): token program, mint authority, freeze authority, supply and Token-2022 extensions (permanent delegate, transfer fees, transfer hooks, default frozen state, pausable, non-transferable). When CoinGecko's flag and the chain disagree, the chain wins and the report says so.
 - **A real trade test.** Jupiter quotes a 1 SOL buy and the sell-back of the same amount, so a token you cannot sell, or one that costs 25% to round-trip, fails.
+- **A real sale, simulated.** Jupiter builds a small sale for a real holder of the token (an ordinary wallet from the top holders) and the transaction is simulated on mainnet with `simulateTransaction`: a frozen account, a transfer hook or a paused token shows up as a failure. Nothing is signed or sent.
+- **Signed prices you can check on chain.** The oracle signs a CoinGecko price with the agent's ed25519 key and returns a ready instruction for the Ed25519 signature program; in a devnet simulation the program accepted a real statement and refused one changed by a single bit.
 - **First buyers at launch, read on chain.** The launch is found through the Metaplex metadata account's first signature, the launch block and the next two are read with `getBlock`, first buyers are profiled with `getSignaturesForAddress`, and the deployer with `getBalance` and `getTokenAccountsByOwner`.
 - **Supply and the network, read on chain.** Supply check compares CoinGecko's total supply with `getTokenSupply` and reads the mint authority; Network check reads `getRecentPerformanceSamples`, `getEpochInfo` and priority fees for a Jupiter swap, and prices the fee in dollars with CoinGecko's SOL price.
 - **The first buyers, read on chain.** The launch is found with one oldest-first history call where the RPC offers it (Helius `getTransactionsForAddress`), otherwise through the metadata account or the Pump.fun bonding curve. The first wallets to buy come from the mint's first transactions, and each one's associated token account is read in one `getMultipleAccounts` call to tell who still holds, added, sold part or sold everything.
@@ -347,14 +360,14 @@ Open http://127.0.0.1:8000, type a token such as BONK and run the check. The SQL
 ## Verify it yourself
 
 ```bash
-php tests/run.php                # 101 offline tests (no network, no keys)
+php tests/run.php                # 149 offline tests (no network, no keys)
 php tests/security_unit.php      # 22 security checks on the app code, throwaway database
-python tests/security_http.py    # 13 security checks over HTTP against a local copy it starts itself
-python tests/verify_live.py      # 20 read-only checks against the live site (add COINGECKO_API_KEY for a price cross-check)
+python tests/security_http.py    # 20 security checks over HTTP against a local copy it starts itself
+python tests/verify_live.py      # 22 read-only checks against the live site (add COINGECKO_API_KEY for a price cross-check)
 php bin/proofhound.php dryrun    # every feature that moves funds, simulated on mainnet, nothing sent
 ```
 
-[AUDIT.md](AUDIT.md) lists every claim with its evidence, the security review and its 13 fixes, and what is still open. [tests/README.md](tests/README.md) says what each script checks and its last result.
+[AUDIT.md](AUDIT.md) lists every claim with its evidence, the security review and its fixes (22 in two reviews), and what is still open. [tests/README.md](tests/README.md) says what each script checks and its last result.
 
 ## Setup
 
@@ -418,7 +431,7 @@ php bin/proofhound.php prune [days]             # drop raw API responses of auto
 claude mcp add --transport http proofhound https://proofhound.up.railway.app/mcp
 ```
 
-Tools (the names stay technical; their descriptions use the plain names): `investigate_token`, `explain_move`, `compare_tokens`, `guard_swap`, `xray_wallet`, `solana_market_brief`, `scout_new_pools`, `ask_proofhound`, `backtest_token`, `post_mortem`, `narrative_radar`, `peg_check`, `market_news`, `trader_status` (pass `"book": "ai"` for the AI robot), `smart_money`, `read_attestation`, `verify_receipt`, and the extra agents `market_regime`, `funding_radar`, `listing_radar`, `where_to_trade`, `tokenized_stocks`, `sol_treasuries`, `whale_tracker`, `nft_due_diligence`, `portfolio_coach`, `time_machine`, `rug_pull_watch`, `top_traders`, `money_trail`, `wallet_trades`, `supply_check`, `price_swings`, `chart_check`, `solana_network`, `dex_leaderboard`, `launchpad_radar`.
+Tools (the names stay technical; their descriptions use the plain names): `investigate_token`, `explain_move`, `compare_tokens`, `guard_swap`, `xray_wallet`, `solana_market_brief`, `scout_new_pools`, `ask_proofhound`, `backtest_token`, `post_mortem`, `narrative_radar`, `peg_check`, `market_news`, `trader_status` (pass `"book": "ai"` for the AI robot), `smart_money`, `read_attestation`, `verify_receipt`, and the extra agents `market_regime`, `funding_radar`, `listing_radar`, `where_to_trade`, `tokenized_stocks`, `sol_treasuries`, `whale_tracker`, `nft_due_diligence`, `portfolio_coach`, `time_machine`, `rug_pull_watch`, `top_traders`, `money_trail`, `wallet_trades`, `supply_check`, `price_swings`, `chart_check`, `solana_network`, `dex_leaderboard`, `launchpad_radar`, `graduation_report` and `signed_price`.
 
 Any MCP client works: the server speaks JSON-RPC 2.0 over HTTP (streamable HTTP transport, JSON responses), stateless. Try it with curl:
 
@@ -452,6 +465,9 @@ curl -s https://proofhound.up.railway.app/mcp -H 'Content-Type: application/json
 | `GET /api/suggest?q=jup` | Token suggestions while you type |
 | `GET, POST /api/chat/...` | The chat (see `docs/CHAT_API.md`) |
 | `POST /api/cron` (header `X-Cron-Secret`) | Run whatever is due in the autonomous loop |
+| `GET /api/oracle?mint=` or `?coin=`, `POST /api/oracle/verify` | A signed CoinGecko price, and its check |
+| `GET /api/post/{id}` | A post for X built from a report, with its sources |
+| `GET, POST /api/copy-watch`, `DELETE /api/copy-watch/{id}` | Wallets whose buys you follow (header `X-Client-Id`) |
 
 ### Host it on Railway
 
@@ -487,8 +503,8 @@ src/Skills/        Token (Token check), Launch (launch forensics), Move (why it 
                    holding SOL), Whales (Whale watch), Nft (NFT check), Coach (Portfolio coach),
                    TimeMachine (What if I had bought), Liquidity (Rug pull watch), Traders (Top traders),
                    Trail (Money trail), Trades (Wallet trades), Supply (Supply check), Swings (Price swings),
-                   Chart (Chart check), Network (Network check), Dexes (Busiest DEXes) and Launchpad
-                   (About to graduate)
+                   Chart (Chart check), Network (Network check), Dexes (Busiest DEXes), Launchpad
+                   (About to graduate) and Graduated (Just graduated)
 src/Catalog.php    the A to Z catalog and its guides; src/Llm.php the language model with retries and fallback
 src/Demo.php       practice accounts; src/AccountApi.php account and wallet API; src/CoinIndex.php coin ID to mint
 public/assets/js/account.js   the account page: practice account, wallet connect, create, import, sign
@@ -501,7 +517,8 @@ src/Telegram.php   Telegram bot;  src/Outcomes.php track record
 src/DryRun.php     dry run of every feature that moves funds
 bin/stream.mjs     CoinGecko WebSocket worker for live alerts
 integrations/      Solana Agent Kit plugin, x402 paying client
-src/Chat.php       the chat; src/Suggest.php token suggestions while you type
+src/Chat.php       the chat; src/Suggest.php token suggestions while you type; src/CgMcp.php CoinGecko's MCP server
+src/Oracle.php     signed prices; src/Post.php posts with sources; src/CopyWatch.php followed buys; src/RugAlarm.php rug alarms
 tests/            run.php (offline suite), security_unit.php, security_http.py, verify_live.py,
                    wallet_dryrun.mjs (the in-browser wallet under Node); README.md says what each checks
 deploy/railway/   start.sh (the container's start), make-seed.php (the seed database)
@@ -523,6 +540,7 @@ No framework and no build step: PHP with SQLite on the server, one CSS file and 
 | 1.0 | December 6, 2026 | Token check, Check before you buy, Wallet scan, alerts, receipts and saved verdicts on Solana, Blinks, the MCP server, the Rule robot and the AI robot, the practice account and Autopilot, the first ten extra agents and the A to Z catalog. |
 | 1.1 | December 7, 2026 | One set of plain names everywhere (`docs/VOCABULARY.md`), risk checks written as sentences, a Telegram bot made for people new to crypto. |
 | 1.2 | December 7, 2026 | The chat with wallet approval and trade cards, token suggestions while you type, token logos that load gracefully, motion. |
+| 1.4 | December 7, 2026 | Ten more ideas: a Telegram group guard, two new Token check rules (money in the pool locked, a real sale simulated from a holder's wallet), rug alarms for followed wallets, following a wallet's buys with Check before you buy, Just graduated, CoinGecko's MCP server in the chat, signed prices for other agents, posts with their sources, and weekly wallet report cards. |
 | 1.3 | December 7, 2026 | Ten more agents (Rug pull watch, Top traders, Money trail, Wallet trades, Supply check, Price swings, Chart check, Network check, Busiest DEXes, About to graduate), More checks on every token and wallet report, the live site on Railway, a security review with 13 fixes, and [AUDIT.md](AUDIT.md). |
 
 ## Built during the hackathon
@@ -538,6 +556,8 @@ Proofhound is a new project. Everything in this repository was written from 1 De
 - Nothing has been sent on mainnet with real funds. Receipts, saved verdicts and a paid report are real on devnet; the mainnet paths (swaps built for wallets, Blinks, limit and DCA orders, Squads proposals, the Rule robot's live mode) are proven by simulation, not by real trades.
 - The live site runs on Railway's trial: about 5 dollars of usage shared with two other services and a 0.5 GB volume. Automatic reports give up their raw API responses after five days to keep the volume small; their figures, formulas and call URLs stay.
 - CoinGecko records liquidity events only on some DEXes (PumpSwap and Meteora DAMM v2), and its top trader data is in Beta; Rug pull watch and Top traders say so when a token is not covered.
+- The group guard sees pasted addresses only when the bot is a group admin or its privacy mode is off in BotFather; Telegram has no API to change that.
+- CoinGecko's keyless MCP server has shared rate limits and its data can lag the Pro API a little; the chat uses it only for questions the other agents do not cover.
 - A clean report is research, not financial advice. It describes the data at the fetch times shown in its ledger.
 
 ## License

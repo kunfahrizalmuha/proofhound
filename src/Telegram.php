@@ -193,6 +193,98 @@ class Telegram
         self::show($chatId, ["\u{1F6A8} <b>" . self::h($title) . "</b>\n\n" . self::h($body), $rows]);
     }
 
+    // The weekly report card of a followed wallet, from its Portfolio coach and Money trail reports. Every number is an
+    // evidence display from those reports (and last week's coach report for the comparison).
+    public static function walletCard(array $coach, $trail = null, $prev = null): array
+    {
+        $byId = function (array $rep, $id) {
+            foreach ($rep['evidence'] as $e) {
+                if ($e['id'] === $id) {
+                    return $e;
+                }
+            }
+            return null;
+        };
+        $byLabel = function ($rep, array $labels) {
+            if (!is_array($rep)) {
+                return null;
+            }
+            foreach ($labels as $l) {
+                foreach ($rep['evidence'] as $e) {
+                    if ($e['label'] === $l) {
+                        return $e;
+                    }
+                }
+            }
+            return null;
+        };
+        $addr = (string) (isset($coach['subject']['address']) ? $coach['subject']['address'] : (isset($coach['subject']['mint']) ? $coach['subject']['mint'] : ''));
+        $L = ["\u{1F4D2} <b>Weekly report card</b> for wallet <code>" . self::h(short_addr($addr)) . '</code>', ''];
+        $valueLabels = ['Portfolio value', 'Wallet value reported by CoinGecko'];
+        $now = $byLabel($coach, $valueLabels);
+        $was = $byLabel($prev, $valueLabels);
+        if ($now) {
+            $line = "\u{1F4B0} Worth <b>" . self::h($now['display']) . '</b> now';
+            if ($was && is_array($prev)) {
+                $a = num($now['value']);
+                $b = num($was['value']);
+                $dir = $a === null || $b === null || abs($a - $b) < 0.005 ? 'the same as' : ($a > $b ? 'up from' : 'down from');
+                $line .= ', ' . $dir . ' ' . self::h($was['display']) . ' on ' . gmdate('M j', (int) $prev['created_at']) . '.';
+            } else {
+                $line .= '. This is the first card; next week\'s shows the change.';
+            }
+            $L[] = $line;
+        }
+        $top = [];
+        foreach (array_slice(isset($coach['data']['holdings']) ? (array) $coach['data']['holdings'] : [], 0, 3) as $h) {
+            $v = !empty($h['e_value']) ? $byId($coach, $h['e_value']) : null;
+            $s = !empty($h['e_share']) ? $byId($coach, $h['e_share']) : null;
+            if ($v) {
+                $top[] = "\u{2022} " . self::h(isset($h['q']) ? $h['q'] : $h['symbol']) . ' ' . self::h($v['display']) . ($s ? ' (' . self::h($s['display']) . ')' : '');
+            }
+        }
+        if ($top) {
+            $L[] = '';
+            $L[] = "\u{1F3C6} <b>Largest holdings</b>";
+            $L = array_merge($L, $top);
+        }
+        $att = [];
+        foreach (isset($coach['data']['flagged']) ? (array) $coach['data']['flagged'] : [] as $x) {
+            $att[] = "\u{2022} " . self::h(isset($x['q']) ? $x['q'] : $x['symbol']) . ': ' . self::h($x['risk_level']) . ' risk in a recent Token check';
+        }
+        foreach ($coach['checks'] as $c) {
+            if (in_array($c['status'], ['warn', 'fail'], true) && $c['key'] !== 'coach_verdicts') {
+                $att[] = "\u{2022} " . self::h($c['label']) . ($c['status'] === 'fail' ? ': failed' : ': needs caution');
+            }
+        }
+        $L[] = '';
+        if ($att) {
+            $L[] = "\u{26A0}\u{FE0F} <b>Needs attention</b>";
+            $L = array_merge($L, array_slice($att, 0, 5));
+        } else {
+            $L[] = "\u{2705} Nothing needs attention this week.";
+        }
+        if (is_array($trail)) {
+            $in = $byLabel($trail, ['Money received']);
+            $out = $byLabel($trail, ['Money sent']);
+            $span = $byLabel($trail, ['Time covered by the transfers read']);
+            $L[] = '';
+            if (!empty($trail['data']['empty'])) {
+                $L[] = "\u{1F4B8} No token transfers in the last 30 days.";
+            } elseif ($in && $out) {
+                $L[] = "\u{1F4B8} Money in and out" . ($span ? ' over ' . self::h($span['display']) : '') . ': received <b>' . self::h($in['display']) . '</b>, sent <b>' . self::h($out['display']) . '</b>, at today\'s CoinGecko prices.';
+            }
+        }
+        $L[] = '';
+        $L[] = '<i>Every number comes from the two reports below. Research, not financial advice.</i>';
+        $rows = [[["\u{1F9ED} Portfolio coach", 'r:' . $coach['id']]]];
+        if (is_array($trail)) {
+            $rows[0][] = ["\u{1F4B8} Money trail", 'r:' . $trail['id']];
+        }
+        $rows[] = [self::MENU];
+        return [implode("\n", $L), $rows];
+    }
+
     // A chat's client ID is keyed with the server secret: a Telegram user ID is public, so a plain hash of it would
     // let anyone open that user's practice account and alerts on the website.
     public static function clientFor($chatId): string
@@ -275,15 +367,319 @@ class Telegram
 
     public static function handleUpdate(array $u): void
     {
+        if (isset($u['my_chat_member'])) {
+            self::onMembership($u['my_chat_member']);
+            return;
+        }
         if (isset($u['callback_query'])) {
-            self::onButton($u['callback_query']);
+            $cq = $u['callback_query'];
+            // Menus live in private chats only: a button from an old group message points there instead.
+            if (isset($cq['message']['chat']['type']) && self::isGroup($cq['message']['chat']['type'])) {
+                self::api('answerCallbackQuery', ['callback_query_id' => $cq['id'], 'text' => 'Open me in a private chat for the menus: @' . self::username()]);
+                return;
+            }
+            self::onButton($cq);
             return;
         }
         $m = isset($u['message']) ? $u['message'] : null;
         if (!$m || !isset($m['chat']['id']) || !isset($m['text'])) {
             return;
         }
+        $type = isset($m['chat']['type']) ? (string) $m['chat']['type'] : 'private';
+        // In a group the bot is a guard: a short verdict for each token posted, never the private menus.
+        if (self::isGroup($type)) {
+            self::onGroup($m);
+            return;
+        }
+        if ($type !== 'private') {
+            return; // channels
+        }
         self::onText($m['chat']['id'], trim((string) $m['text']));
+    }
+
+    // ---------- Groups: the token guard ----------
+
+    // Checks per group in ten minutes, and new Token checks started from all groups together in an hour.
+    const GROUP_PER_10MIN = 20;
+    const GROUP_PER_HOUR = 30;
+    const GROUP_LOOKUPS_PER_HOUR = 600;
+    const GROUP_NEW_PER_HOUR = 120;
+    // A token report younger than this is reused instead of checking again.
+    const GROUP_REUSE_SEC = 900;
+
+    public static function isGroup($type): bool
+    {
+        return in_array((string) $type, ['group', 'supergroup'], true);
+    }
+
+    // The tokens a group message points at, at most two: Solana addresses (also inside links such as
+    // pump.fun/coin/<mint>) first, then cashtags such as $BONK. "$100" is a price, not a ticker.
+    public static function groupTargets(string $text): array
+    {
+        $out = [];
+        if (preg_match_all('/(?<![1-9A-HJ-NP-Za-km-z])[1-9A-HJ-NP-Za-km-z]{32,44}(?![1-9A-HJ-NP-Za-km-z])/', $text, $m)) {
+            foreach ($m[0] as $a) {
+                if (is_sol_address($a) && !in_array(['addr', $a], $out, true)) {
+                    $out[] = ['addr', $a];
+                }
+            }
+        }
+        if (preg_match_all('/(?<![\w$])\$([A-Za-z][A-Za-z0-9]{1,14})(?![\w])/', $text, $m)) {
+            foreach ($m[1] as $t) {
+                $t = strtoupper($t);
+                if (!in_array(['tag', $t], $out, true)) {
+                    $out[] = ['tag', $t];
+                }
+            }
+        }
+        return array_slice($out, 0, 2);
+    }
+
+    // A command in a group: /check or /check@thisbot. A command for another bot gives ['cmd' => null]; plain text gives null.
+    public static function groupCommand(string $text, string $bot)
+    {
+        if (!preg_match('#^/([A-Za-z0-9_]+)(?:@([A-Za-z0-9_]+))?(?:\s+(.*))?$#s', trim($text), $m)) {
+            return null;
+        }
+        $to = isset($m[2]) ? strtolower($m[2]) : '';
+        if ($to !== '' && $to !== strtolower($bot)) {
+            return ['cmd' => null, 'arg' => '', 'addressed' => false];
+        }
+        return ['cmd' => strtolower($m[1]), 'arg' => isset($m[3]) ? trim($m[3]) : '', 'addressed' => $to !== ''];
+    }
+
+    private static function groupSettings($chat): array
+    {
+        $s = json_decode((string) Db::kvGet('tg_group:' . $chat, ''), true);
+        return (is_array($s) ? $s : []) + ['on' => true];
+    }
+
+    private static function groupReply($chat, $replyTo, string $html, array $rows = [])
+    {
+        $p = ['chat_id' => $chat, 'text' => self::cut($html), 'parse_mode' => 'HTML', 'link_preview_options' => ['is_disabled' => true], 'reply_markup' => self::markup($rows)];
+        if ($replyTo) {
+            $p['reply_parameters'] = ['message_id' => (int) $replyTo, 'allow_sending_without_reply' => true];
+        }
+        $r = self::api('sendMessage', $p);
+        return $r['ok'] ? (int) $r['result']['message_id'] : null;
+    }
+
+    private static function groupHelp(): string
+    {
+        return "\u{1F436} <b>Proofhound guards this group</b>\n"
+            . 'Paste a Solana token address or a $TICKER and I reply with its risk level, the checks it failed and the money in its trading pools, with a link to the full report.' . "\n\n"
+            . "<b>Commands</b>\n"
+            . "/check BONK  check one token\n"
+            . "/guard off  stop the automatic checks (admins)\n"
+            . "/guard on  start them again (admins)\n\n"
+            . 'To see pasted addresses I must be an admin here, or have privacy mode turned off in BotFather. Everything else, such as alerts and the practice account, is in a private chat with @' . self::h(self::username()) . ".\n<i>Research, not financial advice.</i>";
+    }
+
+    private static function onMembership(array $cm): void
+    {
+        $chat = isset($cm['chat']['id']) ? $cm['chat']['id'] : null;
+        if ($chat === null || !self::isGroup(isset($cm['chat']['type']) ? $cm['chat']['type'] : '')) {
+            return;
+        }
+        $old = (string) dig($cm, 'old_chat_member.status', 'left');
+        $new = (string) dig($cm, 'new_chat_member.status', 'left');
+        $in = ['member', 'administrator', 'restricted'];
+        if (in_array($new, $in, true) && !in_array($old, $in, true)) {
+            self::groupReply($chat, null, self::groupHelp() . ($new === 'administrator' ? '' : "\n\n\u{1F449} <b>Make me an admin</b> so I can see pasted addresses. Until then I answer /check."));
+        } elseif ($new === 'administrator' && $old === 'member') {
+            self::groupReply($chat, null, "\u{2705} Thanks. I can see pasted token addresses now and will check them. Send /guard off to stop.");
+        }
+    }
+
+    private static function onGroup(array $m): void
+    {
+        if (!empty($m['from']['is_bot'])) {
+            return;
+        }
+        $chat = $m['chat']['id'];
+        $msgId = isset($m['message_id']) ? (int) $m['message_id'] : null;
+        $text = trim((string) $m['text']);
+        $c = self::groupCommand($text, self::username());
+        if ($c !== null) {
+            if ($c['cmd'] === null) {
+                return; // a command for another bot
+            }
+            $uid = isset($m['from']['id']) ? $m['from']['id'] : 0;
+            if (in_array($c['cmd'], ['check', 'dd', 'safe'], true)) {
+                if ($c['arg'] === '') {
+                    if (self::groupReplyAllowed($chat, $uid)) {
+                        self::groupReply($chat, $msgId, 'Send /check with a ticker or a token address, for example <code>/check BONK</code>.');
+                    }
+                    return;
+                }
+                $t = self::groupTargets($c['arg']);
+                if (!$t) {
+                    $w = preg_split('/\s+/', $c['arg']);
+                    $t = [['tag', strtoupper(ltrim((string) $w[0], '$'))]];
+                }
+                self::groupCheck($chat, $msgId, $t, true);
+                return;
+            }
+            // Help, status and refusals: a few per person per five minutes, so nobody can make the bot flood a group.
+            if (!self::groupReplyAllowed($chat, $uid)) {
+                return;
+            }
+            if ($c['cmd'] === 'guard') {
+                self::groupToggle($chat, $msgId, isset($m['from']['id']) ? $m['from']['id'] : null, strtolower($c['arg']));
+                return;
+            }
+            if (in_array($c['cmd'], ['help', 'start'], true)) {
+                self::groupReply($chat, $msgId, self::groupHelp());
+                return;
+            }
+            if ($c['addressed']) {
+                self::groupReply($chat, $msgId, 'In groups I check tokens: paste an address or a $TICKER, or send /check BONK. Everything else is in a private chat with @' . self::h(self::username()) . '.');
+            }
+            return;
+        }
+        if (empty(self::groupSettings($chat)['on'])) {
+            return;
+        }
+        $t = self::groupTargets($text);
+        if ($t) {
+            self::groupCheck($chat, $msgId, $t, false);
+        }
+    }
+
+    private static function groupReplyAllowed($chat, $userId): bool
+    {
+        return Db::allowKey('tg-group-reply:' . $chat . ':' . $userId, 3, 300);
+    }
+
+    private static function groupToggle($chat, $msgId, $userId, string $arg): void
+    {
+        $s = self::groupSettings($chat);
+        if (!in_array($arg, ['on', 'off'], true)) {
+            self::groupReply($chat, $msgId, $s['on'] ? "\u{1F6E1}\u{FE0F} The guard is <b>on</b>: I check every token address or \$TICKER posted here. Admins can send /guard off." : "\u{23F8}\u{FE0F} The guard is <b>off</b>: I only answer /check. Admins can send /guard on.");
+            return;
+        }
+        $mem = $userId !== null ? self::api('getChatMember', ['chat_id' => $chat, 'user_id' => $userId]) : ['ok' => false];
+        $st = $mem['ok'] ? (string) dig($mem['result'], 'status', '') : '';
+        if (!in_array($st, ['creator', 'administrator'], true)) {
+            self::groupReply($chat, $msgId, 'Only the group\'s admins can turn the guard on or off.');
+            return;
+        }
+        $s['on'] = $arg === 'on';
+        Db::kvSet('tg_group:' . $chat, json_enc($s));
+        self::groupReply($chat, $msgId, $s['on'] ? "\u{1F6E1}\u{FE0F} Guard on. I check every token address or \$TICKER posted here." : "\u{23F8}\u{FE0F} Guard off. I only answer /check now.");
+    }
+
+    // The newest token report for a mint, if it is recent enough to reuse.
+    private static function recentTokenReport(string $mint)
+    {
+        $row = Db::one("SELECT id FROM runs WHERE kind = 'token' AND mint = ? AND created_at > ? ORDER BY created_at DESC LIMIT 1", [$mint, time() - self::GROUP_REUSE_SEC]);
+        return $row ? Store::report($row['id']) : null;
+    }
+
+    private static function groupCheck($chat, $msgId, array $targets, bool $explicit): void
+    {
+        foreach ($targets as $t) {
+            // Per group: 20 in ten minutes and 30 in an hour, well under the shared hourly budget, so one group can never
+            // use up the checks of every other group. Lookups (the resolver and the mint read) share a global budget too.
+            if (!Db::allowKey('tg-group:' . $chat, self::GROUP_PER_10MIN, 600) || !Db::allowKey('tg-group-h:' . $chat, self::GROUP_PER_HOUR, 3600) || !Db::allowKey('tg-group-lookups', self::GROUP_LOOKUPS_PER_HOUR, 3600)) {
+                // One short refusal per window when someone asked; automatic checks just stop.
+                if ($explicit && Db::allowKey('tg-group-refusal:' . $chat, 1, 600)) {
+                    self::groupReply($chat, $msgId, 'I checked many tokens in this group in the last ten minutes. Try again in a few minutes.');
+                }
+                return;
+            }
+            $label = $t[0] === 'tag' ? '$' . $t[1] : short_addr($t[1]);
+            $note = '';
+            $mint = null;
+            if ($t[0] === 'addr') {
+                $known = Db::one("SELECT 1 FROM runs WHERE kind = 'token' AND mint = ? LIMIT 1", [$t[1]]);
+                if (!$known) {
+                    $acc = (new Solana(null))->rpc('getAccountInfo', [$t[1], ['encoding' => 'jsonParsed', 'commitment' => 'confirmed']], 'Mint account', 600);
+                    $isMint = $acc['ok'] && !empty(Solana::analyzeMint(dig($acc['result'], 'value'))['is_mint']);
+                    if (!$isMint) {
+                        if ($explicit) {
+                            self::groupReply($chat, $msgId, "\u{1F914} <code>" . self::h(short_addr($t[1])) . '</code> is not a token address. In groups I only check tokens; wallets are scanned in a private chat with @' . self::h(self::username()) . '.');
+                        }
+                        continue;
+                    }
+                }
+                $mint = $t[1];
+            } else {
+                $r = Resolver::resolveTerm($t[1], new Ctx());
+                if ($r['type'] === 'token' && !empty($r['mint'])) {
+                    $mint = (string) $r['mint'];
+                } elseif ($r['type'] === 'choose' && !empty($r['options'][0]['mint'])) {
+                    $mint = (string) $r['options'][0]['mint'];
+                    $note = 'Several Solana tokens use $' . $t[1] . '; this is the one CoinGecko ranks first. Paste the address to check another.';
+                }
+                if ($mint === null || !is_sol_address($mint)) {
+                    if ($explicit) {
+                        self::groupReply($chat, $msgId, "\u{1F914} No Solana token matches <b>" . self::h($label) . '</b>. Try its token address.');
+                    }
+                    continue;
+                }
+            }
+            $rep = self::recentTokenReport($mint);
+            $wait = null;
+            if (!$rep) {
+                if (!Db::allowKey('tg-group-global', self::GROUP_NEW_PER_HOUR, 3600)) {
+                    return; // the shared hourly budget for new checks is used up
+                }
+                $wait = self::groupReply($chat, $msgId, "\u{1F50E} Checking <b>" . self::h($label) . "</b>\u{2026}");
+                $res = Agent::run($mint, null, ['kind' => 'token', 'mint' => $mint, 'source' => 'telegram', 'no_llm' => true]);
+                $rep = $res['ok'] ? $res['report'] : null;
+                if (!$rep) {
+                    $err = "\u{1F615} I could not check <b>" . self::h($label) . '</b>: ' . self::h(isset($res['error']) ? $res['error'] : 'no data') . '.';
+                    $wait ? self::edit($chat, $wait, [$err, []]) : self::groupReply($chat, $msgId, $err);
+                    continue;
+                }
+            }
+            $v = self::groupVerdict($rep, $note);
+            if ($wait) {
+                self::api('editMessageText', ['chat_id' => $chat, 'message_id' => $wait, 'text' => self::cut($v[0]), 'parse_mode' => 'HTML', 'link_preview_options' => ['is_disabled' => true], 'reply_markup' => self::markup($v[1])]);
+            } else {
+                self::groupReply($chat, $msgId, $v[0], $v[1]);
+            }
+        }
+    }
+
+    // One compact verdict for a group: risk, the failed checks, price and the money in its pools, with URL buttons only.
+    public static function groupVerdict(array $rep, string $note = ''): array
+    {
+        $S = $rep['subject'];
+        $mint = (string) $S['mint'];
+        $sym = strtoupper(trim((string) (isset($S['symbol']) ? $S['symbol'] : '')));
+        $name = trim((string) (isset($S['name']) ? $S['name'] : ''));
+        $risk = !empty($rep['risk']['level']) ? $rep['risk'] : null;
+        $L = [];
+        $head = ($risk ? self::LEVEL[$risk['level']] . ' ' : "\u{1F50E} ") . '<b>$' . self::h($sym !== '' ? $sym : short_addr($mint)) . '</b>' . ($name !== '' && strcasecmp($name, $sym) !== 0 ? ' (' . self::h(mb_strimwidth($name, 0, 32, "\u{2026}")) . ')' : '');
+        $L[] = $risk ? $head . ': <b>' . self::h($risk['level']) . ' risk</b>, score ' . (int) $risk['score'] . ' of 100.' : $head . ': no risk score in this report.';
+        $bad = [];
+        foreach ($rep['checks'] as $c) {
+            if ($c['status'] === 'fail') {
+                $bad[] = $c['label'];
+            }
+        }
+        $L[] = $bad ? "\u{274C} Failed: " . self::h(implode(', ', array_slice($bad, 0, 4))) . (count($bad) > 4 ? ' and ' . (count($bad) - 4) . ' more' : '') . '.' : "\u{2705} No check failed.";
+        $bits = [];
+        $liq = self::ev($rep, 'DEX liquidity across all pools');
+        if ($liq !== null) {
+            $bits[] = "\u{1F4A7} " . self::h($liq) . ' in its trading pools';
+        }
+        $px = self::ev($rep, 'Price');
+        if ($px !== null) {
+            $bits[] = "\u{1F4B5} " . self::h($px);
+        }
+        if ($bits) {
+            $L[] = implode('  ', $bits);
+        }
+        if ($note !== '') {
+            $L[] = "\u{2139}\u{FE0F} " . self::h($note);
+        }
+        $g = isset($rep['grounding']) ? $rep['grounding'] : ['grounded' => 0, 'total' => 0];
+        $L[] = '<i>' . ((int) $g['total'] > 0 ? (int) $g['grounded'] . ' of ' . (int) $g['total'] . ' numbers come with their source. ' : '') . 'Checked ' . self::h(ago((int) $rep['created_at'])) . '. Research, not financial advice.</i>';
+        $rows = [[["\u{1F4C4} Full report", 'url' => Agent::publicUrl('/r/' . $rep['id'])], ["\u{1F50E} Open in the bot", 'url' => self::link('k_' . $mint)]]];
+        return [implode("\n", $L), $rows];
     }
 
     private static function onText($chat, string $text): void
@@ -521,6 +917,27 @@ class Telegram
                 $ack('Wallet alert removed');
                 self::edit($chat, $msgId, self::screen('watchlist', $client));
                 return;
+            case 'cw':
+                // Copy-trade guard: follow this wallet's buys from this chat.
+                if (!is_sol_address($a1)) {
+                    $ack();
+                    return;
+                }
+                if (!Db::allowKey('tg-cw:' . $chat, 10, 600)) {
+                    $ack('Too many changes. Wait a few minutes.', true);
+                    return;
+                }
+                $ack("\u{23F3} On it");
+                $r = CopyWatch::add($client, $a1);
+                self::edit($chat, $msgId, [$r['ok']
+                    ? "\u{1F6CE}\u{FE0F} <b>Following the buys of " . self::h(short_addr($a1)) . "</b>\n" . (!empty($r['already']) ? 'You already follow this wallet.' : 'When this wallet buys a token, I first run Check before you buy on it, then tell you here what it bought and whether it looks OK, needs care, or should not be bought. Nothing is bought for you.') . "\n\nI read its trades every " . (int) env('WATCH_INTERVAL_MIN', 10) . ' minutes.'
+                    : "\u{1F615} " . self::h($r['error']), [[["\u{1F514} My alerts", 'wl'], ["\u{1F45B} Scan this wallet", 'xw:' . $a1]], [self::MENU]]]);
+                return;
+            case 'cwd':
+                CopyWatch::remove($client, (int) $a1);
+                $ack('Stopped following its buys');
+                self::edit($chat, $msgId, self::screen('watchlist', $client));
+                return;
             case 'ww':
                 $rep = Store::report($a1);
                 $ack("\u{23F3} Setting the alert");
@@ -536,6 +953,11 @@ class Telegram
                 $rep = Store::report($a1);
                 $ack();
                 self::edit($chat, $msgId, $rep && !empty($rep['subject']['mint']) ? self::moreChecksScreen($rep) : self::screen('menu', $client));
+                return;
+            case 'sp':
+                $rep = strlen($a1) <= 16 ? Store::report($a1) : null;
+                $ack();
+                self::edit($chat, $msgId, $rep ? self::postScreen($rep) : self::screen('menu', $client));
                 return;
             case 'av':
                 $ack("\u{1F50F} Reading Solana");
@@ -930,6 +1352,10 @@ class Telegram
                     $s = $w['last_state'];
                     $lines[] = "\u{1F45B} <b>" . self::h(short_addr($w['address'])) . '</b> ' . (isset($s['total']) ? self::h(Format::usd($s['total'], true)) : '') . (isset($s['level']) && $s['level'] ? ' ' . self::LEVEL[$s['level']] . ' ' . self::h($s['level']) : '');
                     $rows[] = [["\u{1F5D1}\u{FE0F} Wallet " . short_addr($w['address']), 'uw:' . $w['id']]];
+                }
+                foreach (isset($l['copy']) ? $l['copy'] : [] as $c) {
+                    $lines[] = "\u{1F6CE}\u{FE0F} <b>" . self::h($c['label'] ? $c['label'] : short_addr($c['wallet'])) . '</b> buys, each checked before I tell you' . ($c['last_ts'] ? ', last trade seen ' . self::h(ago($c['last_ts'])) : '');
+                    $rows[] = [["\u{1F5D1}\u{FE0F} Buys of " . short_addr($c['wallet']), 'cwd:' . $c['id']]];
                 }
                 $rows[] = [["\u{2795} Alert for a token", 'wap'], ["\u{1F45B} Alert for a wallet", 'xr']];
                 $rows[] = [["\u{1F504} Refresh", 'wl'], self::MENU];
@@ -1569,6 +1995,25 @@ class Telegram
         return array_chunk($btns, 2);
     }
 
+    // A post for X from one report: the text in a code block (tap to copy) and a button that opens X with it.
+    private static function postScreen(array $rep): array
+    {
+        $back = ["\u{2B05}\u{FE0F} Back to the report", 'r:' . $rep['id']];
+        $p = Post::forReport($rep);
+        if (!$p['ok']) {
+            return ["\u{1F615} " . self::h($p['error']), [[$back, self::MENU]]];
+        }
+        $L = ["\u{1F4E3} <b>A post with its sources</b>", 'Tap the text to copy it. Every number in it is a figure from the report, and the link opens its sources.', '', '<pre>' . self::h($p['post']) . '</pre>'];
+        if ($p['thread']) {
+            $L[] = '';
+            $L[] = '<i>As a thread, the next posts:</i>';
+            foreach (array_slice($p['thread'], 1) as $t) {
+                $L[] = '<pre>' . self::h($t) . '</pre>';
+            }
+        }
+        return [implode("\n", $L), [[["\u{1F4E3} Post on X", 'url' => $p['intent']]], [$back, self::MENU]]];
+    }
+
     // More checks on one token: each agent that reads a token, with what it answers.
     private static function moreChecksScreen(array $rep): array
     {
@@ -1688,6 +2133,7 @@ class Telegram
             }
             $rows[] = [["\u{1F514} Alert me about this wallet", 'ww:' . $rep['id']], ["\u{1F4F0} News on its tokens", 'nwa:' . $rep['id']]];
             $rows = array_merge($rows, self::moreRows('wallet', (string) $S['address'], 'wallet'));
+            $rows[] = [["\u{1F6CE}\u{FE0F} Alert me when it buys", 'cw:' . $S['address']]];
             $rows[] = [$ask];
             $rows[] = [["\u{1F3DB}\u{FE0F} Rebalance plan for team wallets (Squads)", 'url' => $url]];
         } elseif ($k === 'compare' && !empty($d['tokens'])) {
@@ -1864,6 +2310,9 @@ class Telegram
                 $rows[] = [["\u{1F50E} Is it safe?", 'k:' . $mint], ["\u{1F52C} More checks", 'mc:' . $rep['id']], $ask];
             } elseif ($rg && $rg['needs'] === 'wallet' && !empty($S['address']) && is_sol_address((string) $S['address'])) {
                 $rows = array_merge($rows, self::moreRows('wallet', (string) $S['address'], $k));
+                if (in_array($k, ['trail', 'trades'], true)) {
+                    $rows[] = [["\u{1F6CE}\u{FE0F} Alert me when it buys", 'cw:' . $S['address']]];
+                }
                 $rows[] = [["\u{1F45B} Scan this wallet", 'xw:' . $S['address']], $ask];
             } elseif ($rg && ($rg['needs'] === 'none' || !empty($rg['optional']))) {
                 $rows[] = [["\u{1F504} Run again", 'rk:' . $k], ["\u{1F9E0} All agents", 'sk'], $ask];
@@ -1873,7 +2322,7 @@ class Telegram
                 $rows[] = [$ask];
             }
         }
-        $rows[] = [["\u{1F4C4} Full report", 'url' => $url], self::MENU];
+        $rows[] = Post::offered($rep) ? [["\u{1F4C4} Full report", 'url' => $url], ["\u{1F4E3} Share as a post", 'sp:' . $rep['id']], self::MENU] : [["\u{1F4C4} Full report", 'url' => $url], self::MENU];
         return [implode("\n", $L) . self::footer($rep), $rows];
     }
 
@@ -1993,6 +2442,12 @@ class Telegram
             }
         }
         $a = self::api('setMyCommands', ['commands' => $cmds]);
+        // Groups see only the guard's commands.
+        self::api('setMyCommands', ['scope' => ['type' => 'all_group_chats'], 'commands' => [
+            ['command' => 'check', 'description' => 'Is this token safe? /check BONK'],
+            ['command' => 'guard', 'description' => 'Automatic checks on or off (admins)'],
+            ['command' => 'help', 'description' => 'What I do in this group'],
+        ]]);
         self::api('setMyShortDescription', ['short_description' => 'Check a Solana token before you buy. Plain answers, and every number comes with its source.']);
         self::api('setMyDescription', ['description' => "\u{1F436} Proofhound checks Solana tokens before you put money in. Send a token name like BONK and get a safety score, the warning signs in plain words, and the source of every number (CoinGecko and Solana).\n\n\u{1F50E} Is it safe?  \u{1F6E1}\u{FE0F} Check before you buy\n\u{1F45B} Scan a wallet  \u{1F514} Price alerts\n\u{1F4BC} Practise with pretend money\n\nTap Start, or send a token name like BONK. Research, not financial advice."]);
         self::api('setChatMenuButton', ['menu_button' => ['type' => 'commands']]);
@@ -2003,7 +2458,7 @@ class Telegram
     public static function pollOnce(int $timeout = 25): int
     {
         $offset = (int) Db::kvGet('tg_offset', 0);
-        $r = self::api('getUpdates', ['offset' => $offset, 'timeout' => $timeout, 'allowed_updates' => ['message', 'callback_query']], $timeout + 10);
+        $r = self::api('getUpdates', ['offset' => $offset, 'timeout' => $timeout, 'allowed_updates' => ['message', 'callback_query', 'my_chat_member']], $timeout + 10);
         if (!$r['ok'] || !is_array($r['result'])) {
             return 0;
         }
@@ -2021,7 +2476,7 @@ class Telegram
     public static function setWebhook(string $url): array
     {
         self::setup();
-        return self::api('setWebhook', ['url' => rtrim($url, '/') . '/api/telegram', 'secret_token' => self::secret(), 'allowed_updates' => ['message', 'callback_query']]);
+        return self::api('setWebhook', ['url' => rtrim($url, '/') . '/api/telegram', 'secret_token' => self::secret(), 'allowed_updates' => ['message', 'callback_query', 'my_chat_member']]);
     }
     // ---------- Registry skills and the demo account ----------
 
@@ -2429,6 +2884,23 @@ class Telegram
         $sec[] = $three($hp, 'Not a honeypot: selling works', 'Flagged as a honeypot: you may not be able to sell', 'No honeypot data');
         $rt = $pf('Round-trip cost');
         $sec[] = $rt ? $ok((float) $rt['value'] < 10) . ' Buying and selling right away costs ' . $h($rt['display']) : "\u{274C} No way found to sell it right now";
+        $ck = [];
+        foreach ((array) $rep['checks'] as $c) {
+            $ck[$c['key']] = $c['status'];
+        }
+        if (isset($ck['sell_sim']) && in_array($ck['sell_sim'], ['pass', 'fail'], true)) {
+            $sec[] = $ck['sell_sim'] === 'pass' ? "\u{2705} A real holder's sale works (simulated on Solana, nothing sent)" : "\u{274C} A real holder's sale was stopped by the token itself";
+        }
+        $lk = $pf('Share of the main pool locked or burned');
+        if (isset($ck['lp_lock'])) {
+            if (!empty($d['launchpad']) && empty($d['launchpad']['completed'])) {
+                $sec[] = "\u{1F512} Still on its launchpad curve: nobody can pull the money out";
+            } elseif ($lk && (float) $lk['value'] >= 90) {
+                $sec[] = "\u{1F512} " . $h($lk['display']) . " of the pool's money is locked or burned";
+            } elseif ($lk && in_array($ck['lp_lock'], ['warn', 'fail'], true)) {
+                $sec[] = ($ck['lp_lock'] === 'fail' ? "\u{274C}" : "\u{26A0}\u{FE0F}") . ' Only ' . $h($lk['display']) . " of the pool's money is locked: it can be pulled out";
+            }
+        }
         $hc = $v('Holder count');
         $sec[] = "\u{1F465} Top 10 wallets own " . $h($dsp('Supply held by the top 10 holders')) . ' | ' . $h($hc === null ? 'n/a' : ($hc >= 100000 ? rtrim(rtrim(number_format($hc / 1e6, 2, '.', ''), '0'), '.') . 'M' : Format::count($hc))) . ' holders';
         if (!empty($d['holders'])) {
@@ -2523,7 +2995,7 @@ class Telegram
         $rows[] = [["\u{1F40B} Whale watch", 'rk:whales:' . $mint], ["\u{1F4C9} Test the rules", 'b:' . $mint], ["\u{1F514} Alert me", 'w:' . $rep['id']]];
         $rows[] = [["\u{1F4AC} Ask about it", 'aq:' . $rep['id']], ["\u{1F5C2}\u{FE0F} History", 'ds:' . $mint], ["\u{1F6AA} Sell", 'x:' . $rep['id']]];
         $rows[] = [["\u{1F52C} More checks", 'mc:' . $rep['id']], ["\u{1F4D6} Words explained", 'gx:' . $rep['id']]];
-        $rows[] = [["\u{1F4C4} Full report", 'url' => Agent::publicUrl('/r/' . $rep['id'])], self::MENU];
+        $rows[] = [["\u{1F4C4} Full report", 'url' => Agent::publicUrl('/r/' . $rep['id'])], ["\u{1F4E3} Share as a post", 'sp:' . $rep['id']], self::MENU];
         return [implode("\n", $L), $rows, !empty($S['image']) ? ['preview' => $S['image']] : []];
     }
     // One of a token's first buyers: the wallet, what it bought at launch and what it holds now.

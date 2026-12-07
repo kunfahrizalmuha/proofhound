@@ -4,6 +4,7 @@ namespace Proofhound\Skills;
 use Proofhound\CoinGecko;
 use Proofhound\Ctx;
 use Proofhound\Format;
+use Proofhound\Jupiter;
 use Proofhound\Ledger;
 use Proofhound\Risk;
 use Proofhound\Solana;
@@ -13,6 +14,20 @@ use Proofhound\Solana;
 // ⟦value⟧ so the reader and the Verifier can tell policy from data.
 class Token
 {
+    // Money in the pool locked or burned. Probed on Dec 7, 2026: older Raydium pools of WIF, POPCAT, AVA and
+    // jellyjelly sit at 99% or more, BONK's Orca pool and BOME's Raydium pool near 0%, pump.fun graduates on
+    // PumpSwap at 100% (burned at migration) or near 0% (pools made by hand). Concentrated pools hold LP positions
+    // as NFTs, so an established token is never failed for this; a young unlisted one is.
+    const LOCK_OK = 90;          // percent locked or burned that counts as locked
+    const LOCK_LOW = 10;         // under this, a young token's pool money can be taken out almost entirely
+    const LOCK_YOUNG_DAYS = 30;  // a token younger than this and not listed on CoinGecko is held to the rule
+
+    // The real-wallet sale: a small sale built by Jupiter for a top holder that is an ordinary wallet, simulated on
+    // Solana with no signature. Nothing is signed or sent.
+    const SELL_TEST_USD = 20;       // size of the simulated sale at the CoinGecko price
+    const SELL_TEST_MIN_SOL = 0.01; // the test wallet must hold this much SOL for the network fee
+    const SYSTEM_PROGRAM = '11111111111111111111111111111111';
+
     public static function collect(Ctx $ctx, string $mint, array $opt = []): array
     {
         $L = $ctx->L;
@@ -137,6 +152,7 @@ class Token
                     'label' => $h['label'],
                     'pct' => $pct,
                     'value' => num($h['value']),
+                    'amount' => isset($h['amount']) ? num($h['amount']) : null,
                     'e' => $L->add($hc, 'Holder #' . (int) $h['rank'] . ' share of supply', $pct, 'pct_abs', 'data.attributes.holders.' . $i . '.percentage'),
                 ];
             }
@@ -228,6 +244,30 @@ class Token
             }
             if ($oldest) {
                 $f['pool_age'] = $L->derive('Age of the oldest active pool', round((time() - $oldest['created']) / 3600, 3), 'hours', 'Now minus pool_created_at of the oldest pool with liquidity', [], ['call' => $pc, 'path' => 'data.' . $oldest['i'] . '.attributes.pool_created_at']);
+            }
+        }
+
+        // Money in the pool locked or burned. Only the pool detail carries it (the pools list does not), so the two
+        // deepest pools are read and the first that reports a lock is used.
+        if (!empty($data['pools'])) {
+            $lockSpecs = [];
+            foreach (array_slice($data['pools'], 0, 2) as $k => $x) {
+                if (!empty($x['address'])) {
+                    $lockSpecs['p' . $k] = ['path' => '/onchain/networks/solana/pools/' . $x['address'], 'ttl' => 600, 'label' => 'Pool detail, ' . $x['name'] . ': money locked', 'docs' => 'pool-address'];
+                }
+            }
+            $lr = $lockSpecs ? $ctx->cg->batch($lockSpecs) : [];
+            foreach (array_slice($data['pools'], 0, 2) as $k => $x) {
+                $res = isset($lr['p' . $k]) ? $lr['p' . $k] : null;
+                $v = $res && $res['ok'] ? num(dig($res['json'], 'data.attributes.locked_liquidity_percentage')) : null;
+                if ($v !== null) {
+                    $f['lp_locked'] = $L->add($res['call'], 'Share of the main pool locked or burned', (float) $v, 'pct_abs', 'data.attributes.locked_liquidity_percentage');
+                    $data['lock_pool'] = ['name' => $x['name'], 'dex' => $x['dex'], 'rank' => $k];
+                    break;
+                }
+            }
+            if (!isset($data['lock_pool'])) {
+                $data['lock_dexes'] = array_values(array_unique(array_filter(array_column(array_slice($data['pools'], 0, 2), 'dex'))));
             }
         }
 
@@ -508,6 +548,32 @@ class Token
         }
         $data['quote'] = $quote;
 
+        // 3b. A real holder's sale, simulated on Solana (full checks only; nothing is signed or sent).
+        if (empty($opt['light']) && !in_array($mint, [Solana::WSOL, Solana::USDC, Solana::USDT], true) && $L->has($f['price']) && $L->v($f['price']) > 0 && !empty($data['holders'])) {
+            try {
+                // Recent buyers first: a honeypot can let its insiders (often the top holders) sell and block everyone else.
+                $buyers = [];
+                if (isset($r['trades']) && $r['trades']['ok']) {
+                    foreach ((array) dig($r['trades']['json'], 'data', []) as $t) {
+                        $ta = isset($t['attributes']) ? $t['attributes'] : [];
+                        $w = isset($ta['tx_from_address']) ? (string) $ta['tx_from_address'] : '';
+                        if (isset($ta['kind']) && $ta['kind'] === 'buy' && empty($ta['is_anomalous']) && is_sol_address($w) && !in_array($w, $buyers, true)) {
+                            $buyers[] = $w;
+                        }
+                        if (count($buyers) >= 6) {
+                            break;
+                        }
+                    }
+                }
+                $st = self::sellTest($ctx, $mint, $dec, $data['holders'], $f['price'], $buyers);
+            } catch (\Throwable $e) {
+                $st = ['f' => [], 'data' => ['status' => 'unknown', 'code' => 'error', 'note' => '']];
+                error_log('sell test: ' . $e->getMessage());
+            }
+            $f = array_merge($f, $st['f']);
+            $data['sell_test'] = $st['data'];
+        }
+
         // 4. CoinGecko coin profile, insights and peers when the token is listed.
         if ($coinId) {
             $s = $ctx->begin('profile', 'Loading the CoinGecko coin profile, insights and sector peers');
@@ -660,6 +726,172 @@ class Token
         return isset($f[$k]) ? $f[$k] : null;
     }
 
+    // The verdict on the pool lock: pass (locked or burned), info (older or listed token, so it matters less),
+    // warn or fail (young unlisted token), curve (still on a launchpad bonding curve) or unknown (no lock reported).
+    public static function lockVerdict($pct, bool $young, bool $onCurve): string
+    {
+        // On a launchpad curve the money sits with the launchpad's program, whatever the pool reports.
+        if ($onCurve) {
+            return 'curve';
+        }
+        if ($pct === null) {
+            return 'unknown';
+        }
+        if ((float) $pct >= self::LOCK_OK) {
+            return 'pass';
+        }
+        if (!$young) {
+            return 'info';
+        }
+        return (float) $pct < self::LOCK_LOW ? 'fail' : 'warn';
+    }
+
+    // The verdict on a simulated sale: [status, code, note]. Only an error the token itself raises (a frozen
+    // account, a transfer that is turned off, a transfer hook or a pause) fails; a fee or slippage stop says nothing
+    // about the token, and any other error needs caution.
+    public static function sellTestVerdict($err, array $logs): array
+    {
+        if ($err === null) {
+            return ['pass', 'ok', ''];
+        }
+        $e = is_string($err) ? $err : (string) json_encode($err);
+        $text = $e . ' ' . implode(' ', $logs);
+        $note = '';
+        foreach (array_reverse($logs) as $ln) {
+            if (preg_match('/\b(?:Error|error):\s*(.{3,90})$/', (string) $ln, $m)) {
+                $note = trim($m[1]);
+                break;
+            }
+        }
+        if ($note === '') {
+            $note = mb_substr(trim(preg_replace('/[^A-Za-z0-9 :,_]+/', ' ', $e)), 0, 90);
+        }
+        if (preg_match('/InsufficientFundsForFee|InsufficientFundsForRent|AccountNotFound|InvalidAccountForFee|insufficient lamports/i', $text)) {
+            return ['unknown', 'fee', $note];
+        }
+        if (preg_match('/SlippageToleranceExceeded|exceeds desired slippage|custom program error: 0x1771\b|"Custom":6001\b/i', $text)) {
+            return ['unknown', 'slippage', $note];
+        }
+        if (preg_match('/account is frozen|AccountFrozen|non-?transferable|transfer is disabled|transfers? (?:are |is )?paused|TransferHook|transfer hook|Program (?:TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA|TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb) failed: custom program error: 0x11\b/i', $text)) {
+            return ['fail', 'token', $note];
+        }
+        return ['warn', 'other', $note];
+    }
+
+    // A small sale from a real holder's wallet, built by Jupiter and simulated on Solana with no signature. The
+    // test wallet is the first top holder with no CoinGecko label (not a pool or an exchange), owned by the system
+    // program (an ordinary wallet), with SOL for the fee and tokens in an account that is not frozen.
+    private static function sellTest(Ctx $ctx, string $mint, int $dec, array $holders, $ePrice, array $buyers = []): array
+    {
+        $L = $ctx->L;
+        $f = [];
+        $out = ['status' => 'unknown', 'code' => 'no_wallet', 'note' => '', 'wallet' => null, 'wallet_kind' => null];
+        // Candidates: recent buyers first (ordinary people who bought lately), then unlabeled top holders.
+        $cands = [];
+        $kinds = [];
+        foreach (array_slice($buyers, 0, 6) as $b) {
+            if (is_sol_address((string) $b) && !in_array((string) $b, $cands, true)) {
+                $cands[] = (string) $b;
+                $kinds[] = 'buyer';
+            }
+        }
+        foreach (array_slice($holders, 0, 10) as $h) {
+            if (count($cands) >= 10) {
+                break;
+            }
+            if (!empty($h['address']) && is_sol_address((string) $h['address']) && trim((string) $h['label']) === '' && !in_array((string) $h['address'], $cands, true)) {
+                $cands[] = (string) $h['address'];
+                $kinds[] = 'holder';
+            }
+        }
+        if (!$cands) {
+            return ['f' => $f, 'data' => $out];
+        }
+        $s = $ctx->begin('selltest', 'Simulating a small sale from a real holder\'s wallet on Solana (nothing is signed or sent)');
+        $acc = $ctx->sol->rpc('getMultipleAccounts', [$cands, ['encoding' => 'base64', 'dataSlice' => ['offset' => 0, 'length' => 0], 'commitment' => 'confirmed']], 'Recent buyers and top holders: owner program and SOL balance');
+        if (!$acc['ok']) {
+            $out['code'] = 'rpc';
+            $ctx->end($s, 'warn', 'Solana did not return the holders\' accounts');
+            return ['f' => $f, 'data' => $out];
+        }
+        $wallets = [];
+        foreach ((array) dig($acc['result'], 'value', []) as $i => $a) {
+            if (is_array($a) && (string) (isset($a['owner']) ? $a['owner'] : '') === self::SYSTEM_PROGRAM && empty($a['executable']) && (int) (isset($a['lamports']) ? $a['lamports'] : 0) >= self::SELL_TEST_MIN_SOL * 1e9) {
+                $wallets[] = ['i' => $i, 'address' => $cands[$i], 'lamports' => (int) $a['lamports'], 'kind' => $kinds[$i]];
+            }
+        }
+        $pick = null;
+        foreach (array_slice($wallets, 0, 4) as $w) {
+            $ta = $ctx->sol->rpc('getTokenAccountsByOwner', [$w['address'], ['mint' => $mint], ['encoding' => 'jsonParsed', 'commitment' => 'confirmed']], 'Test wallet ' . short_addr($w['address']) . ': its token account');
+            if (!$ta['ok']) {
+                continue;
+            }
+            $best = null;
+            foreach ((array) dig($ta['result'], 'value', []) as $j => $x) {
+                $amt = (string) dig($x, 'account.data.parsed.info.tokenAmount.amount', '0');
+                if ((string) dig($x, 'account.data.parsed.info.state') === 'frozen' || !preg_match('/^[1-9]\d*$/', $amt)) {
+                    continue;
+                }
+                if ($best === null || strlen($amt) > strlen($best['amount']) || (strlen($amt) === strlen($best['amount']) && strcmp($amt, $best['amount']) > 0)) {
+                    $best = ['j' => $j, 'amount' => $amt];
+                }
+            }
+            if ($best) {
+                $pick = $w + ['ta' => $ta['call'], 'j' => $best['j'], 'balance' => $best['amount']];
+                break;
+            }
+        }
+        if (!$pick) {
+            $ctx->end($s, 'warn', 'No recent buyer or top holder is an ordinary wallet with SOL for the fee and tokens it can move');
+            return ['f' => $f, 'data' => $out];
+        }
+        $out['wallet'] = $pick['address'];
+        $out['wallet_kind'] = $pick['kind'];
+        $raw = min(floor(self::SELL_TEST_USD / (float) $L->v($ePrice) * pow(10, $dec)), floor((float) $pick['balance'] / 2));
+        if ($raw < 1) {
+            $out['code'] = 'tiny';
+            $ctx->end($s, 'warn', 'The test wallet holds too little to sell');
+            return ['f' => $f, 'data' => $out];
+        }
+        $f['st_sol_before'] = $L->add($acc['call'], 'SOL in the test wallet before the sale', round($pick['lamports'] / 1e9, 6), 'sol', 'value[' . $pick['i'] . '].lamports');
+        $f['st_amount'] = $L->derive('Tokens in the simulated sale', round($raw / pow(10, $dec), 6), 'amount', 'The smaller of 20 USD at the CoinGecko price and half of the test wallet\'s balance', [$ePrice], ['call' => $pick['ta'], 'path' => 'value[' . $pick['j'] . '].account.data.parsed.info.tokenAmount.amount']);
+        $q = $ctx->jup->quotes(['st' => ['in' => $mint, 'out' => Solana::WSOL, 'amount' => number_format($raw, 0, '.', ''), 'slippage' => 300, 'label' => 'Jupiter quote: a small sale from a real holder']]);
+        $q = $q['st'];
+        if (!$q['ok']) {
+            $out['code'] = 'no_route';
+            $ctx->end($s, 'warn', 'Jupiter found no route for the test sale');
+            return ['f' => $f, 'data' => $out];
+        }
+        $f['st_quote'] = $L->add($q['call'], 'SOL the simulated sale should return', round((float) $q['json']['outAmount'] / 1e9, 9), 'sol', 'outAmount');
+        $b = Jupiter::swapTx($q['json'], $pick['address']);
+        if (!$b['ok']) {
+            $out['code'] = 'no_build';
+            $out['note'] = (string) $b['error'];
+            $ctx->end($s, 'warn', 'Jupiter could not build the test sale: ' . $b['error']);
+            return ['f' => $f, 'data' => $out];
+        }
+        $sim = $ctx->sol->rpc('simulateTransaction', [$b['tx'], ['encoding' => 'base64', 'sigVerify' => false, 'replaceRecentBlockhash' => true, 'commitment' => 'confirmed', 'accounts' => ['encoding' => 'base64', 'addresses' => [$pick['address']]]]], 'Simulated sale from the test wallet (not signed, not sent)');
+        if (!$sim['ok']) {
+            $out['code'] = 'rpc';
+            $out['note'] = (string) $sim['error'];
+            $ctx->end($s, 'warn', 'Solana did not simulate the sale: ' . $sim['error']);
+            return ['f' => $f, 'data' => $out];
+        }
+        $v = (array) dig($sim['result'], 'value', []);
+        $err = isset($v['err']) ? $v['err'] : null;
+        $verdict = self::sellTestVerdict($err, (array) (isset($v['logs']) ? $v['logs'] : []));
+        $out['status'] = $verdict[0];
+        $out['code'] = $verdict[1];
+        $out['note'] = $verdict[2];
+        $f['st_result'] = $L->add($sim['call'], 'Result of the simulated sale', $err === null ? 'ok' : 'error', 'text', 'value.err', ['display' => $err === null ? 'It went through' : 'It failed']);
+        $after = dig($v, 'accounts.0.lamports');
+        if ($err === null && $after !== null) {
+            $f['st_sol_change'] = $L->derive('SOL change of the test wallet in the simulation', round(((int) $after - $pick['lamports']) / 1e9, 6), 'sol', 'Lamports after the simulated sale minus lamports before, divided by one billion', [$f['st_sol_before']], ['call' => $sim['call'], 'path' => 'value.accounts[0].lamports']);
+        }
+        $ctx->end($s, $err === null ? 'ok' : 'warn', $err === null ? 'The sale from ' . short_addr($pick['address']) . ' went through in the simulation. Nothing was sent.' : 'The simulated sale stopped: ' . $verdict[2]);
+        return ['f' => $f, 'data' => $out];
+    }
+
     public static function checks(Ledger $L, array $f, $mi, array $data, $quote): array
     {
         $c = [];
@@ -721,12 +953,64 @@ class Token
             $c[] = Risk::check('sell_route', 'Selling it back', 'unknown', 'Not tested for this token.', []);
         }
 
+        // Selling works from a real wallet: a small sale built by Jupiter for a real holder, simulated on Solana.
+        if (isset($data['sell_test']) && is_array($data['sell_test'])) {
+            $stt = $data['sell_test'];
+            $who = !empty($stt['wallet']) ? ' (' . short_addr((string) $stt['wallet']) . ')' : '';
+            $buyerWallet = isset($stt['wallet_kind']) && $stt['wallet_kind'] === 'buyer';
+            $whose = $buyerWallet ? 'a recent buyer\'s wallet' : 'a top holder\'s wallet';
+            $weaker = $buyerWallet ? '' : ' A top holder can be an insider that the token lets sell, so a sale by a recent buyer would be a stronger test.';
+            $why = isset($stt['note']) && $stt['note'] !== '' ? ' (⟪' . str_replace(['⟪', '⟫'], '', mb_substr((string) $stt['note'], 0, 90)) . '⟫)' : '';
+            $ev = [$g('st_amount'), $g('st_quote'), $g('st_result'), $g('st_sol_change')];
+            $code = isset($stt['code']) ? $stt['code'] : 'error';
+            if ($code === 'ok') {
+                $c[] = Risk::check('sell_sim', 'Selling works from a real wallet', 'pass', 'Jupiter built a sale of ' . $L->t($g('st_amount')) . ' tokens from ' . $whose . $who . ' and Solana ran it as a simulation: it went through, for about ' . $L->t($g('st_quote')) . '. Nothing was signed or sent.' . $weaker, $ev);
+            } elseif ($code === 'token') {
+                $c[] = Risk::check('sell_sim', 'Selling works from a real wallet', 'fail', 'A sale of ' . $L->t($g('st_amount')) . ' tokens from ' . $whose . $who . ' was stopped by the token itself when Solana simulated it' . $why . '. People holding it may not be able to sell.', $ev);
+            } elseif ($code === 'other') {
+                $c[] = Risk::check('sell_sim', 'Selling works from a real wallet', 'warn', 'A simulated sale of ' . $L->t($g('st_amount')) . ' tokens from ' . $whose . $who . ' stopped with an error that does not clearly come from the token' . $why . '. Try a small sale first.', $ev);
+            } else {
+                $msg = [
+                    'slippage' => 'The price moved while a sale from a real holder\'s wallet was being simulated, so this test says nothing about the token. Check it again later.',
+                    'fee' => 'The real holder\'s wallet could not cover the network fee in the simulation, so this test says nothing about the token.',
+                    'no_route' => 'Jupiter found no route for a small sale from a real holder\'s wallet, so no sale could be simulated.',
+                    'no_build' => 'Jupiter could not build a small sale for a real holder\'s wallet' . $why . ', so no sale could be simulated.',
+                    'no_wallet' => 'None of the biggest holders is an ordinary wallet with SOL for the fee and tokens it can move, so no sale from a real wallet was simulated.',
+                ];
+                $c[] = Risk::check('sell_sim', 'Selling works from a real wallet', 'unknown', isset($msg[$code]) ? $msg[$code] : 'A sale from a real wallet could not be simulated this time.', $ev);
+            }
+        }
+
         $liq = $L->v($g('liq'));
         if ($liq !== null) {
             $st = $liq < 10000 ? 'fail' : ($liq < 100000 ? 'warn' : 'pass');
             $c[] = Risk::check('liquidity', 'Money in trading pools', $st, 'There is ' . $L->t($g('liq')) . ' in its trading pools' . ($st === 'fail' ? ', under ⟦$10K⟧. Even a small sale moves the price a lot, and selling may be hard.' : ($st === 'warn' ? ', under ⟦$100K⟧. Bigger sales will move the price.' : '.')), [$g('liq')]);
         } else {
             $c[] = Risk::check('liquidity', 'Money in trading pools', 'unknown', 'No figure for the money in its pools was returned.', []);
+        }
+
+        // Money in the pool locked or burned: whoever added unlocked pool money can take it out (a rug pull).
+        $ageH = $L->v($g('pool_age'));
+        $listed = $L->has($g('rank'));
+        $young = !$listed && ($ageH === null || $ageH < self::LOCK_YOUNG_DAYS * 24);
+        $onCurve = !empty($data['launchpad']) && empty($data['launchpad']['completed']);
+        $lp = isset($data['lock_pool']) ? $data['lock_pool'] : null;
+        $where = ($lp && (int) $lp['rank'] > 0 ? 'its second largest pool' : 'its main pool') . ($lp && !empty($lp['dex']) ? ' (' . self::dexName((string) $lp['dex']) . ')' : '');
+        $lv = self::lockVerdict($L->v($g('lp_locked')), $young, $onCurve);
+        $lockEv = [$g('lp_locked'), $listed ? $g('rank') : $g('pool_age')];
+        if ($lv === 'pass') {
+            $c[] = Risk::check('lp_lock', 'Money in the pool locked', 'pass', $L->t($g('lp_locked')) . ' of the money in ' . $where . ' is locked or burned, so it cannot be pulled out.', $lockEv);
+        } elseif ($lv === 'info') {
+            $c[] = Risk::check('lp_lock', 'Money in the pool locked', 'pass', 'Only ' . $L->t($g('lp_locked')) . ' of the money in ' . $where . ' is locked. That matters less for a token that is ' . ($listed ? 'listed on CoinGecko' : 'more than ⟦' . self::LOCK_YOUNG_DAYS . ' days⟧ old') . ': big pools are usually filled by many traders, not only by the creator.', $lockEv);
+        } elseif ($lv === 'warn') {
+            $c[] = Risk::check('lp_lock', 'Money in the pool locked', 'warn', 'Only ' . $L->t($g('lp_locked')) . ' of the money in ' . $where . ' is locked or burned, under ⟦' . self::LOCK_OK . '%⟧. For a young token, whoever added the rest can take it out.', $lockEv);
+        } elseif ($lv === 'fail') {
+            $c[] = Risk::check('lp_lock', 'Money in the pool locked', 'fail', 'Only ' . $L->t($g('lp_locked')) . ' of the money in ' . $where . ' is locked or burned, under ⟦' . self::LOCK_LOW . '%⟧. For a young token this is how rug pulls happen: whoever added the money can take almost all of it out.', $lockEv);
+        } elseif ($lv === 'curve') {
+            $c[] = Risk::check('lp_lock', 'Money in the pool locked', 'pass', 'It still trades on its launchpad\'s bonding curve' . ($L->has($g('lp_progress')) ? ', ' . $L->t($g('lp_progress')) . ' full' : '') . '. The launchpad\'s program holds that money, so nobody can pull it out.', [$g('lp_progress')]);
+        } elseif (!empty($data['pools'])) {
+            $dx = !empty($data['lock_dexes']) ? ' (' . implode(', ', array_map([self::class, 'dexName'], $data['lock_dexes'])) . ')' : '';
+            $c[] = Risk::check('lp_lock', 'Money in the pool locked', 'unknown', 'CoinGecko does not report whether the money in its main pools' . $dx . ' is locked. Rug pull watch shows who adds or takes money out.', []);
         }
 
         $imp = $L->v($g('q_impact'));
@@ -1208,6 +1492,8 @@ class Token
             'token_program' => 'these extensions are set by the issuer; watch for the authority to be removed.',
             'honeypot' => 'a successful sell by an independent wallet would contradict the flag.',
             'sell_route' => 'a deeper pool or a new route on Jupiter would lower the round-trip cost.',
+            'sell_sim' => 'a later simulated sale from a real wallet that goes through would clear this.',
+            'lp_lock' => 'locking or burning the pool\'s money (its LP tokens) removes the risk of it being pulled out.',
             'liquidity' => 'more liquidity added and locked would make exits safer.',
             'depth' => 'deeper pools would cut price impact for normal trade sizes.',
             'price_gap' => 'the gap should close as arbitrage catches up; a persistent gap is a warning.',

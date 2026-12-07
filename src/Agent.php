@@ -619,6 +619,15 @@ class Agent
                 Db::kvSet('last_wallet_watch', $now);
                 $done['wallets'] = Watcher::tickWallets();
             }
+            // Weekly report cards for followed wallets with Telegram linked: looked for every ten minutes, one wallet at a time.
+            $lastCard = (int) Db::kvGet('last_wallet_card', 0);
+            if ($force || $lastCard < $now - 600) {
+                Db::kvSet('last_wallet_card', $now);
+                $card = Watcher::weeklyCard();
+                if ($card) {
+                    $done['wallet_card'] = $card;
+                }
+            }
             if (!Db::kvGet('outcomes_backfilled')) {
                 Db::kvSet('outcomes_backfilled', time());
                 $done['backfill'] = Outcomes::backfill();
@@ -723,6 +732,8 @@ class Agent
                 Db::kvSet('last_watch', $now);
                 $done['watch'] = Watcher::tick();
                 $done['orders'] = Orders::monitor();
+                // Copy-trade guard: new buys of followed wallets, each checked before the follower is told.
+                $done['copy'] = CopyWatch::tick();
             }
         } catch (\Throwable $e) {
             error_log('cron: ' . $e->getMessage() . ' ' . $e->getFile() . ':' . $e->getLine());

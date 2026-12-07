@@ -463,6 +463,74 @@ class Liquidity
         return null;
     }
 
+    // The share of a pool's money taken out in the 24 hours before $now: money taken out divided by that amount plus the
+    // money in the pool now, in percent (null when both are zero). $events: liquidity_events data items.
+    public static function pullShare(array $events, float $liq, int $now): array
+    {
+        $rem24 = 0.0;
+        foreach ($events as $ev) {
+            $a = isset($ev['attributes']) && is_array($ev['attributes']) ? $ev['attributes'] : [];
+            $usd = num(isset($a['volume_in_usd']) ? $a['volume_in_usd'] : null);
+            $at = !empty($a['block_timestamp']) ? strtotime((string) $a['block_timestamp']) : false;
+            if ((isset($a['kind']) ? $a['kind'] : '') === 'remove' && $usd !== null && $at && $at >= $now - 86400) {
+                $rem24 += (float) $usd;
+            }
+        }
+        return ['removed24' => round($rem24, 2), 'share' => $rem24 + $liq > 0 ? round($rem24 / ($rem24 + $liq) * 100, 2) : null];
+    }
+
+    // A quick look for alarms: the share of each token's main pool money taken out in the last 24 hours, from one
+    // token data call for all the tokens and one liquidity events call per token whose main pool is on a DEX
+    // CoinGecko records. No ledger here: an alarm that trips runs the full Rug pull watch, whose report carries
+    // the evidence. Returns mint => share, money taken out, money in the pool now, pool name and DEX.
+    public static function quickPull(array $mints, $cg = null): array
+    {
+        $mints = array_values(array_unique(array_filter($mints, 'is_sol_address')));
+        if (!$mints) {
+            return [];
+        }
+        $cg = $cg ?: new CoinGecko(null);
+        $t = $cg->get(['ttl' => 300] + CoinGecko::sTokensMulti(array_slice($mints, 0, 30)));
+        if (!$t['ok']) {
+            return [];
+        }
+        $inc = [];
+        foreach ((array) dig($t['json'], 'included', []) as $p) {
+            if (isset($p['type'], $p['id']) && $p['type'] === 'pool') {
+                $inc[$p['id']] = $p;
+            }
+        }
+        $pools = [];
+        foreach ((array) dig($t['json'], 'data', []) as $tok) {
+            $mint = (string) dig($tok, 'attributes.address', '');
+            $pid = (string) dig($tok, 'relationships.top_pools.data.0.id', '');
+            if ($mint === '' || !isset($inc[$pid])) {
+                continue;
+            }
+            $dex = (string) dig($inc[$pid], 'relationships.dex.data.id', '');
+            $addr = (string) dig($inc[$pid], 'attributes.address', '');
+            if ($addr === '' || !in_array($dex, self::TRACKED, true)) {
+                continue;
+            }
+            $pools[$mint] = ['address' => $addr, 'name' => trim((string) dig($inc[$pid], 'attributes.name', '')), 'dex' => $dex, 'liq' => (float) num(dig($inc[$pid], 'attributes.reserve_in_usd', 0))];
+        }
+        if (!$pools) {
+            return [];
+        }
+        $specs = [];
+        foreach ($pools as $mint => $p) {
+            $specs[$mint] = ['path' => '/onchain/networks/solana/pools/' . $p['address'] . '/liquidity_events', 'params' => ['per_page' => self::PER_PAGE], 'ttl' => 300, 'label' => 'Money added and taken out', 'docs' => 'pool-liquidity-events-contract-address'];
+        }
+        $out = [];
+        $now = time();
+        foreach ($cg->batch($specs) as $mint => $x) {
+            if ($x['ok']) {
+                $out[$mint] = self::pullShare((array) dig($x['json'], 'data', []), $pools[$mint]['liq'], $now) + ['liq' => $pools[$mint]['liq'], 'pool' => $pools[$mint]['name'], 'dex' => $pools[$mint]['dex']];
+            }
+        }
+        return $out;
+    }
+
     // "added $X and took out $Y", leaving out a side with nothing on it.
     private static function flow(Ledger $L, $eAdd, $eRem): string
     {

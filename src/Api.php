@@ -398,6 +398,7 @@ class Api
             ['name' => 'market_news', 'title' => 'News that moves prices', 'description' => 'The latest CoinGecko news matched to the coins that are trending or moving most, with how far each coin moved since its headline. Pass a Solana wallet to match the news to the tokens in that wallet instead.', 'inputSchema' => ['type' => 'object', 'properties' => ['wallet' => ['type' => 'string', 'description' => 'Optional Solana wallet address']]]],
             ['name' => 'smart_money', 'title' => 'Smart money', 'description' => 'Smart money: Solana wallets with a good record, which Proofhound follows after checking their past profit and loss with CoinGecko, and the new positions they opened lately.', 'inputSchema' => ['type' => 'object', 'properties' => new \stdClass()]],
             ['name' => 'verify_receipt', 'title' => 'Check a receipt', 'description' => 'Was a report changed? Checks a Proofhound report against its receipt on Solana: the SHA-256 fingerprint the agent wrote there.', 'inputSchema' => ['type' => 'object', 'properties' => ['signature' => $str('Solana transaction signature')], 'required' => ['signature']]],
+            ['name' => 'signed_price', 'title' => 'Signed price', 'description' => 'A CoinGecko price in US dollars signed by the Proofhound agent key (ed25519), with the endpoint and the time it was read, valid for five minutes. Comes with the exact signed message and a ready instruction for Solana\'s Ed25519 signature program, so another agent or a Solana program can check it. Pass a Solana token address as mint, or a CoinGecko coin ID or ticker as coin.', 'inputSchema' => ['type' => 'object', 'properties' => ['mint' => $str('Solana token address'), 'coin' => $str('CoinGecko coin ID or ticker, for example solana')], 'required' => []]],
         ];
         // Every registry skill is an MCP tool too, described by its own meta.
         foreach (Skills\Registry::all() as $m) {
@@ -569,6 +570,13 @@ class Api
                 return ['content' => [['type' => 'text', 'text' => json_encode($v, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)]], 'structuredContent' => $v, 'isError' => !$v['ok']];
             case 'verify_receipt':
                 $v = Anchor::verify((string) (isset($a['signature']) ? $a['signature'] : ''));
+                return ['content' => [['type' => 'text', 'text' => json_encode($v, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)]], 'structuredContent' => $v, 'isError' => !$v['ok']];
+            case 'signed_price':
+                // Fresh price reads share the lookup budget with the website's /api/oracle.
+                if (!Db::allow('lookup', (int) env('RATE_LOOKUP_PER_10MIN', 60), 600)) {
+                    return self::toolError('Too many lookups in ten minutes. Wait a few minutes.');
+                }
+                $v = Oracle::quote((string) (isset($a['mint']) ? $a['mint'] : ''), (string) (isset($a['coin']) ? $a['coin'] : ''));
                 return ['content' => [['type' => 'text', 'text' => json_encode($v, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES)]], 'structuredContent' => $v, 'isError' => !$v['ok']];
             default:
                 $rg = Skills\Registry::byField('mcp', $name);
