@@ -1,6 +1,6 @@
 # Proofhound audit
 
-**Version 1.5.1 · December 9, 2026 · live site https://proofhound.up.railway.app**
+**Version 1.5.2 · December 9, 2026 · live site https://proofhound.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/). Nothing here asks you to take our word for it.
 
@@ -8,7 +8,7 @@ This page lists every claim that matters, the evidence for it, and the command t
 
 | Area | Result |
 | --- | --- |
-| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 160 offline tests pass. |
+| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 161 offline tests pass. |
 | The numbers are real | Every figure in a report is tied to a stored API response and a JSON path, or to a formula over other figures, and a verifier refuses any figure it cannot trace before a report is saved. An independent script that shares no code with the app reads CoinGecko directly and gets the same SOL price (0.10% apart). |
 | The Solana side is safe | The server never holds a user's key and never signs for a user: swaps come back unsigned, and `/api/tx/send` only relays what the user's wallet signed. The agent's own key signs only receipts and saved verdicts on devnet, and price statements it builds itself under their own prefix (see [Signed prices](#signed-prices)). Receipts of the newest live reports match their reports on Solana (3 of 3). |
 | Secrets stay secret | No key, token or private key is in the code or in any commit. On Railway the secrets are service variables sent through stdin, never typed on a command line or printed. Private files sit outside the web root and are never served (13 paths checked on the live site). |
@@ -110,6 +110,7 @@ The oracle signs with the agent's key, the same one that signs receipt memos and
 
 Found in our own checks and fixed the same day:
 
+- **A receipt that did not match its own report.** The live check caught one scheduled report (a Just graduated run on December 9) whose receipt no longer matched: a token's text came from the API with broken characters, which change shape when the report is written as JSON, so the stored report hashed differently from the one that was signed. The hash is now taken from the report exactly as it is stored, and a test guards it. That one earlier report still shows "does not match" on its receipt page, as it should.
 - **Broken symbols in scheduled reports.** On Windows, PHP 7.2 starts in a code-page locale where upper-casing rewrites bytes above 127, so a token named "大A" turned into invalid text and its report was stored without a title. The app now sets a neutral locale at start, the broken report was rebuilt, and a test guards it.
 - **A disk that fills before judging.** Scheduled reports write about 25 MB a day. Automatic reports now give up their raw API responses after five days (their figures, formulas and call URLs stay), sooner when the volume passes 400 MB, and the agent loop pauses at 470 MB of the 500 MB volume.
 - **A language-model budget spent by schedules.** The optional analyst note is now written only for reports people ask for, so the free daily budget stays for the chat, Ask a question and the AI robot.

@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Data-CoinGecko_Pro_API-8DC63F?style=flat-square" alt="Data: CoinGecko Pro API">
   <img src="https://img.shields.io/badge/Track-AI_Agents_with_CoinGecko_Data-2F6FDE?style=flat-square" alt="Track: AI Agents with CoinGecko Data">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
-  <img src="https://img.shields.io/badge/version-1.5.1-535861?style=flat-square" alt="Version 1.5.1">
+  <img src="https://img.shields.io/badge/version-1.5.2-535861?style=flat-square" alt="Version 1.5.2">
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-5ecd97?style=flat-square" alt="Audit: every claim tested"></a>
   <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-22_findings_fixed-5ecd97?style=flat-square" alt="Security review: 22 findings fixed"></a>
 </p>
@@ -362,7 +362,7 @@ Open http://127.0.0.1:8000, type a token such as BONK and run the check. The SQL
 ## Verify it yourself
 
 ```bash
-php tests/run.php                # 160 offline tests (no network, no keys)
+php tests/run.php                # 161 offline tests (no network, no keys)
 php tests/security_unit.php      # 22 security checks on the app code, throwaway database
 python tests/security_http.py    # 20 security checks over HTTP against a local copy it starts itself
 python tests/verify_live.py      # 22 read-only checks against the live site (add COINGECKO_API_KEY for a price cross-check)

@@ -555,6 +555,11 @@ t('menu: every catalog category has a group in the menu', !array_diff(array_keys
 require_once PH_ROOT . '/src/view_helpers.php';
 t('marks: a report without a logo shows its agent emoji, a token without one its first letter', strpos(report_icon(['kind' => 'regime', 'image' => null]), 'tok-emoji') !== false && strpos(report_icon(['kind' => 'token', 'image' => 'https://x.test/a.png']), '<img') !== false && strpos(token_img(null, '', 22, '$wif'), '>W<') !== false);
 
+// A receipt must match the report as stored: broken characters from an API change shape when written as JSON.
+$hr = ['id' => 'abc123', 'kind' => 'token', 'created_at' => 1, 'subject' => ['mint' => 'm'], 'summary' => 's', 'sections' => [], 'checks' => [], 'calls' => [], 'evidence' => [['id' => 'E1', 'label' => 'name', 'value' => "bad\xE5name", 'unit' => 'text', 'call' => 'C1', 'path' => 'p', 'formula' => null]]];
+$hs = json_decode(json_enc($hr), true);
+t('receipt: the hash is taken from the report as stored, so it still matches after a read', \Proofhound\Anchor::hash($hs) === \Proofhound\Anchor::hash(json_decode(json_enc($hs), true)) && \Proofhound\Anchor::hash($hr) !== \Proofhound\Anchor::hash($hs));
+
 // Chat: the wallet tools exist only in a chat that knows a wallet, and chat answers never reach public lists.
 $tn = function (array $opt) {
     return array_map(function ($t) {

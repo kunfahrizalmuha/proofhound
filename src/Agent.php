@@ -422,7 +422,10 @@ class Agent
             'grounding' => $v,
             'steps' => [],
         ];
-        $rep['hash'] = Anchor::hash($rep);
+        // The receipt commits to the report exactly as it is stored and read back: text an API returned with broken
+        // characters, or an empty object, changes shape when it is written as JSON, so the stored form is what is hashed.
+        $stored = json_decode(json_enc($rep), true);
+        $rep['hash'] = Anchor::hash(is_array($stored) ? $stored : $rep);
         $rep['steps'] = $ctx->steps();
         $meta = ['source' => isset($opt['source']) ? $opt['source'] : 'web', 'ip' => isset($opt['ip']) ? $opt['ip'] : null];
         Store::save($rep, $L->raw(), $meta);

@@ -88,7 +88,7 @@ Twenty-one agents plug into one registry, so each is on the website (/skills and
 ## Facts (December 2026)
 
 - 64 entries in the A to Z catalog (/skills), each with a guide; 21 of them are the extra agents above.
-- 39 MCP tools, 56 bot commands plus 3 for groups, 230 risk checks across the agents, 23 Token check rules, 53 CoinGecko REST endpoints plus CoinGecko's MCP server in the chat, 160 offline tests plus 22 security unit checks, 18 security HTTP checks and the live checks.
+- 39 MCP tools, 56 bot commands plus 3 for groups, 230 risk checks across the agents, 23 Token check rules, 53 CoinGecko REST endpoints plus CoinGecko's MCP server in the chat, 161 offline tests plus 22 security unit checks, 18 security HTTP checks and the live checks.
 - Live at https://proofhound.up.railway.app (one Railway service, PHP 8.3); the code is at https://github.com/kunfahrizalmuha/proofhound.
 - `php bin/proofhound.php dryrun` simulates every feature that moves funds on mainnet without funds, signs with throwaway keys, simulates receipts and attestations on devnet, and runs the practice account end to end.
 - Receipts and attestations are sent for real on devnet (the agent wallet is funded with devnet SOL), and a paid report over x402 was bought end to end with a devnet payer.

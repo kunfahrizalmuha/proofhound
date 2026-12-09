@@ -4,7 +4,7 @@
 
 define('PH_ROOT', dirname(__DIR__));
 define('PH_DATA', PH_ROOT . '/data');
-define('PH_VERSION', '1.5.1');
+define('PH_VERSION', '1.5.2');
 
 // strtoupper and friends follow LC_CTYPE before PHP 8. Windows starts PHP in a code-page locale
 // (English_United States.1252), where they rewrite bytes above 127 and break UTF-8 symbols such as "大A".
