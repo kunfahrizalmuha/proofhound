@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Data-CoinGecko_Pro_API-8DC63F?style=flat-square" alt="Data: CoinGecko Pro API">
   <img src="https://img.shields.io/badge/Track-AI_Agents_with_CoinGecko_Data-2F6FDE?style=flat-square" alt="Track: AI Agents with CoinGecko Data">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
-  <img src="https://img.shields.io/badge/version-1.5.2-535861?style=flat-square" alt="Version 1.5.2">
+  <img src="https://img.shields.io/badge/version-1.5.3-535861?style=flat-square" alt="Version 1.5.3">
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-5ecd97?style=flat-square" alt="Audit: every claim tested"></a>
   <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-22_findings_fixed-5ecd97?style=flat-square" alt="Security review: 22 findings fixed"></a>
 </p>
@@ -542,6 +542,7 @@ No framework and no build step: PHP with SQLite on the server, one CSS file and 
 | 1.0 | December 6, 2026 | Token check, Check before you buy, Wallet scan, alerts, receipts and saved verdicts on Solana, Blinks, the MCP server, the Rule robot and the AI robot, the practice account and Autopilot, the first ten extra agents and the A to Z catalog. |
 | 1.1 | December 7, 2026 | One set of plain names everywhere (`docs/VOCABULARY.md`), risk checks written as sentences, a Telegram bot made for people new to crypto. |
 | 1.2 | December 7, 2026 | The chat with wallet approval and trade cards, token suggestions while you type, token logos that load gracefully, motion. |
+| 1.5.3 | December 9, 2026 | The agent's steps show while it works and fold away when the result is in (a button brings them back), and every report opens with a Contents list of jump links to its sections. Receipts commit to the report exactly as it is stored (1.5.2). |
 | 1.5.1 | December 9, 2026 | A page for everything: the home page now holds the ask box, the latest report and twelve doors; Market now (`/market`), Reports (`/reports`), Running on its own (`/auto`) and the full feature list (`/menu`) each have their own page. Tokens in the trending table are links, no list shows an empty circle (a letter or the agent's emoji stands in for a missing logo), and the chat has an Auto-scroll switch. |
 | 1.5 | December 9, 2026 | An agentic chat: a planner picks several agents per question, runs them and shows each one's card (charts, verdict, checks, a table) with buttons for the next question, and it still answers when the language model is unavailable. A Menu with every feature on every page, and Research mode: a switch, chosen on the first visit with two animated previews, between a simple view and the full view with sources. |
 | 1.4 | December 7, 2026 | Ten more ideas: a Telegram group guard, two new Token check rules (money in the pool locked, a real sale simulated from a holder's wallet), rug alarms for followed wallets, following a wallet's buys with Check before you buy, Just graduated, CoinGecko's MCP server in the chat, signed prices for other agents, posts with their sources, and weekly wallet report cards. |

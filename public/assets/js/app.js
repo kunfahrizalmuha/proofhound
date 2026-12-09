@@ -182,6 +182,8 @@
     root.removeAttribute('data-research-new');
     doc.cookie = 'ph_research=' + mode + ';path=/;max-age=31536000;samesite=lax';
     $$('[data-research-toggle]').forEach(function (b) { b.setAttribute('aria-checked', mode === 'on' ? 'true' : 'false'); });
+    // Sections hidden in the simple view leave the contents list, and come back with Research on.
+    if (typeof buildToc === 'function') buildToc(doc);
     if (!quiet) toast(mode === 'on' ? 'Research mode on: every number shows its source' : 'Research mode off: the simple view');
   }
   function openResearch() {
@@ -546,6 +548,16 @@
       if (cancel) cancel.hidden = !b;
     }
     function stopClock() { if (timer) { clearInterval(timer); timer = null; } }
+    // The steps show while the agent works and fold away once the result is in; the button brings them back.
+    function fold(closed) {
+      panel.classList.toggle('is-folded', closed);
+      var b = el('[data-run-fold]');
+      if (!b) return;
+      b.setAttribute('aria-expanded', closed ? 'false' : 'true');
+      var n = el('[data-trace]').children.length;
+      el('[data-run-fold-word]').textContent = closed ? 'Show the ' + n + ' step' + (n === 1 ? '' : 's') : 'Hide the steps';
+    }
+    if (panel && el('[data-run-fold]')) el('[data-run-fold]').addEventListener('click', function () { fold(!panel.classList.contains('is-folded')); });
     function stepEl(s) {
       var trace = el('[data-trace]');
       var li = trace.querySelector('[data-step="' + s.id + '"]');
@@ -624,6 +636,8 @@
         bindRunLinks(result);
         bindWatchButtons(result);
         revealCites(result);
+        buildToc(result);
+        fold(true);
         var title = $('.rep-title', result);
         if (history.pushState && body.getAttribute('data-page') === 'home') history.pushState({ report: id }, '', '/r/' + id);
         if (title) { title.setAttribute('tabindex', '-1'); }
@@ -663,6 +677,7 @@
       closeSlip(false);
       panel.hidden = false;
       clear(el('[data-trace]'));
+      fold(false);
       el('[data-run-choose]').hidden = true;
       el('[data-run-error]').hidden = true;
       result.hidden = true;
@@ -726,6 +741,43 @@
     }
     return { start: start, available: available };
   })();
+
+  // ---------- report contents: a list of the sections, each a jump link ----------
+  function buildToc(ctx) {
+    $$('.report', ctx).forEach(function (rep) {
+      var old = $('.rep-toc', rep);
+      if (old) old.parentNode.removeChild(old);
+      var heads = $$('.rep-main h2, .rep-side .panel-title', rep).filter(function (hd) {
+        return !hd.classList.contains('sr') && hd.offsetParent !== null && hd.textContent.trim() !== '';
+      });
+      if (heads.length < 3) return;
+      var rid = rep.getAttribute('data-report') || 'r';
+      var list = h('ol', { cls: 'toc-list' });
+      heads.forEach(function (hd, i) {
+        if (!hd.id) hd.id = 'sec-' + rid + '-' + (i + 1);
+        hd.classList.add('toc-target');
+        var a = h('a', { href: '#' + hd.id, text: hd.textContent.trim() });
+        a.addEventListener('click', function (e) {
+          e.preventDefault();
+          var fd = hd.closest('details');
+          if (fd && !fd.open) fd.open = true;
+          hd.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+          hd.setAttribute('tabindex', '-1');
+          hd.focus({ preventScroll: true });
+          if (history.replaceState) history.replaceState(null, '', '#' + hd.id);
+        });
+        list.appendChild(h('li', null, a));
+      });
+      var nav = h('nav', { cls: 'rep-toc' },
+        h('details', { open: window.matchMedia('(min-width: 768px)').matches ? '' : null },
+          h('summary', null, icon('list-ordered'), h('span', { text: 'Contents' }), h('span', { cls: 'toc-n', text: heads.length + ' sections' })),
+          list));
+      nav.setAttribute('aria-label', 'Contents of this report');
+      var grid = $('.rep-grid', rep);
+      if (grid) grid.parentNode.insertBefore(nav, grid);
+    });
+  }
+  buildToc(doc);
 
   function bindRunLinks(ctx) {
     $$('[data-run-link]', ctx).forEach(function (a) {

@@ -1086,3 +1086,29 @@ a.cell-link:active { transform: scale(.98); }
 .menu-page .feat { margin-top: 0; }
 .auto-page .auto { max-width: 760px; }
 .mega-foot { margin: 20px 0 0; }
+
+/* ---- The run's steps fold away when the result is in ---- */
+.run-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.run-fold .icon { width: 16px; height: 16px; transition: transform var(--t-base) var(--ease); }
+.run-fold[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.run.is-folded .trace { display: none; }
+.run.is-folded .run-head { padding-bottom: 16px; }
+.run[aria-busy="true"] .run-fold { display: none; }
+
+/* ---- Contents of a report: jump links to its sections ---- */
+.rep-toc { margin-top: 16px; border: 1px solid var(--hairline); border-radius: var(--r-lg); background: var(--surface-1); }
+.rep-toc summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; color: var(--ink); font-weight: 650; font-size: 15px; cursor: pointer; list-style: none; }
+.rep-toc summary::-webkit-details-marker { display: none; }
+.rep-toc summary .icon { width: 18px; height: 18px; color: var(--muted); }
+.toc-n { margin-left: auto; color: var(--muted); font-size: 13px; font-weight: 450; }
+.toc-list { list-style: none; margin: 0; padding: 2px 10px 12px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px 12px; counter-reset: toc; }
+@media (min-width: 640px) { .toc-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1000px) { .toc-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.toc-list li { counter-increment: toc; min-width: 0; }
+.toc-list a { display: flex; align-items: baseline; gap: 8px; min-height: 36px; padding: 6px; border-radius: var(--r-md); color: var(--body); text-decoration: none; font-size: 14px; }
+.toc-list a::before { content: counter(toc); flex: none; width: 1.4em; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; text-align: right; }
+@media (hover: hover) and (pointer: fine) { .toc-list a:hover { background: var(--surface-2); color: var(--ink); } }
+@media (pointer: coarse) { .toc-list a { min-height: 44px; align-items: center; } }
+.toc-target { scroll-margin-top: 76px; }
+.toc-target:focus { outline: none; }
+@media (prefers-reduced-motion: reduce) { .run-fold .icon { transition: none; } }
