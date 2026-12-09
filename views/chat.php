@@ -19,6 +19,7 @@ $examples = ['Show the chart of PAXG', 'Is BONK safe?', 'Everything about WIF', 
     <header class="chat-head">
       <button type="button" class="btn btn-ghost sm chat-menu" data-chat-open aria-controls="chat-side" aria-expanded="false" aria-label="Your chats"><?= icon('list-ordered') ?><span class="chat-menu-word">Chats</span></button>
       <h1 class="chat-title" id="chat-title" data-chat-title>New chat</h1>
+      <button type="button" class="rm-toggle chat-auto" data-chat-auto role="switch" aria-checked="true" title="On: the chat jumps to the end when an answer is ready. Off: it stays where you are."><span class="rm-word">Auto-scroll</span><span class="rm-switch" aria-hidden="true"><span class="rm-knob"></span></span></button>
       <div class="chat-wallet" data-chat-wallet></div>
     </header>
 
@@ -33,6 +34,7 @@ $examples = ['Show the chart of PAXG', 'Is BONK safe?', 'Everything about WIF', 
       </div>
       <ol class="chat-thread" data-chat-thread aria-live="polite" aria-relevant="additions"></ol>
     </div>
+    <button type="button" class="chat-jump" data-chat-jump hidden><?= icon('chevron-down') ?><span>New answer</span></button>
 
     <form class="chat-composer" data-chat-form>
       <label class="sr" for="chat-input">Your message</label>

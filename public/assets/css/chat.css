@@ -208,3 +208,13 @@ body[data-page="chat"] .toast { bottom: calc(var(--tabbar-h) + 112px + env(safe-
 .cnext { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
 .cnext-h { width: 100%; color: var(--muted); font-size: 13px; font-weight: 560; }
 @media (prefers-reduced-motion: reduce) { .cpanel { animation: none; } }
+
+/* Auto-scroll switch in the chat header, and the button that offers a new answer when it is off. */
+.chat-auto { margin-left: auto; flex: none; }
+.chat-auto + .chat-wallet { margin-left: 0; }
+.chat-jump { position: absolute; left: 50%; bottom: 128px; transform: translateX(-50%); z-index: 5; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--hairline-strong); border-radius: 20px; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); animation: chat-in 200ms var(--ease) both; }
+.chat-jump[hidden] { display: none; }
+.chat-jump .icon { width: 16px; height: 16px; }
+@media (max-width: 520px) { .chat-auto { flex-direction: column; gap: 2px; padding: 0 4px; } .chat-auto .rm-word { font-size: 10px; line-height: 1; white-space: nowrap; } }
+@media (prefers-reduced-motion: reduce) { .chat-jump { animation: none; } }
+.chat-main { position: relative; }

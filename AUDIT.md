@@ -1,6 +1,6 @@
 # Proofhound audit
 
-**Version 1.5.0 · December 9, 2026 · live site https://proofhound.up.railway.app**
+**Version 1.5.1 · December 9, 2026 · live site https://proofhound.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/). Nothing here asks you to take our word for it.
 
@@ -8,7 +8,7 @@ This page lists every claim that matters, the evidence for it, and the command t
 
 | Area | Result |
 | --- | --- |
-| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 159 offline tests pass. |
+| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 160 offline tests pass. |
 | The numbers are real | Every figure in a report is tied to a stored API response and a JSON path, or to a formula over other figures, and a verifier refuses any figure it cannot trace before a report is saved. An independent script that shares no code with the app reads CoinGecko directly and gets the same SOL price (0.10% apart). |
 | The Solana side is safe | The server never holds a user's key and never signs for a user: swaps come back unsigned, and `/api/tx/send` only relays what the user's wallet signed. The agent's own key signs only receipts and saved verdicts on devnet, and price statements it builds itself under their own prefix (see [Signed prices](#signed-prices)). Receipts of the newest live reports match their reports on Solana (3 of 3). |
 | Secrets stay secret | No key, token or private key is in the code or in any commit. On Railway the secrets are service variables sent through stdin, never typed on a command line or printed. Private files sit outside the web root and are never served (13 paths checked on the live site). |

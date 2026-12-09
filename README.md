@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Data-CoinGecko_Pro_API-8DC63F?style=flat-square" alt="Data: CoinGecko Pro API">
   <img src="https://img.shields.io/badge/Track-AI_Agents_with_CoinGecko_Data-2F6FDE?style=flat-square" alt="Track: AI Agents with CoinGecko Data">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
-  <img src="https://img.shields.io/badge/version-1.5.0-535861?style=flat-square" alt="Version 1.5.0">
+  <img src="https://img.shields.io/badge/version-1.5.1-535861?style=flat-square" alt="Version 1.5.1">
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-5ecd97?style=flat-square" alt="Audit: every claim tested"></a>
   <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-22_findings_fixed-5ecd97?style=flat-square" alt="Security review: 22 findings fixed"></a>
 </p>
@@ -362,7 +362,7 @@ Open http://127.0.0.1:8000, type a token such as BONK and run the check. The SQL
 ## Verify it yourself
 
 ```bash
-php tests/run.php                # 159 offline tests (no network, no keys)
+php tests/run.php                # 160 offline tests (no network, no keys)
 php tests/security_unit.php      # 22 security checks on the app code, throwaway database
 python tests/security_http.py    # 20 security checks over HTTP against a local copy it starts itself
 python tests/verify_live.py      # 22 read-only checks against the live site (add COINGECKO_API_KEY for a price cross-check)
@@ -542,6 +542,7 @@ No framework and no build step: PHP with SQLite on the server, one CSS file and 
 | 1.0 | December 6, 2026 | Token check, Check before you buy, Wallet scan, alerts, receipts and saved verdicts on Solana, Blinks, the MCP server, the Rule robot and the AI robot, the practice account and Autopilot, the first ten extra agents and the A to Z catalog. |
 | 1.1 | December 7, 2026 | One set of plain names everywhere (`docs/VOCABULARY.md`), risk checks written as sentences, a Telegram bot made for people new to crypto. |
 | 1.2 | December 7, 2026 | The chat with wallet approval and trade cards, token suggestions while you type, token logos that load gracefully, motion. |
+| 1.5.1 | December 9, 2026 | A page for everything: the home page now holds the ask box, the latest report and twelve doors; Market now (`/market`), Reports (`/reports`), Running on its own (`/auto`) and the full feature list (`/menu`) each have their own page. Tokens in the trending table are links, no list shows an empty circle (a letter or the agent's emoji stands in for a missing logo), and the chat has an Auto-scroll switch. |
 | 1.5 | December 9, 2026 | An agentic chat: a planner picks several agents per question, runs them and shows each one's card (charts, verdict, checks, a table) with buttons for the next question, and it still answers when the language model is unavailable. A Menu with every feature on every page, and Research mode: a switch, chosen on the first visit with two animated previews, between a simple view and the full view with sources. |
 | 1.4 | December 7, 2026 | Ten more ideas: a Telegram group guard, two new Token check rules (money in the pool locked, a real sale simulated from a holder's wallet), rug alarms for followed wallets, following a wallet's buys with Check before you buy, Just graduated, CoinGecko's MCP server in the chat, signed prices for other agents, posts with their sources, and weekly wallet report cards. |
 | 1.3 | December 7, 2026 | Ten more agents (Rug pull watch, Top traders, Money trail, Wallet trades, Supply check, Price swings, Chart check, Network check, Busiest DEXes, About to graduate), More checks on every token and wallet report, the live site on Railway, a security review with 13 fixes, and [AUDIT.md](AUDIT.md). |

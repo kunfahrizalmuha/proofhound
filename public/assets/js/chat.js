@@ -46,6 +46,37 @@
   fit();
   window.addEventListener('resize', fit);
 
+  // Auto-scroll: kept in this browser, on by default.
+  var autoScroll = LS.get('ph_chat_autoscroll') !== 'off';
+  var autoBtn = $('[data-chat-auto]');
+  var jump = $('[data-chat-jump]');
+  var jumpTo = null;
+  if (autoBtn) {
+    autoBtn.setAttribute('aria-checked', autoScroll ? 'true' : 'false');
+    autoBtn.addEventListener('click', function () {
+      autoScroll = !autoScroll;
+      LS.set('ph_chat_autoscroll', autoScroll ? 'on' : 'off');
+      autoBtn.setAttribute('aria-checked', autoScroll ? 'true' : 'false');
+      PH.toast(autoScroll ? 'Auto-scroll on: the chat jumps to the end when an answer is ready' : 'Auto-scroll off: the chat stays where you are');
+      if (autoScroll) { scrollEnd(true); if (jump) jump.hidden = true; }
+    });
+  }
+  if (jump) {
+    jump.addEventListener('click', function () {
+      if (jumpTo && el.scroll.scrollTo) el.scroll.scrollTo({ top: Math.max(0, jumpTo.offsetTop - 12), behavior: reduce ? 'auto' : 'smooth' });
+      jump.hidden = true;
+    });
+    el.scroll.addEventListener('scroll', function () {
+      if (!jump.hidden && el.scroll.scrollHeight - el.scroll.scrollTop - el.scroll.clientHeight < 60) jump.hidden = true;
+    });
+  }
+
+  // A finished answer: with Auto-scroll on the chat jumps to the end, off it stays and a button offers the answer.
+  function arrived(node) {
+    if (autoScroll) { scrollEnd(true); if (jump) jump.hidden = true; return; }
+    if (jump && node.offsetTop + node.offsetHeight > el.scroll.scrollTop + el.scroll.clientHeight + 40) { jumpTo = node; jump.hidden = false; }
+  }
+
   function scrollEnd(smooth) {
     var s = el.scroll;
     if (!s) return;
@@ -217,12 +248,9 @@
     setEmpty(false);
     var node = renderMessage(m, true);
     el.thread.appendChild(node);
-    // A long answer with cards starts at its first line, not at its end.
-    if (m.role === 'assistant' && node.offsetHeight > el.scroll.clientHeight * 0.8 && el.scroll.scrollTo) {
-      el.scroll.scrollTo({ top: Math.max(0, node.offsetTop - 12), behavior: reduce ? 'auto' : 'smooth' });
-    } else {
-      scrollEnd(true);
-    }
+    // Your own message always comes into view. A finished answer follows the Auto-scroll switch: on, the chat
+    // jumps to the end; off, it stays where you are and a button offers the new answer.
+    if (m.role === 'user') { scrollEnd(true); if (jump) jump.hidden = true; } else arrived(node);
   }
   function note(text) { append({ id: 0, role: 'event', text: text }); }
 
@@ -381,8 +409,9 @@
             if (ev.type === 'step' && d.status === 'running' && d.label) setThink(think, d.label);
             else if (ev.type === 'chat' && d.message) {
               done = true;
-              think.parentNode.replaceChild(renderMessage(d.message, true), think);
-              scrollEnd(true);
+              var ans = renderMessage(d.message, true);
+              think.parentNode.replaceChild(ans, think);
+              arrived(ans);
             } else if (ev.type === 'error') {
               done = true;
               think.remove();

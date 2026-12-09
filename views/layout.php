@@ -73,6 +73,7 @@ $jsonld = [
     <nav class="nav" aria-label="Main">
       <a href="/"<?= nav_current($page, 'home') . nav_current($page, 'report') ?>>Check a token</a>
       <a href="/chat"<?= nav_current($page, 'chat') ?>>Chat</a>
+      <a href="/market"<?= nav_current($page, 'market') ?>>Market</a>
       <a href="/trader"<?= nav_current($page, 'trader') ?>>Robots</a>
       <a href="/guard"<?= nav_current($page, 'guard') . nav_current($page, 'exit') ?>>Check a buy</a>
       <a href="/watch"<?= nav_current($page, 'watch') ?>>Alerts</a>
@@ -104,6 +105,10 @@ $jsonld = [
       <a href="/receipts">Check a receipt</a>
       <a href="/trader">Robots</a>
       <a href="/account">Practice account and wallet</a>
+      <a href="/menu">Every feature</a>
+      <a href="/market">Market now</a>
+      <a href="/reports">Reports</a>
+      <a href="/auto">Running on its own</a>
       <a href="/skills">All agents</a>
       <a href="<?= e(\Proofhound\Telegram::link()) ?>" target="_blank" rel="noopener">Telegram bot</a>
       <a href="/smart">Smart money</a>
@@ -141,9 +146,10 @@ $jsonld = [
       <button type="button" class="link-btn small" data-research-info>What is Research mode?</button>
     </div>
     <div class="mega-quick">
-      <a class="chip" href="/">Check a token</a><a class="chip" href="/chat">Chat</a><a class="chip" href="/guard">Check a buy</a><a class="chip" href="/wallet">Scan a wallet</a><a class="chip" href="/watch">Alerts</a><a class="chip" href="/trader">Robots</a><a class="chip" href="/account">Practice account</a><a class="chip" href="/track">Track record</a><a class="chip" href="/agent">Agent log</a><a class="chip" href="/method">Method</a><a class="chip" href="/tour">Take the tour</a>
+      <a class="chip" href="/">Check a token</a><a class="chip" href="/chat">Chat</a><a class="chip" href="/guard">Check a buy</a><a class="chip" href="/wallet">Scan a wallet</a><a class="chip" href="/watch">Alerts</a><a class="chip" href="/trader">Robots</a><a class="chip" href="/account">Practice account</a><a class="chip" href="/market">Market now</a><a class="chip" href="/reports">Reports</a><a class="chip" href="/auto">Running on its own</a><a class="chip" href="/track">Track record</a><a class="chip" href="/agent">Agent log</a><a class="chip" href="/method">Method</a><a class="chip" href="/tour">Take the tour</a>
     </div>
     <?php $featId = 'mega'; include PH_ROOT . '/views/partials/features.php'; ?>
+    <p class="mega-foot"><a class="link-arrow" href="/menu">Open this list as a page <?= icon('arrow-up-right') ?></a></p>
   </div>
 </div>
 <dialog class="rm-dialog" data-research-dialog aria-labelledby="rm-title">

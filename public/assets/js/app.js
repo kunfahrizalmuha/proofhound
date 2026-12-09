@@ -20,6 +20,10 @@
     ph.setAttribute('aria-hidden', 'true');
     ph.style.width = w + 'px';
     ph.style.height = hh + 'px';
+    // The ticker's first letter stands in for a logo that did not load.
+    var near = img.parentNode.querySelector('.cell-main, .rrow-title, .cpanel-who');
+    var letter = near ? near.textContent.replace(/^[^A-Za-z0-9]+/, '').charAt(0).toUpperCase() : '';
+    if (letter) { ph.className += ' tok-letter'; ph.textContent = letter; ph.style.fontSize = Math.round(w * 0.46) + 'px'; }
     img.parentNode.replaceChild(ph, img);
   }
   doc.addEventListener('load', function (e) { var t = e.target; if (t && t.tagName === 'IMG' && t.classList.contains('tok')) logoDone(t); }, true);
@@ -245,6 +249,10 @@
     var ms = $('[data-mega-search]', mega);
     if (ms) ms.addEventListener('input', function () { filterFeat(mega, ms.value); });
   }
+  // The Menu page has the same list with its own search box.
+  var featSearch = $('[data-feat-search]');
+  var featScope = $('[data-feat-scope]');
+  if (featSearch && featScope) featSearch.addEventListener('input', function () { filterFeat(featScope, featSearch.value); });
 
   // ---------- theme ----------
   var themeBtn = $('.theme-toggle');
@@ -791,12 +799,20 @@
       var tb = $('[data-pulse-trending] tbody', pulse);
       clear(tb);
       (p.trending || []).slice(0, 8).forEach(function (t) {
-        var img = t.image && /^https:/.test(t.image) ? h('img', { cls: 'tok', src: t.image, alt: '', width: 24, height: 24, loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' }) : h('span', { cls: 'tok tok-empty', style: 'width:24px;height:24px' });
+        var img = t.image && /^https:/.test(t.image) ? h('img', { cls: 'tok', src: t.image, alt: '', width: 24, height: 24, loading: 'lazy', decoding: 'async', referrerpolicy: 'no-referrer' }) : h('span', { cls: 'tok tok-empty tok-letter', style: 'width:24px;height:24px;font-size:11px', text: String(t.symbol || '').replace(/^[^A-Za-z0-9]+/, '').charAt(0).toUpperCase() });
         var btn = h('button', { type: 'button', cls: 'btn btn-ghost sm act' }, icon('search'), h('span', { cls: 'act-label', text: 'Check' }));
+        // The token itself is a link too: it runs the token check and lands on its report page.
+        var tokCell = h('span', { cls: 'cell-tok' }, img, h('span', null, h('span', { cls: 'cell-main', text: t.symbol }), h('span', { cls: 'cell-sub', text: t.dex + (t.age_h !== null && t.age_h < 72 ? ', ' + Math.round(t.age_h) + 'h old' : '') })));
+        if (t.mint) {
+          var tokLink = h('a', { cls: 'cell-link', href: '/?kind=token&mint=' + encodeURIComponent(t.mint) }, tokCell);
+          tokLink.setAttribute('aria-label', 'Check ' + t.symbol);
+          tokLink.addEventListener('click', function (e) { if (e.metaKey || e.ctrlKey || !Run.available()) return; e.preventDefault(); Run.start({ kind: 'token', mint: t.mint, q: t.symbol }); });
+          tokCell = tokLink;
+        }
         btn.setAttribute('aria-label', 'Check ' + t.symbol);
         btn.addEventListener('click', function () { Run.start({ kind: 'token', mint: t.mint, q: t.symbol }); });
         tb.appendChild(h('tr', null,
-          h('td', null, h('span', { cls: 'cell-tok' }, img, h('span', null, h('span', { cls: 'cell-main', text: t.symbol }), h('span', { cls: 'cell-sub', text: t.dex + (t.age_h !== null && t.age_h < 72 ? ', ' + Math.round(t.age_h) + 'h old' : '') })))),
+          h('td', null, tokCell),
           h('td', { cls: 'num', text: usd(t.price) }),
           h('td', { cls: 'num' }, chgEl(t.chg24)),
           h('td', { cls: 'num hide-sm', text: usd(t.liq, true) }),

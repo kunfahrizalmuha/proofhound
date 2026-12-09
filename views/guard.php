@@ -114,7 +114,7 @@ $dial = 'https://dial.to/?action=solana-action:' . rawurlencode($blinkApi);
   <div class="section-head"><h2 id="g-recent">Recent checks</h2></div>
   <ul class="rlist">
     <?php foreach ($recent as $r): ?>
-    <li><a class="rrow" href="/r/<?= e($r['id']) ?>"><?= token_img($r['image'], '', 28) ?><span class="rrow-main"><span class="rrow-title"><?= e(preg_replace(['/^Swap guard: /', '/^ALLOW buying /', '/^WARN buying /', '/^BLOCK buying /'], ['', 'Looks OK to buy ', 'Be careful buying ', 'Do not buy '], $r['title'])) ?></span><span class="rrow-meta"><?= e(source_label($r['source'])) ?> &middot; <?= (int) $r['grounded'] ?> of <?= (int) $r['figures'] ?> figures traced &middot; <?= e(ago($r['created_at'])) ?></span></span></a></li>
+    <li><a class="rrow" href="/r/<?= e($r['id']) ?>"><?= report_icon($r + ['kind' => 'guard'], 28) ?><span class="rrow-main"><span class="rrow-title"><?= e(preg_replace(['/^Swap guard: /', '/^ALLOW buying /', '/^WARN buying /', '/^BLOCK buying /'], ['', 'Looks OK to buy ', 'Be careful buying ', 'Do not buy '], $r['title'])) ?></span><span class="rrow-meta"><?= e(source_label($r['source'])) ?> &middot; <?= (int) $r['grounded'] ?> of <?= (int) $r['figures'] ?> figures traced &middot; <?= e(ago($r['created_at'])) ?></span></span></a></li>
     <?php endforeach; ?>
   </ul>
 </section>

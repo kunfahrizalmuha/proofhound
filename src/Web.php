@@ -29,6 +29,15 @@ class Web
                 self::raw($m[1], $m[2]);
             } elseif (preg_match('#^/t/([A-Za-z0-9$._-]{1,64})$#', $path, $m)) {
                 self::dossier($m[1]);
+            } elseif ($path === '/market') {
+                View::page('market', [], ['title' => 'Market now: Solana prices, trending pools and insights | Proofhound', 'description' => 'Live Solana prices, the trending pools on Solana DEXes and the latest CoinGecko insights. Tap any token to check it.', 'path' => '/market']);
+            } elseif ($path === '/auto') {
+                View::page('auto', ['auto' => self::autoData(), 'stats' => Store::stats()], ['title' => 'Running on its own: what the Proofhound agent does on a schedule | Proofhound', 'description' => 'The robots, the scans, the alerts and the checks Proofhound runs with nobody watching, and what each one last did.', 'path' => '/auto']);
+            } elseif ($path === '/reports') {
+                $rk = isset($_GET['kind']) && in_array($_GET['kind'], ['token', 'move', 'scout', 'trade', 'brief'], true) ? (string) $_GET['kind'] : '';
+                View::page('reports', ['rows' => Store::recent(60, $rk !== '' ? $rk : null), 'filter' => $rk], ['title' => 'Reports: every report the agent wrote | Proofhound', 'description' => 'Every Proofhound report, newest first: token checks, price moves, new tokens, robot decisions and market summaries, each with its figures traced.', 'path' => '/reports', 'noindex' => $rk !== '']);
+            } elseif ($path === '/menu') {
+                View::page('menu', [], ['title' => 'Every feature of Proofhound, in plain words | Proofhound', 'description' => 'Everything Proofhound can do, grouped by what you want to do: check a token, buy and sell with a check first, wallets, the market, alerts, robots and more.', 'path' => '/menu']);
             } elseif ($path === '/scout') {
                 self::scout();
             } elseif ($path === '/watch') {
@@ -356,13 +365,23 @@ class Web
 
     private static function home(): void
     {
-        $recent = Store::recent(8);
+        $recent = Store::recent(5);
         // The newest token check or price-move report, even when scheduled runs have filled the recent list.
         $lr = Db::one("SELECT id FROM runs WHERE kind IN ('token', 'move') AND " . Store::NOT_CHAT . ' ORDER BY created_at DESC LIMIT 1');
         $latest = $lr ? Store::report($lr['id']) : null;
-        $scoutRow = Store::recent(1, 'scout');
-        $auto = [
-            'scout' => $scoutRow ? $scoutRow[0] : null,
+        $auto = self::autoData();
+        View::page('home', ['recent' => $recent, 'latest' => $latest, 'stats' => Store::stats(), 'auto' => $auto, 'q' => isset($_GET['q']) ? mb_substr((string) $_GET['q'], 0, 200) : ''], [
+            'title' => 'Proofhound: check a Solana token before you buy, with a source for every number',
+            'description' => 'Check any Solana token or wallet before you put money in: live CoinGecko and Solana data, the risks in plain words, and a source for every number.',
+            'path' => '/',
+        ]);
+    }
+
+    // What runs on a schedule and what each job last did, for the home page and /auto.
+    private static function autoData(): array
+    {
+        return [
+            'scout' => ($scoutRow = Store::recent(1, 'scout')) ? $scoutRow[0] : null,
             'scout_every' => (int) env('SCOUT_INTERVAL_MIN', 20),
             'watch_every' => (int) env('WATCH_INTERVAL_MIN', 10),
             'watching' => (int) Db::one('SELECT COUNT(DISTINCT mint) AS n FROM watch')['n'],
@@ -379,11 +398,6 @@ class Web
             'peg' => ($pg = Db::one("SELECT id, report FROM runs WHERE kind = 'depeg' ORDER BY created_at DESC LIMIT 1")) ? ['id' => $pg['id'], 'summary' => ['pass' => 'every peg holds', 'warn' => 'an asset is drifting', 'fail' => 'an asset is off its peg'][json_decode($pg['report'], true)['data']['worst']]] : null,
             'stream' => ($beat = json_decode((string) Db::kvGet('stream_beat', ''), true)) && $beat['at'] > time() - 120 && $beat['connected'] ? $beat : null,
         ];
-        View::page('home', ['recent' => $recent, 'latest' => $latest, 'stats' => Store::stats(), 'auto' => $auto, 'q' => isset($_GET['q']) ? mb_substr((string) $_GET['q'], 0, 200) : ''], [
-            'title' => 'Proofhound: check a Solana token before you buy, with a source for every number',
-            'description' => 'Check any Solana token or wallet before you put money in: live CoinGecko and Solana data, the risks in plain words, and a source for every number.',
-            'path' => '/',
-        ]);
     }
 
     private static function report(string $id): void
@@ -554,7 +568,7 @@ class Web
     {
         header('Content-Type: application/xml; charset=utf-8');
         $b = base_url();
-        $urls = array_merge(['/', '/skills', '/account'], array_map(function ($x) {
+        $urls = array_merge(['/', '/skills', '/account', '/menu', '/market', '/reports', '/auto'], array_map(function ($x) {
             return '/skills/' . $x;
         }, array_keys(Catalog::all())), [ '/trader', '/trader?book=ai', '/guard', '/scout', '/watch', '/wallet', '/smart', '/receipts', '/agent', '/track', '/eval', '/pay', '/tour', '/method', '/oracle']);
         echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";

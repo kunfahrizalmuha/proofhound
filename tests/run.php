@@ -551,6 +551,10 @@ foreach (\Proofhound\Catalog::all() as $ce) {
 }
 t('menu: every catalog category has a group in the menu', !array_diff(array_keys($menuCats), ['Research', 'Trading', 'Portfolio', 'Market', 'Alerts', 'Account', 'Agents', 'Trust', 'For developers']), implode(',', array_keys($menuCats)));
 
+// Lists never show an empty circle: a report without a logo gets its agent's emoji, a token without one its letter.
+require_once PH_ROOT . '/src/view_helpers.php';
+t('marks: a report without a logo shows its agent emoji, a token without one its first letter', strpos(report_icon(['kind' => 'regime', 'image' => null]), 'tok-emoji') !== false && strpos(report_icon(['kind' => 'token', 'image' => 'https://x.test/a.png']), '<img') !== false && strpos(token_img(null, '', 22, '$wif'), '>W<') !== false);
+
 // Chat: the wallet tools exist only in a chat that knows a wallet, and chat answers never reach public lists.
 $tn = function (array $opt) {
     return array_map(function ($t) {

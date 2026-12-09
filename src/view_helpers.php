@@ -76,12 +76,28 @@ function kind_label(string $k): string
     return isset($m[$k]) ? $m[$k] : ucfirst($k);
 }
 
-function token_img($src, string $alt = '', int $size = 28): string
+function token_img($src, string $alt = '', int $size = 28, string $letter = ''): string
 {
     if (!$src || !preg_match('#^https://#', (string) $src)) {
-        return '<span class="tok tok-empty" style="width:' . $size . 'px;height:' . $size . 'px" aria-hidden="true"></span>';
+        // No logo: the first letter of the ticker stands in, so the circle is never empty.
+        $l = mb_strtoupper(mb_substr(ltrim(trim($letter), '$'), 0, 1));
+        return '<span class="tok tok-empty' . ($l !== '' ? ' tok-letter' : '') . '" style="width:' . $size . 'px;height:' . $size . 'px;font-size:' . (int) round($size * 0.46) . 'px" aria-hidden="true">' . e($l) . '</span>';
     }
     return '<img class="tok" src="' . e($src) . '" alt="' . e($alt) . '" width="' . $size . '" height="' . $size . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
+}
+
+// The round mark of a report in a list: the token's logo when it has one, otherwise the emoji of the agent that
+// wrote it, so no row shows an empty circle.
+function report_icon(array $r, int $size = 28): string
+{
+    if (!empty($r['image']) && preg_match('#^https://#', (string) $r['image'])) {
+        return token_img($r['image'], '', $size);
+    }
+    $kind = isset($r['kind']) ? (string) $r['kind'] : '';
+    $map = ['token' => "\u{1F50E}", 'move' => "\u{1F9D0}", 'scout' => "\u{1F195}", 'brief' => "\u{1F9ED}", 'guard' => "\u{1F6E1}\u{FE0F}", 'trade' => "\u{1F4C8}", 'aitrade' => "\u{2728}", 'autopilot' => "\u{2728}", 'narrative' => "\u{1F525}", 'depeg' => "\u{2696}\u{FE0F}", 'news' => "\u{1F4F0}", 'smart' => "\u{1F40B}", 'postmortem' => "\u{1F480}", 'ask' => "\u{1F4AC}", 'compare' => "\u{2696}\u{FE0F}", 'backtest' => "\u{1F4C9}", 'wallet' => "\u{1F45B}", 'swap' => "\u{1F501}"];
+    $reg = \Proofhound\Skills\Registry::get($kind);
+    $emoji = $reg ? $reg['emoji'] : (isset($map[$kind]) ? $map[$kind] : "\u{1F4C4}");
+    return '<span class="tok tok-emoji" style="width:' . $size . 'px;height:' . $size . 'px;font-size:' . (int) round($size * 0.55) . 'px" aria-hidden="true">' . e($emoji) . '</span>';
 }
 
 function cg_credit(string $extra = ''): string
@@ -119,7 +135,7 @@ function cell($c, array $evidenceById = []): string
     $out = '';
     if (isset($c['tok'])) {
         $tk = $c['tok'];
-        $out .= '<span class="cell-tok">' . token_img(isset($tk['image']) ? $tk['image'] : null, '', 22) . '<span><span class="cell-main">' . e(isset($tk['symbol']) ? $tk['symbol'] : '') . '</span>' . (!empty($tk['name']) ? '<span class="cell-sub">' . e($tk['name']) . '</span>' : '') . '</span></span>';
+        $out .= '<span class="cell-tok">' . token_img(isset($tk['image']) ? $tk['image'] : null, '', 22, isset($tk['symbol']) ? (string) $tk['symbol'] : '') . '<span><span class="cell-main">' . e(isset($tk['symbol']) ? $tk['symbol'] : '') . '</span>' . (!empty($tk['name']) ? '<span class="cell-sub">' . e($tk['name']) . '</span>' : '') . '</span></span>';
     }
     if (isset($c['badge'])) {
         $out .= isset($c['t']) ? '<span class="st st-' . e($c['badge']) . '">' . icon(['pass' => 'circle-check', 'warn' => 'triangle-alert', 'fail' => 'circle-x'][$c['badge']] ?? 'circle-dashed') . '<span>' . e($c['t']) . '</span></span>' : status_badge($c['badge']);
