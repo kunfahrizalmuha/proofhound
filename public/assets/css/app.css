@@ -992,7 +992,9 @@ select:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 1px 
 .rm-toggle[aria-checked="true"] .rm-switch { background: var(--primary); border-color: var(--primary); }
 .rm-toggle[aria-checked="true"] .rm-knob { transform: translateX(14px); background: var(--canvas); }
 .rm-toggle-wide { padding: 0 12px; border: 1px solid var(--hairline); }
-@media (max-width: 899px) { .top .menu-btn { display: none; } }
+/* Phones use the Menu in the tab bar; from tablets up the header has it. The full link row needs a wide screen. */
+@media (max-width: 767px) { .top .menu-btn { display: none; } }
+@media (min-width: 768px) and (max-width: 1279px) { .top .nav { display: none; } }
 @media (max-width: 420px) { .top .rm-word { display: none; } .top .rm-toggle { padding: 0 4px; } }
 .tabbar button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; height: var(--tabbar-h); border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; font-weight: 560; cursor: pointer; }
 

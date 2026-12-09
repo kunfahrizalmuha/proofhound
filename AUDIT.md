@@ -1,6 +1,6 @@
 # Proofhound audit
 
-**Version 1.5.3 · December 9, 2026 · live site https://proofhound.up.railway.app**
+**Version 1.5.4 · December 9, 2026 · live site https://proofhound.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/). Nothing here asks you to take our word for it.
 

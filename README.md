@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Data-CoinGecko_Pro_API-8DC63F?style=flat-square" alt="Data: CoinGecko Pro API">
   <img src="https://img.shields.io/badge/Track-AI_Agents_with_CoinGecko_Data-2F6FDE?style=flat-square" alt="Track: AI Agents with CoinGecko Data">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
-  <img src="https://img.shields.io/badge/version-1.5.3-535861?style=flat-square" alt="Version 1.5.3">
+  <img src="https://img.shields.io/badge/version-1.5.4-535861?style=flat-square" alt="Version 1.5.4">
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-5ecd97?style=flat-square" alt="Audit: every claim tested"></a>
   <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-22_findings_fixed-5ecd97?style=flat-square" alt="Security review: 22 findings fixed"></a>
 </p>
@@ -80,29 +80,44 @@ Many of the people it is for are new to crypto, so the website and the Telegram 
 
 ## Screenshots
 
-All taken from the live site on December 7, 2026.
+All taken from the live site on December 9, 2026. The moving ones are GIFs.
 
-<p align="center"><b>Home: ask in plain words, or pick an example</b><br><img src="docs/screenshots/home.png" alt="Proofhound home page with the ask box, example questions and prices now" width="100%"></p>
-
-<p align="center"><b>A Token check: the verdict, More checks and the scorecard</b><br><img src="docs/screenshots/token-check.png" alt="BONK token check: Low risk, 109 of 109 figures traced, signed on Solana, a row of More checks and the scorecard" width="100%"></p>
-
-<p align="center"><b>Every figure opens its source</b><br><img src="docs/screenshots/evidence.png" alt="An evidence slip open on a report, showing the API call, the JSON path and the fetch time behind a figure" width="100%"></p>
+<p align="center"><b>Chat: one question, several agents, a card for each</b><br><img src="docs/screenshots/chat-agentic.gif" alt="Animated: the chat answers Show the chart of PAXG with a written answer and cards from three agents, with charts, checks and tables" width="100%"></p>
 
 <table>
   <tr>
-    <td width="50%"><b>Every agent, A to Z, with a guide</b><br><img src="docs/screenshots/agents.png" alt="The A to Z catalog of agents with search and categories"></td>
-    <td width="50%"><b>Chart check in plain words</b><br><img src="docs/screenshots/chart-check.png" alt="Chart check report for JUP with daily price, averages, RSI, support and resistance"></td>
-  </tr>
-  <tr>
-    <td width="50%"><b>The two practice robots</b><br><img src="docs/screenshots/robots.png" alt="The Rule robot and AI robot page with equity, positions and decisions"></td>
-    <td width="50%">
-      <table><tr>
-        <td><b>On an iPhone</b><br><img src="docs/screenshots/token-mobile.png" alt="Token check on an iPhone with an evidence slip as a bottom sheet" width="190"></td>
-        <td><b>About to graduate</b><br><img src="docs/screenshots/graduate-mobile.png" alt="About to graduate on an iPhone: launchpad tokens sorted by how full their bonding curve is" width="190"></td>
-      </tr></table>
-    </td>
+    <td width="50%"><b>Research mode off: the simple view</b><br><img src="docs/screenshots/research-off.gif" alt="Animated: a token check in the simple view, with the verdict and the checks in plain words and no source tags"></td>
+    <td width="50%"><b>Research mode on: every number shows its source</b><br><img src="docs/screenshots/research-on.gif" alt="Animated: the same token check with a tag on every number, a tag opened to show the API call, and the evidence ledger"></td>
   </tr>
 </table>
+
+<p align="center"><b>A report opens with its Contents: tap a line to jump there</b><br><img src="docs/screenshots/report-contents.gif" alt="Animated: the Contents list of a token check and jumps to At a glance, the price chart, Holders, the Scorecard and the Evidence ledger" width="100%"></p>
+
+<p align="center"><b>Home: ask in plain words, or pick where to go</b><br><img src="docs/screenshots/home.png" alt="Proofhound home page with the ask box, example questions and the latest report" width="100%"></p>
+
+<p align="center"><b>A Token check: the verdict, More checks, the Contents and the scorecard</b><br><img src="docs/screenshots/token-check.png" alt="BONK token check: Low risk, every figure traced, signed on Solana, a row of More checks and the Contents list" width="100%"></p>
+
+<table>
+  <tr>
+    <td width="50%"><b>Every figure opens its source</b><br><img src="docs/screenshots/evidence.png" alt="An evidence slip open on a report, showing the formula or API call behind a figure"></td>
+    <td width="50%"><b>Menu: every feature in plain words</b><br><img src="docs/screenshots/menu.png" alt="The Menu sheet listing every feature grouped by what you want to do, with a search box and the Research mode switch"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>The first visit: choose Simple or Research</b><br><img src="docs/screenshots/first-visit.png" alt="The first-visit dialog with two animated previews, Simple and Research"></td>
+    <td width="50%"><b>Market now: tap a token to check it</b><br><img src="docs/screenshots/market.png" alt="The Market page with Solana prices, trending pools and CoinGecko insights"></td>
+  </tr>
+  <tr>
+    <td width="50%"><b>Chat, with cards from each agent</b><br><img src="docs/screenshots/chat.png" alt="The chat with an answer about PAXG and cards from the Chart check and other agents"></td>
+    <td width="50%"><b>The two practice robots</b><br><img src="docs/screenshots/robots.png" alt="The Rule robot and AI robot page with equity, positions and decisions"></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/token-mobile.png" alt="Token check on a phone in the simple view" width="250">
+  <img src="docs/screenshots/chat-mobile.png" alt="Chat on a phone with a card and a chart" width="250">
+  <img src="docs/screenshots/menu-mobile.png" alt="The Menu on a phone" width="250">
+  <br><b>On a phone: a token check in the simple view, the chat, and the Menu</b>
+</p>
 
 ## Who it is for
 
@@ -542,6 +557,7 @@ No framework and no build step: PHP with SQLite on the server, one CSS file and 
 | 1.0 | December 6, 2026 | Token check, Check before you buy, Wallet scan, alerts, receipts and saved verdicts on Solana, Blinks, the MCP server, the Rule robot and the AI robot, the practice account and Autopilot, the first ten extra agents and the A to Z catalog. |
 | 1.1 | December 7, 2026 | One set of plain names everywhere (`docs/VOCABULARY.md`), risk checks written as sentences, a Telegram bot made for people new to crypto. |
 | 1.2 | December 7, 2026 | The chat with wallet approval and trade cards, token suggestions while you type, token logos that load gracefully, motion. |
+| 1.5.4 | December 9, 2026 | The header no longer overflows between tablet and desktop widths: the full link row shows from 1,280 pixels up, and the Menu button covers everything below. Fresh screenshots and animations in this README. |
 | 1.5.3 | December 9, 2026 | The agent's steps show while it works and fold away when the result is in (a button brings them back), and every report opens with a Contents list of jump links to its sections. Receipts commit to the report exactly as it is stored (1.5.2). |
 | 1.5.1 | December 9, 2026 | A page for everything: the home page now holds the ask box, the latest report and twelve doors; Market now (`/market`), Reports (`/reports`), Running on its own (`/auto`) and the full feature list (`/menu`) each have their own page. Tokens in the trending table are links, no list shows an empty circle (a letter or the agent's emoji stands in for a missing logo), and the chat has an Auto-scroll switch. |
 | 1.5 | December 9, 2026 | An agentic chat: a planner picks several agents per question, runs them and shows each one's card (charts, verdict, checks, a table) with buttons for the next question, and it still answers when the language model is unavailable. A Menu with every feature on every page, and Research mode: a switch, chosen on the first visit with two animated previews, between a simple view and the full view with sources. |
