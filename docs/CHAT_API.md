@@ -47,3 +47,7 @@ Action  { index, type, status, title, detail, address?, sell?, buy?, amount? }
 | `wallet_swap` | A swap from the shared wallet | `{ decision: "approve" }` builds a fresh, checked transaction and answers `{ ok, transaction, report, message }`; the page has the wallet sign and send it (`PH.wallet.signAndSend(transaction)`), then reports `{ decision: "signed", signature }` (or `{ decision: "deny" }` if the user cancels) and gets `{ ok, message }` |
 
 `{ decision: "deny" }` on any action answers `{ ok, message }` (an event message). An action that is not `waiting` answers 409.
+
+## Cards in an answer (1.5)
+
+In a chat, a planner (`Ask::plan`) picks the agents that fit the question and runs them before the language model writes; the model is optional. Each agent that ran adds a panel to the report (`data.panels`: tool, subject, risk, charts, checks, one table). The assistant message's `html` renders them after the prose as `section.cpanel` cards inside `div.cpanels`, followed by `div.cnext` with buttons that carry the next question in `data-chat-ask`; the page sends that text as a new message. Charts in cards use the same `div.chart[data-chart]` markup as reports (`PH.initCharts(node)` binds the hover).

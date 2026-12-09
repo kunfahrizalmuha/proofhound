@@ -40,6 +40,14 @@ class View
         return isset($_COOKIE['ph_theme']) && $_COOKIE['ph_theme'] === 'light' ? 'light' : 'dark';
     }
 
+    // Research mode: 'on' shows the source tag of every number, the ledger and the raw data; 'off' is the simple
+    // view with the answer in plain words. null until the visitor has chosen (the page then shows the choice).
+    public static function research()
+    {
+        $v = isset($_COOKIE['ph_research']) ? (string) $_COOKIE['ph_research'] : '';
+        return $v === 'on' || $v === 'off' ? $v : null;
+    }
+
     // Line chart: an SVG stretched to the plot box for the marks, HTML for every label so
     // text stays crisp and readable at any width. $series: [[unix, value], ...] oldest first.
     public static function chart(array $series, array $opt = []): string

@@ -525,6 +525,32 @@ $cwRows = \Proofhound\CopyWatch::parse([
 ]);
 t('copy-trade: trades with a bad token address are dropped, a bad transaction hash is blanked', count($cwRows) === 1 && $cwRows[0]['got'] === 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN' && $cwRows[0]['tx'] === '');
 
+// The chat's planner: several agents per question, chosen without the model; trades and the user's own wallet are
+// left to the model; a panel carries what an agent found; Research mode is read from its cookie.
+$ask = \Proofhound\Skills\Ask::class;
+t('planner: a chart question gets the chart, the swings and the safety verdict', $ask::tokenTools('show the chart of paxg') === ['chart_check', 'price_swings', 'investigate_token']);
+t('planner: "everything" runs five agents', count($ask::tokenTools('everything about wif')) === 5 && in_array('rug_pull_watch', $ask::tokenTools('everything about wif'), true));
+t('planner: a bare token name still gets two views', $ask::tokenTools('paxg') === ['investigate_token', 'chart_check']);
+t('planner: feature words are never taken for a token name', $ask::planTerms('cek chart paxg dong') === ['paxg'] && $ask::planTerms('show me the chart') === []);
+$pctx = new \Proofhound\Ctx();
+t('planner: a large coin that is not a Solana token gets the coin overview', $ask::plan('bitcoin price', $pctx, []) === [['coin_overview', ['coin' => 'bitcoin']]]);
+t('planner: trades and the user\'s own wallet are left to the model', $ask::plan('buy 0.1 SOL of JUP in my practice account', $pctx, []) === [] && $ask::plan('what is in my wallet?', $pctx, []) === []);
+$tf = $ask::trimFacts("Chart check of X\nSummary: s\nFacts (TAG | label | value):\n" . implode("\n", array_map(function ($i) { return 'E' . $i . ' | l | 1'; }, range(1, 30))) . "\nChecks:\nA: FAIL. x", 12);
+t('planner: facts for the model are cut to the first twelve, checks kept', substr_count($tf, ' | l | ') === 12 && strpos($tf, 'Checks:') !== false && strpos($tf, 'A: FAIL') !== false);
+$pn = $ask::panel(['subject' => ['symbol' => 'X', 'name' => 'Xcoin', 'mint' => 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN'], 'risk' => ['level' => 'High', 'score' => 60], 'checks' => [['label' => 'a', 'status' => 'pass', 'detail' => 'd'], ['label' => 'b', 'status' => 'fail', 'detail' => 'd']], 'data' => ['charts' => [['title' => 'c', 'points' => array_map(function ($i) { return [$i, $i]; }, range(1, 400))]], 'tables' => [['title' => 't', 'cols' => ['A'], 'rows' => array_fill(0, 9, ['x'])]]]], ['summary' => 's'], 'Chart check', 'chart_check');
+t('panel: failed checks first, the chart thinned, the table cut to five rows', $pn['checks'][0]['status'] === 'fail' && count($pn['charts'][0]['points']) <= 141 && count($pn['table']['rows']) === 5 && $pn['table']['more'] === 4 && $pn['risk']['level'] === 'High');
+$_COOKIE['ph_research'] = 'off';
+$rmOff = \Proofhound\View::research();
+$_COOKIE['ph_research'] = 'maybe';
+$rmBad = \Proofhound\View::research();
+unset($_COOKIE['ph_research']);
+t('research mode: read from its cookie, unset or unknown means not chosen yet', $rmOff === 'off' && $rmBad === null && \Proofhound\View::research() === null);
+$menuCats = [];
+foreach (\Proofhound\Catalog::all() as $ce) {
+    $menuCats[$ce['cat']] = true;
+}
+t('menu: every catalog category has a group in the menu', !array_diff(array_keys($menuCats), ['Research', 'Trading', 'Portfolio', 'Market', 'Alerts', 'Account', 'Agents', 'Trust', 'For developers']), implode(',', array_keys($menuCats)));
+
 // Chat: the wallet tools exist only in a chat that knows a wallet, and chat answers never reach public lists.
 $tn = function (array $opt) {
     return array_map(function ($t) {

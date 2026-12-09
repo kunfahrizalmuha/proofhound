@@ -182,3 +182,29 @@ a.wchip.is-none:hover { border-color: var(--hairline-strong); color: var(--ink);
 /* Toasts sit above the composer on this page. */
 body[data-page="chat"] .toast { bottom: calc(var(--tabbar-h) + 112px + env(safe-area-inset-bottom)); }
 @media (min-width: 768px) { body[data-page="chat"] .toast { bottom: 112px; } }
+
+/* Cards under an answer: one per agent that ran (verdict, charts, checks, a table), then what to ask next. */
+.cpanels { display: grid; gap: 12px; margin-top: 14px; }
+.cpanel { min-width: 0; padding: 14px; border: 1px solid var(--hairline); border-radius: var(--r-lg); background: var(--surface-1); animation: chat-in 320ms var(--ease) both; }
+.cpanel:nth-child(2) { animation-delay: 70ms; }
+.cpanel:nth-child(3) { animation-delay: 140ms; }
+.cpanel:nth-child(n+4) { animation-delay: 210ms; }
+.cpanel-h { display: flex; align-items: center; gap: 10px; }
+.cpanel-ico { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; flex: none; border-radius: 50%; background: var(--surface-2); font-size: 17px; line-height: 1; }
+.cpanel-id { flex: 1; min-width: 0; }
+.cpanel-kind { margin: 0; color: var(--ink); font-weight: 650; font-size: 15px; line-height: 1.25; }
+.cpanel-who { margin: 0; color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cpanel-chart { margin: 12px 0 0; min-width: 0; }
+.cpanel-chart figcaption { color: var(--muted); font-size: 13px; margin-bottom: 6px; }
+.cpanel-count { margin: 12px 0 6px; color: var(--muted); font-size: 13px; }
+.cpanel-checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cpanel-checks .ck { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; }
+.ck-l { margin: 0; color: var(--ink); font-weight: 600; font-size: 14px; }
+.ck-d { margin: 2px 0 0; color: var(--body); font-size: 14px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cpanel-table { margin-top: 12px; min-width: 0; }
+.cpanel-th { margin: 0 0 6px; color: var(--ink); font-weight: 600; font-size: 14px; }
+.cpanel-table .t { font-size: 13px; }
+.cpanel-more, .cpanel-credit { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+.cnext { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.cnext-h { width: 100%; color: var(--muted); font-size: 13px; font-weight: 560; }
+@media (prefers-reduced-motion: reduce) { .cpanel { animation: none; } }

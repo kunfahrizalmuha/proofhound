@@ -67,7 +67,7 @@ use Proofhound\Markdown;
           <p class="grounding"><?= icon('shield-check') ?><span><?= (int) $latest['grounding']['grounded'] ?> of <?= (int) $latest['grounding']['total'] ?> figures traced</span></p>
           <a class="link-arrow" href="/r/<?= e($latest['id']) ?>">Open the full report <?= icon('arrow-up-right') ?></a>
         </div>
-        <p class="excerpt-tip">Tap any tag like <span class="cite cite-demo" aria-hidden="true">E1</span> to see the exact API response behind the number.</p>
+        <p class="excerpt-tip ledger-only">Tap any tag like <span class="cite cite-demo" aria-hidden="true">E1</span> to see the exact API response behind the number.</p>
       </article>
     <?php else: ?>
       <div class="excerpt excerpt-empty">
@@ -201,3 +201,9 @@ use Proofhound\Markdown;
   </ul>
 </section>
 <?php endif; ?>
+
+<section class="wrap home-feat" aria-labelledby="hf-h">
+  <h2 id="hf-h">Everything Proofhound can do</h2>
+  <p class="sec-sub">Every feature, grouped by what you want to do. Tap one to see what it does and to run it. The same list is under Menu on every page.</p>
+  <?php $featId = 'home'; include PH_ROOT . '/views/partials/features.php'; ?>
+</section>

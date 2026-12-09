@@ -38,6 +38,9 @@ One set of names for the website, the Telegram bot, the guides, the MCP tool des
 | One-tap exit | Sell a token (one-tap exit) | Sell |
 | Limit order, DCA | Buy later at a price (limit order), buy in parts on a schedule (DCA) | Limit or DCA |
 | Words explained (bot /words) | Words explained | Words explained |
+| Mega menu, feature list | Menu (every feature, grouped by what you want to do) | Menu |
+| Evidence view, expert mode | Research mode (on: every number shows its source; off: the simple view) | Research, Simple |
+| Chat cards, panels | What each agent found (a card per agent in a chat answer) | Ask next about |
 | Group guard, scam shield | Telegram group guard (the bot answers every token posted in a group) | Group guard |
 | Copy-trade guard, copy watch | Follow a wallet's buys (each new buy gets a Check before you buy) | Follow its buys, Alert me when it buys |
 | Rug alarm | Rug alarm for your wallets (money pulled from the pools of tokens a followed wallet holds) | Rug alarm |
@@ -85,7 +88,7 @@ Twenty-one agents plug into one registry, so each is on the website (/skills and
 ## Facts (December 2026)
 
 - 64 entries in the A to Z catalog (/skills), each with a guide; 21 of them are the extra agents above.
-- 39 MCP tools, 56 bot commands plus 3 for groups, 230 risk checks across the agents, 23 Token check rules, 53 CoinGecko REST endpoints plus CoinGecko's MCP server in the chat, 141 offline tests plus 22 security unit checks, 18 security HTTP checks and the live checks.
+- 39 MCP tools, 56 bot commands plus 3 for groups, 230 risk checks across the agents, 23 Token check rules, 53 CoinGecko REST endpoints plus CoinGecko's MCP server in the chat, 159 offline tests plus 22 security unit checks, 18 security HTTP checks and the live checks.
 - Live at https://proofhound.up.railway.app (one Railway service, PHP 8.3); the code is at https://github.com/kunfahrizalmuha/proofhound.
 - `php bin/proofhound.php dryrun` simulates every feature that moves funds on mainnet without funds, signs with throwaway keys, simulates receipts and attestations on devnet, and runs the practice account end to end.
 - Receipts and attestations are sent for real on devnet (the agent wallet is funded with devnet SOL), and a paid report over x402 was bought end to end with a devnet payer.

@@ -147,7 +147,7 @@ class Agent
             $ctx->end($s, 'ok', 'Plan: screen the newest Solana pools, read each mint on Solana, apply the scout rules, write a brief.');
             $T = Scout::collect($ctx, !isset($opt['only_new']) || $opt['only_new']);
         } elseif ($intent === 'ask') {
-            if (!Llm::available()) {
+            if (!Llm::available() && empty($opt['chat'])) {
                 $intent = $kind = 'token';
                 $ctx->end($s, 'ok', 'No language model is configured, so the question is answered with a token check.');
                 $target = Resolver::resolve($q, $ctx);
@@ -158,7 +158,7 @@ class Agent
                 }
                 $T = Token::collect($ctx, $target['mint']);
             } else {
-                $ctx->end($s, 'ok', 'Plan: let the language model choose which Proofhound tools to call, then answer from the tagged facts they return.');
+                $ctx->end($s, 'ok', !empty($opt['chat']) ? 'Plan: pick the agents that fit the question, run them, then answer from the tagged facts they return.' : 'Plan: let the language model choose which Proofhound tools to call, then answer from the tagged facts they return.');
                 $T = Ask::collect($ctx, $q, $opt);
             }
         } elseif ($intent === 'trade') {

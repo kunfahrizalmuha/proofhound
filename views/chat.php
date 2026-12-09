@@ -1,7 +1,7 @@
 <?php
 // The AI chat: one brain per chat, past chats on the left, the wallet shared only after the user
 // approves. Behaviour in assets/js/chat.js; the API is documented in docs/CHAT_API.md.
-$examples = ['Is BONK safe?', 'What is in my wallet?', 'Buy 0.1 SOL of JUP in my practice account', 'What is the market mood today?'];
+$examples = ['Show the chart of PAXG', 'Is BONK safe?', 'Everything about WIF', 'Who made money on JUP?', 'What is the market mood today?', 'What is in my wallet?', 'Buy 0.1 SOL of JUP in my practice account'];
 ?>
 <div class="chat" data-chat>
   <aside class="chat-side" id="chat-side" data-chat-side aria-label="Your chats">
@@ -26,7 +26,7 @@ $examples = ['Is BONK safe?', 'What is in my wallet?', 'Buy 0.1 SOL of JUP in my
       <div class="chat-empty" data-chat-empty>
         <span class="chat-mark" aria-hidden="true"><?= icon('sparkles') ?></span>
         <h2>Ask Proofhound</h2>
-        <p>Ask in your own words. It checks Solana tokens and wallets with live CoinGecko and Solana data, every number links to its source, and nothing is traded until you approve it.</p>
+        <p>Ask in your own words. Proofhound picks the agents that fit, runs several at once and shows what each one found: the chart, the safety verdict, who is selling, and more. Every number links to its source, and nothing is traded until you approve it.</p>
         <div class="chat-examples">
           <?php foreach ($examples as $x): ?><button type="button" class="chip" data-chat-example><?= e($x) ?></button><?php endforeach; ?>
         </div>

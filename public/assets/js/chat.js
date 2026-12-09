@@ -192,6 +192,7 @@
     } else {
       var body = h('div', { cls: 'msg-body' });
       body.innerHTML = m.html || ''; // our own server-rendered, escaped HTML with evidence tags
+      if (PH.initCharts) PH.initCharts(body);
       var col = h('div', { cls: 'msg-col' }, body);
       var foot = h('div', { cls: 'msg-foot' });
       if (m.grounding && m.grounding.total) foot.appendChild(h('span', { cls: 'msg-traced' }, icon('shield-check'), h('span', { text: m.grounding.grounded + ' of ' + m.grounding.total + ' numbers traced' })));
@@ -214,8 +215,14 @@
   function append(m) {
     if (!m) return;
     setEmpty(false);
-    el.thread.appendChild(renderMessage(m, true));
-    scrollEnd(true);
+    var node = renderMessage(m, true);
+    el.thread.appendChild(node);
+    // A long answer with cards starts at its first line, not at its end.
+    if (m.role === 'assistant' && node.offsetHeight > el.scroll.clientHeight * 0.8 && el.scroll.scrollTo) {
+      el.scroll.scrollTo({ top: Math.max(0, node.offsetTop - 12), behavior: reduce ? 'auto' : 'smooth' });
+    } else {
+      scrollEnd(true);
+    }
   }
   function note(text) { append({ id: 0, role: 'event', text: text }); }
 
@@ -421,6 +428,11 @@
   el.form.addEventListener('submit', function (e) { e.preventDefault(); send(el.input.value); });
   Array.prototype.forEach.call(root.querySelectorAll('[data-chat-example]'), function (b) {
     b.addEventListener('click', function () { send(b.textContent); });
+  });
+  // Buttons under an answer that ask the next question.
+  el.thread.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-chat-ask]');
+    if (b) send(b.getAttribute('data-chat-ask'), true);
   });
   window.addEventListener('storage', function (e) { if (e.key === 'ph_wallet') renderWallet(); });
 

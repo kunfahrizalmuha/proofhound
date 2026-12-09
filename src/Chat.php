@@ -86,10 +86,6 @@ final class Chat
             Web::json(['ok' => false, 'error' => 'Type a question first.'], 422);
             return;
         }
-        if (!Llm::available()) {
-            Web::json(['ok' => false, 'error' => 'The chat needs an AI model, and this server has none configured.'], 422);
-            return;
-        }
         if (!Db::allowKey('chat-msg:' . $client, 30, 600) || !Db::allow('agent', (int) env('RATE_AGENT_PER_10MIN', 20) * 2, 600)) {
             Web::json(['ok' => false, 'error' => 'That is a lot of questions in ten minutes. Wait a little, then ask again.'], 429);
             return;
@@ -121,6 +117,7 @@ final class Chat
             $res = Agent::run($text, $steps, [
                 'kind' => 'ask', 'client' => $client, 'source' => 'chat', 'ip' => ip_hash(), 'no_anchor' => true,
                 'chat' => $chat['id'], 'history' => $history, 'wallet' => $chat['wallet'] ?: null, 'wallet_known' => $known,
+                'last_mint' => self::lastMint($chat['id']),
             ]);
         } catch (\Throwable $e) {
             error_log('chat: ' . $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
@@ -148,6 +145,23 @@ final class Chat
         $id = self::add($chat['id'], 'assistant', (string) $rep['summary'], $rep['id'], ['actions' => $actions, 'grounding' => $rep['grounding']]);
         Db::exec('UPDATE chats SET updated_at = ? WHERE id = ?', [time(), $chat['id']]);
         $emit('chat', ['message' => self::messageOut(Db::one('SELECT * FROM chat_messages WHERE id = ?', [$id]))]);
+    }
+
+    // The token the chat last looked at, so "and its chart?" needs no name.
+    private static function lastMint(string $chatId)
+    {
+        foreach (Db::all("SELECT run_id FROM chat_messages WHERE chat_id = ? AND role = 'assistant' AND run_id IS NOT NULL ORDER BY id DESC LIMIT 4", [$chatId]) as $r) {
+            $rep = Store::report((string) $r['run_id']);
+            foreach ((array) dig($rep, 'data.panels', []) as $pn) {
+                if (!empty($pn['subject']['mint']) && is_sol_address((string) $pn['subject']['mint'])) {
+                    return (string) $pn['subject']['mint'];
+                }
+            }
+            if ($rep && !empty($rep['subject']['mint'])) {
+                return (string) $rep['subject']['mint'];
+            }
+        }
+        return null;
     }
 
     // This chat's earlier turns, oldest first, as plain text: numbers in them are context, not facts.
@@ -317,6 +331,108 @@ final class Chat
         ];
     }
 
+    // Words for the tools, as the cards name them.
+    const TOOL_NAMES = ['investigate_token' => 'Token check', 'explain_move' => 'Why it moved', 'guard_swap' => 'Check before you buy', 'compare_tokens' => 'Compare tokens', 'wallet_xray' => 'Wallet scan', 'market_brief' => "Today's summary", 'crypto_news' => 'News', 'new_pools' => 'New tokens, checked', 'coin_overview' => 'Coin overview'];
+    // What to offer next for a token, as [label, question].
+    const NEXT_TOKEN = ['chart_check' => ['Chart', 'Show the chart of %s'], 'investigate_token' => ['Is it safe?', 'Is %s safe?'], 'rug_pull_watch' => ['Rug pull watch', 'Rug pull watch on %s'], 'top_traders' => ['Top traders', 'Who made money on %s?'], 'price_swings' => ['Price swings', 'How volatile is %s?'], 'supply_check' => ['Supply', 'Supply check of %s'], 'explain_move' => ['Why it moved', 'Why did %s move?'], 'whale_tracker' => ['Whales', 'Whale watch on %s']];
+
+    // The cards under an answer: one per agent that ran, each with its verdict, charts, checks and a table,
+    // then buttons that ask the next question.
+    private static function panelsHtml(array $panels, array $rep): string
+    {
+        if (!$panels) {
+            return '';
+        }
+        $byId = [];
+        foreach ($rep['evidence'] as $e) {
+            $byId[$e['id']] = $e;
+        }
+        $out = '<div class="cpanels">';
+        $usedTools = [];
+        $sym = '';
+        $isToken = false;
+        foreach ($panels as $pn) {
+            $usedTools[] = (string) $pn['tool'];
+            $S = $pn['subject'];
+            if ($sym === '' && !empty($S['mint']) && !empty($S['symbol'])) {
+                $sym = strtoupper(ltrim((string) $S['symbol'], '$'));
+                $isToken = true;
+            }
+            $reg = \Proofhound\Skills\Registry::byField('mcp', (string) $pn['tool']);
+            $kind = $reg ? $reg['label'] : (isset(self::TOOL_NAMES[$pn['tool']]) ? self::TOOL_NAMES[$pn['tool']] : (string) $pn['title']);
+            $who = trim((string) $S['symbol']) !== '' && !in_array((string) $S['symbol'], ['ASK', 'NEWS', 'LISTINGS', 'LAUNCHPAD', 'DEXES', 'REGIME', 'NETWORK', 'BRIEF', 'SCOUT', 'WALLET'], true)
+                ? strtoupper(ltrim((string) $S['symbol'], '$')) . (trim((string) $S['name']) !== '' && strcasecmp((string) $S['name'], (string) $S['symbol']) !== 0 ? ' · ' . mb_strimwidth((string) $S['name'], 0, 40, "\u{2026}") : '')
+                : '';
+            $badge = '';
+            if (!empty($pn['risk'])) {
+                $badge = level_badge($pn['risk']['level'], $pn['risk']['score']);
+            } elseif (!empty($pn['decision']) && in_array($pn['decision'], ['ALLOW', 'WARN', 'BLOCK'], true)) {
+                $dw = ['ALLOW' => ['pass', 'Looks OK to buy'], 'WARN' => ['warn', 'Be careful'], 'BLOCK' => ['fail', 'Do not buy']][$pn['decision']];
+                $badge = '<span class="st st-' . $dw[0] . '">' . icon(['pass' => 'circle-check', 'warn' => 'triangle-alert', 'fail' => 'circle-x'][$dw[0]]) . '<span>' . e($dw[1]) . '</span></span>';
+            }
+            $out .= '<section class="cpanel" data-tool="' . e($pn['tool']) . '">';
+            $out .= '<header class="cpanel-h">' . (!empty($S['image']) ? token_img($S['image'], '', 32) : '<span class="cpanel-ico" aria-hidden="true">' . e($reg ? $reg['emoji'] : "\u{1F50E}") . '</span>')
+                . '<div class="cpanel-id"><p class="cpanel-kind">' . e($kind) . '</p>' . ($who !== '' ? '<p class="cpanel-who">' . e($who) . '</p>' : '') . '</div>' . $badge . '</header>';
+            foreach ((array) $pn['charts'] as $ch) {
+                $fmt = null;
+                if ($ch['kind'] === 'pct') {
+                    $fmt = function ($v) {
+                        return Format::pct($v);
+                    };
+                } elseif ($ch['kind'] === 'count') {
+                    $fmt = function ($v) {
+                        return number_format($v);
+                    };
+                } elseif ($ch['kind'] === 'sol') {
+                    $fmt = function ($v) {
+                        return rtrim(rtrim(number_format($v, 4, '.', ','), '0'), '.') . ' SOL';
+                    };
+                }
+                $out .= '<figure class="cpanel-chart"><figcaption>' . e($ch['title']) . '</figcaption>' . View::chart($ch['points'], ['label' => $ch['label'], 'kind' => $ch['kind'], 'date' => $ch['date'], 'fmt' => $fmt]) . '</figure>';
+            }
+            $n = $pn['counts'];
+            if ($pn['checks']) {
+                $out .= '<p class="cpanel-count">' . (int) $n['pass'] . ' passed · ' . (int) $n['warn'] . ' need care · ' . (int) $n['fail'] . ' failed</p><ul class="cpanel-checks">';
+                foreach ($pn['checks'] as $c) {
+                    $out .= '<li class="ck ck-' . e($c['status']) . '">' . status_badge($c['status']) . '<div><p class="ck-l">' . e($c['label']) . '</p><p class="ck-d">' . inline_md($c['detail']) . '</p></div></li>';
+                }
+                $out .= '</ul>';
+            }
+            if (!empty($pn['table'])) {
+                $tb = $pn['table'];
+                $out .= '<div class="cpanel-table"><p class="cpanel-th">' . e($tb['title']) . '</p><div class="table-scroll"><table class="t"><thead><tr>';
+                foreach ($tb['cols'] as $col) {
+                    $col = is_array($col) ? $col : ['t' => $col];
+                    $out .= '<th scope="col"' . (!empty($col['num']) ? ' class="num"' : '') . '>' . e($col['t']) . '</th>';
+                }
+                $out .= '</tr></thead><tbody>';
+                foreach ($tb['rows'] as $row) {
+                    $out .= '<tr>';
+                    foreach ($row as $i => $c) {
+                        $col = isset($tb['cols'][$i]) && is_array($tb['cols'][$i]) ? $tb['cols'][$i] : [];
+                        $out .= '<td' . (!empty($col['num']) ? ' class="num"' : '') . '>' . cell($c, $byId) . '</td>';
+                    }
+                    $out .= '</tr>';
+                }
+                $out .= '</tbody></table></div>' . (!empty($tb['more']) ? '<p class="cpanel-more">' . (int) $tb['more'] . ' more in the full report.</p>' : '') . '</div>';
+            }
+            $out .= '<p class="cpanel-credit">' . ($pn['tool'] === 'solana_network' ? 'Read on Solana' : 'Data by CoinGecko API') . '</p></section>';
+        }
+        $out .= '</div>';
+        // What to ask next about the same token.
+        if ($isToken && $sym !== '') {
+            $chips = '';
+            foreach (self::NEXT_TOKEN as $tool => $x) {
+                if (!in_array($tool, $usedTools, true)) {
+                    $chips .= '<button type="button" class="chip" data-chat-ask="' . e(sprintf($x[1], $sym)) . '">' . e($x[0]) . '</button>';
+                }
+            }
+            $chips .= '<button type="button" class="chip" data-chat-ask="' . e('Check a 1 SOL buy of ' . $sym) . '">Check a buy</button>';
+            $out .= '<div class="cnext"><span class="cnext-h">Ask next about ' . e($sym) . '</span>' . $chips . '</div>';
+        }
+        return $out;
+    }
+
     // The answer with its evidence tags as buttons, and the ledger they open, from the report it came from.
     private static function answerHtml(string $text, $runId): string
     {
@@ -326,7 +442,9 @@ final class Chat
         if (!$rep) {
             return '<div class="chat-answer">' . $html . '</div>';
         }
-        preg_match_all('/\bE\d+\b/', $text, $mm);
+        $panels = (array) dig($rep, 'data.panels', []);
+        $html .= self::panelsHtml($panels, $rep);
+        preg_match_all('/\bE\d+\b/', $text . ' ' . json_enc($panels), $mm);
         $want = array_flip($mm[0]);
         $byId = [];
         foreach ($rep['evidence'] as $e) {

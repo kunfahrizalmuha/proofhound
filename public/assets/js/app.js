@@ -171,6 +171,81 @@
   });
   window.addEventListener('pageshow', function () { inflight = 0; root.removeAttribute('data-loading'); });
 
+  // ---------- Research mode: a switch, and a first-visit choice ----------
+  var rmDialog = $('[data-research-dialog]');
+  function setResearch(mode, quiet) {
+    root.setAttribute('data-research', mode);
+    root.removeAttribute('data-research-new');
+    doc.cookie = 'ph_research=' + mode + ';path=/;max-age=31536000;samesite=lax';
+    $$('[data-research-toggle]').forEach(function (b) { b.setAttribute('aria-checked', mode === 'on' ? 'true' : 'false'); });
+    if (!quiet) toast(mode === 'on' ? 'Research mode on: every number shows its source' : 'Research mode off: the simple view');
+  }
+  function openResearch() {
+    if (!rmDialog || rmDialog.open) return;
+    if (typeof rmDialog.showModal === 'function') rmDialog.showModal(); else rmDialog.setAttribute('open', '');
+  }
+  // Delegated: a report loaded after a run carries its own switch.
+  doc.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-research-toggle]')) setResearch(root.getAttribute('data-research') === 'off' ? 'on' : 'off');
+  });
+  $$('[data-research-pick]').forEach(function (b) {
+    b.addEventListener('click', function () { setResearch(b.getAttribute('data-research-pick')); });
+  });
+  doc.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-research-info]');
+    if (b) { closeMega(); openResearch(); }
+  });
+  if (rmDialog) {
+    // Closing without a choice keeps Research on and does not ask again.
+    rmDialog.addEventListener('close', function () { if (root.hasAttribute('data-research-new')) setResearch('on', true); });
+    rmDialog.addEventListener('click', function (e) { if (e.target === rmDialog) rmDialog.close(); });
+    if (root.hasAttribute('data-research-new') && !/[?&](q|kind|mint)=/.test(location.search) && body.getAttribute('data-page') !== 'error') {
+      setTimeout(openResearch, 500);
+    }
+  }
+
+  // ---------- Menu: every feature in one sheet ----------
+  var mega = $('[data-mega]');
+  var megaFrom = null;
+  function closeMega() {
+    if (!mega || mega.hidden) return;
+    mega.hidden = true;
+    root.classList.remove('mega-open');
+    if (megaFrom) megaFrom.focus();
+  }
+  function filterFeat(scope, q) {
+    q = q.trim().toLowerCase();
+    var any = false;
+    $$('[data-feat-group]', scope).forEach(function (g) {
+      var shown = 0;
+      $$('[data-feat-item]', g).forEach(function (li) {
+        var ok = !q || li.getAttribute('data-text').indexOf(q) !== -1;
+        li.hidden = !ok;
+        if (ok) shown++;
+      });
+      g.hidden = !shown;
+      if (shown) any = true;
+    });
+    var none = $('[data-feat-none]', scope);
+    if (none) none.hidden = any;
+  }
+  if (mega) {
+    $$('[data-mega-open]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        megaFrom = b;
+        mega.hidden = false;
+        root.classList.add('mega-open');
+        var s = $('[data-mega-search]', mega);
+        if (s && window.matchMedia('(hover: hover)').matches) s.focus();
+      });
+    });
+    $('[data-mega-close]', mega).addEventListener('click', closeMega);
+    mega.addEventListener('click', function (e) { if (e.target === mega) closeMega(); });
+    doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMega(); });
+    var ms = $('[data-mega-search]', mega);
+    if (ms) ms.addEventListener('input', function () { filterFeat(mega, ms.value); });
+  }
+
   // ---------- theme ----------
   var themeBtn = $('.theme-toggle');
   if (themeBtn) {
@@ -1404,6 +1479,6 @@
   })();
   Suggest.scan();
 
-  window.PH = { $: $, $$: $$, h: h, icon: icon, clear: clear, clientId: clientId, shortAddr: shortAddr, usd: usd, pct: pct, chgEl: chgEl, ago: ago, loadStart: loadStart, loadEnd: loadEnd, toast: toast, WS: WS, b58: b58, fromB64: fromB64, acctPill: acctPill, Suggest: Suggest };
+  window.PH = { $: $, $$: $$, h: h, icon: icon, clear: clear, clientId: clientId, shortAddr: shortAddr, usd: usd, pct: pct, chgEl: chgEl, ago: ago, loadStart: loadStart, loadEnd: loadEnd, toast: toast, WS: WS, b58: b58, fromB64: fromB64, acctPill: acctPill, Suggest: Suggest, initCharts: initCharts };
   acctPill(false);
 })();

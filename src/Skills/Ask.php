@@ -143,17 +143,48 @@ class Ask
                 $messages[] = ['role' => $hm['role'], 'content' => (string) $hm['content']];
             }
         }
-        $messages[] = ['role' => 'user', 'content' => $question];
         $pending = [];
         $used = [];
         $sections = [];
+        $panels = [];
         $firstToken = null;
         $answer = null;
         $model = null;
         $calls = 0;
-        for ($round = 1; $round <= self::MAX_ROUNDS; $round++) {
+        // The planner: what the question is about and which agents show it best, decided and run without the model.
+        // The model then only writes the answer from those facts, and when it is unavailable the agents' own
+        // summaries are the answer.
+        $planned = [];
+        if (!empty($opt['chat'])) {
+            try {
+                $planned = self::plan($question, $ctx, $opt);
+            } catch (\Throwable $e) {
+                error_log('ask plan: ' . $e->getMessage());
+                $planned = [];
+            }
+        }
+        $pre = '';
+        foreach ($planned as $pc) {
+            $res = self::runTool($ctx, $pc[0], $pc[1], $opt);
+            $used[] = ['name' => $pc[0], 'args' => $pc[1], 'ok' => !empty($res['ok']), 'planned' => true];
+            if (empty($res['ok'])) {
+                continue;
+            }
+            if (!empty($res['section'])) {
+                $sections[] = $res['section'];
+            }
+            if (!empty($res['panel'])) {
+                $panels[] = $res['panel'];
+            }
+            if (!$firstToken && !empty($res['token'])) {
+                $firstToken = $res['token'];
+            }
+            $pre .= "\n\n" . self::trimFacts((string) $res['text'], count($planned) > 2 ? 12 : 20);
+        }
+        $messages[] = ['role' => 'user', 'content' => $question . ($pre !== '' ? "\n\nFacts Proofhound's agents just gathered for this question (answer from these):" . $pre : '')];
+        for ($round = 1; $round <= (Llm::available() ? self::MAX_ROUNDS : 0); $round++) {
             $s = $ctx->begin('think', $round === 1 ? 'Planning which tools to use' : 'Reading the tool results and deciding the next step');
-            $withTools = $calls < self::MAX_CALLS && $round < self::MAX_ROUNDS;
+            $withTools = $pre === '' && $calls < self::MAX_CALLS && $round < self::MAX_ROUNDS;
             $r = Llm::chat($messages, ['tools' => $withTools ? $tools : null, 'max_tokens' => 700, 'temperature' => 0.1]);
             if (!$r['ok']) {
                 $ctx->end($s, 'error', 'The language model did not answer: ' . $r['error']);
@@ -175,6 +206,9 @@ class Ask
                     $used[] = ['name' => $name, 'args' => $args, 'ok' => !empty($res['ok'])];
                     if (!empty($res['section'])) {
                         $sections[] = $res['section'];
+                    }
+                    if (!empty($res['panel'])) {
+                        $panels[] = $res['panel'];
                     }
                     if (!empty($res['pending']) && !in_array($res['pending']['type'], array_column($pending, 'type'), true)) {
                         $pending[] = $res['pending'];
@@ -225,7 +259,7 @@ class Ask
             foreach ($sections as $sec) {
                 $parts[] = '**' . $sec['title'] . ':** ' . $sec['summary'];
             }
-            $answer = $parts ? implode("\n\n", $parts) : 'The agent could not answer this question with its tools. Try naming a token or a wallet.';
+            $answer = $parts ? implode("\n\n", $parts) : 'I could not answer this with my tools. Name a token (for example BONK or PAXG) or paste a wallet address, and say what you want to see: its chart, its risks, its top traders.';
         }
         return [
             'ok' => true,
@@ -235,9 +269,316 @@ class Ask
             'sections' => array_map(function ($x) {
                 return ['title' => $x['title'], 'md' => $x['md']];
             }, $sections),
-            'data' => ['question' => $question, 'tools' => $used, 'answer_mode' => $mode, 'model' => $model, 'reject_reason' => $reason, 'rejected' => $rejected, 'pending' => $pending],
+            'data' => ['question' => $question, 'tools' => $used, 'answer_mode' => $mode, 'model' => $model, 'reject_reason' => $reason, 'rejected' => $rejected, 'pending' => $pending, 'panels' => array_slice($panels, 0, 6)],
             'checks' => $firstToken ? $firstToken['checks'] : [],
             'risk' => $firstToken ? $firstToken['risk'] : null,
+        ];
+    }
+
+    // ---------- The planner: several agents per question, chosen without the model ----------
+
+    // Words that are never a token name in a question.
+    const PLAN_STOP = ['chart', 'charts', 'price', 'prices', 'token', 'tokens', 'coin', 'coins', 'safe', 'check', 'risk', 'risks', 'risky', 'rug', 'pull', 'watch', 'top', 'traders', 'trader', 'holders', 'holder', 'whales', 'whale', 'supply', 'swings', 'market', 'mood', 'today', 'why', 'move', 'moved', 'moving', 'show', 'me', 'the', 'full', 'everything', 'all', 'tell', 'about', 'is', 'it', 'its', 'a', 'an', 'to', 'buy', 'sell', 'good', 'what', 'how', 'and', 'of', 'for', 'on', 'in', 'please', 'analysis', 'analyze', 'analyse', 'technical', 'technicals', 'wallet', 'trades', 'graph', 'now', 'right', 'this', 'that', 'do', 'does', 'can', 'could', 'should', 'would', 'i', 'you', 'my', 'want', 'see', 'look', 'give', 'get', 'who', 'made', 'money', 'most', 'doing', 'going', 'up', 'down', 'pump', 'dump', 'pumped', 'dumped', 'deep', 'dive', 'report', 'research', 'scan', 'info', 'details', 'detail', 'with', 'at', 'are', 'there', 'any', 'scam', 'legit', 'honeypot', 'liquidity', 'locked', 'unlock', 'unlocks', 'volatile', 'volatility', 'trend', 'rsi', 'support', 'resistance', 'new', 'latest', 'some', 'much', 'many', 'will', 'be', 'or', 'not', 'yet', 'still', 'worth', 'it?', 'vs', 'versus', 'compare', 'cek', 'harga', 'grafik', 'aman', 'dong', 'tolong', 'gimana', 'bagaimana', 'apa', 'apakah', 'ini', 'itu', 'yang', 'dan', 'beli', 'jual', 'lihat', 'coba', 'saya', 'aku', 'mau', 'ingin', 'tampilkan', 'semua', 'lengkap', 'fitur', 'siapa', 'kenapa', 'naik', 'turun', 'bisa', 'gak', 'nggak', 'tidak', 'ya', 'nya', 'solana', 'crypto', 'dex', 'dexes', 'network', 'fees', 'fee', 'busy', 'graduate', 'graduated', 'launchpad', 'news', 'headlines', 'usd', 'ath', 'fdv', 'nft', 'ai', 'ok', 'hi', 'hello', 'thanks'];
+    // Large coins that do not live on Solana as their main market: shown with the coin overview.
+    const PLAN_COINS = ['btc' => 'bitcoin', 'bitcoin' => 'bitcoin', 'eth' => 'ethereum', 'ethereum' => 'ethereum', 'bnb' => 'binancecoin', 'xrp' => 'ripple', 'doge' => 'dogecoin', 'dogecoin' => 'dogecoin', 'ada' => 'cardano', 'cardano' => 'cardano', 'ton' => 'the-open-network', 'trx' => 'tron', 'avax' => 'avalanche-2', 'link' => 'chainlink', 'ltc' => 'litecoin', 'dot' => 'polkadot', 'sui' => 'sui', 'hype' => 'hyperliquid', 'xlm' => 'stellar', 'near' => 'near'];
+    const PLAN_MAX = 5;
+
+    // The tools for a question about one token, by what the question asks. Several, so the answer shows
+    // more than one view: a chart question also gets the swings and the safety verdict.
+    public static function tokenTools(string $l): array
+    {
+        if (preg_match('/\b(everything|full|all|deep dive|complete|semua|lengkap|research|report)\b/', $l)) {
+            return ['investigate_token', 'chart_check', 'price_swings', 'rug_pull_watch', 'top_traders'];
+        }
+        $out = [];
+        if (preg_match('/\b(charts?|graph|grafik|technicals?|technical analysis|rsi|trend|support|resistance|moving average|price action|harga|price)\b/', $l)) {
+            $out = array_merge($out, ['chart_check', 'price_swings']);
+        }
+        if (preg_match('/\b(why|moved?|moving|pump(ed|ing)?|dump(ed|ing)?|crash(ed)?|naik|turun|kenapa)\b/', $l)) {
+            $out = array_merge($out, ['explain_move', 'chart_check']);
+        }
+        if (preg_match('/\b(volatil\w*|swings?|how much (could|can) i lose|risky price)\b/', $l)) {
+            $out = array_merge($out, ['price_swings', 'chart_check']);
+        }
+        if (preg_match('/\b(rug|liquidity|pulled|locked|lock)\b/', $l)) {
+            $out = array_merge($out, ['rug_pull_watch', 'investigate_token']);
+        }
+        if (preg_match('/\b(traders?|winners?|who (made|is making)|profit|whales?|holders?|siapa)\b/', $l)) {
+            $out = array_merge($out, ['top_traders', 'whale_tracker']);
+        }
+        if (preg_match('/\b(supply|circulating|unlocks?|dilution|printed?|mint(ed)?)\b/', $l)) {
+            $out = array_merge($out, ['supply_check']);
+        }
+        if (preg_match('/\b(safe|risks?|risky|scam|legit|honeypot|trust|aman|should i|worth|good|buy|beli)\b/', $l)) {
+            $out = array_merge($out, ['investigate_token', 'rug_pull_watch', 'chart_check']);
+        }
+        if (!$out) {
+            $out = ['investigate_token', 'chart_check'];
+        } elseif (!in_array('investigate_token', $out, true) && count($out) < 3) {
+            $out[] = 'investigate_token';
+        }
+        return array_slice(array_values(array_unique($out)), 0, self::PLAN_MAX);
+    }
+
+    // Candidate names for the token a question is about: $TAGS first, then CAPITAL words, then the other words.
+    public static function planTerms(string $q): array
+    {
+        $out = [];
+        foreach (\Proofhound\Resolver::terms($q) as $w) {
+            $w = trim($w, "?!.,'\"");
+            if ($w === '' || in_array(strtolower($w), self::PLAN_STOP, true) || strlen($w) < 2 || strlen($w) > 20 || is_numeric($w)) {
+                continue;
+            }
+            $out[] = $w;
+        }
+        return array_slice($out, 0, 3);
+    }
+
+    // [[tool, args], ...] for this question, or [] when the model should decide (trades, the user's own wallet).
+    public static function plan(string $q, Ctx $ctx, array $opt = []): array
+    {
+        $l = strtolower($q);
+        if (preg_match('/\bmy (wallet|portfolio|account|holdings|bags|practice)\b|\bpractice account\b|\b(swap|convert)\b|\b(buy|sell)\s+[\d.]+/', $l)) {
+            return [];
+        }
+        $plan = [];
+        $add = function ($name, array $args = []) use (&$plan) {
+            foreach ($plan as $p) {
+                if ($p[0] === $name) {
+                    return;
+                }
+            }
+            if (count($plan) < self::PLAN_MAX && ($name === 'coin_overview' || in_array($name, array_map(function ($t) {
+                return $t['function']['name'];
+            }, self::coreTools()), true) || Registry::byField('mcp', $name))) {
+                $plan[] = [$name, $args];
+            }
+        };
+        $tokenArgs = function (string $tool, string $mint) {
+            return in_array($tool, ['investigate_token', 'explain_move'], true) ? ['query' => $mint] : ['token' => $mint, 'coin' => $mint];
+        };
+        // A pasted address: a token gets the token tools, a wallet the wallet tools.
+        $addr = \Proofhound\Resolver::extractAddress($q);
+        if ($addr) {
+            $t = \Proofhound\Resolver::resolveAddress($addr, $ctx);
+            if ($t['type'] === 'token') {
+                foreach (self::tokenTools($l) as $tool) {
+                    $add($tool, $tokenArgs($tool, $addr));
+                }
+            } elseif ($t['type'] === 'wallet') {
+                $add('wallet_xray', ['address' => $addr]);
+                $add('wallet_trades', ['wallet' => $addr]);
+                $add('money_trail', ['wallet' => $addr]);
+            }
+            return $plan;
+        }
+        // A named token or coin.
+        $tried = 0;
+        foreach (self::planTerms($q) as $term) {
+            $lt = strtolower($term);
+            if (isset(self::PLAN_COINS[$lt])) {
+                $add('coin_overview', ['coin' => self::PLAN_COINS[$lt]]);
+                return $plan;
+            }
+            if (++$tried > 2) {
+                break;
+            }
+            $t = \Proofhound\Resolver::resolveTerm($term, $ctx);
+            $mint = $t['type'] === 'token' && !empty($t['mint']) ? (string) $t['mint'] : ($t['type'] === 'choose' && !empty($t['options'][0]['mint']) ? (string) $t['options'][0]['mint'] : '');
+            if ($mint !== '') {
+                foreach (self::tokenTools($l) as $tool) {
+                    $add($tool, $tokenArgs($tool, $mint));
+                }
+                return $plan;
+            }
+        }
+        // No token named: a follow-up such as "and its chart?" is about the token of the turn before.
+        $last = isset($opt['last_mint']) && is_sol_address((string) $opt['last_mint']) ? (string) $opt['last_mint'] : '';
+        if ($last !== '' && preg_match('/\b(its?|this|that|the token|same|chart|grafik|traders?|holders?|whales?|supply|rug|liquidity|swings?|safe|risks?|why|moved?)\b/', $l) && !preg_match('/\b(market|solana|network|dex(es)?|launchpad|news)\b/', $l)) {
+            foreach (self::tokenTools($l) as $tool) {
+                $add($tool, $tokenArgs($tool, $last));
+            }
+            return $plan;
+        }
+        // The market as a whole.
+        if (preg_match('/\b(market|mood|risk[- ]?on|risk[- ]?off|today|pasar|bullish|bearish)\b/', $l)) {
+            $add('market_regime');
+            $add('market_brief');
+        }
+        if (preg_match('/\b(news|headlines?|berita)\b/', $l)) {
+            $add('crypto_news');
+        }
+        if (preg_match('/\b(graduat\w*|launchpads?|pump\.?fun|bonding)\b/', $l)) {
+            $add('launchpad_radar');
+            $add('graduation_report');
+        }
+        if (preg_match('/\b(new (tokens?|pools?|coins?|listings?)|just launched)\b/', $l)) {
+            $add('new_pools');
+            $add('listing_radar');
+        }
+        if (preg_match('/\b(network|congest\w*|fees?|gas|tps|busy)\b/', $l)) {
+            $add('solana_network');
+        }
+        if (preg_match('/\bdex(es|s)?\b/', $l)) {
+            $add('dex_leaderboard');
+        }
+        if (preg_match('/\b(funding|futures|perps?|longs?|shorts?)\b/', $l)) {
+            $add('funding_radar');
+        }
+        return $plan;
+    }
+
+    // A tool's fact text cut to its summary, the first $max facts and its checks, to keep the model's input small.
+    public static function trimFacts(string $text, int $max): string
+    {
+        $out = [];
+        $facts = 0;
+        $inChecks = false;
+        foreach (explode("\n", $text) as $line) {
+            if (strpos($line, 'Checks:') === 0) {
+                $inChecks = true;
+                $out[] = $line;
+                continue;
+            }
+            if (!$inChecks && preg_match('/^E\d+ \| /', $line)) {
+                if (++$facts > $max) {
+                    continue;
+                }
+            }
+            if ($inChecks && count($out) > $max + 12) {
+                continue;
+            }
+            $out[] = mb_strimwidth($line, 0, 420, "\u{2026}");
+        }
+        return implode("\n", $out);
+    }
+
+    // What a tool found, as a card for the chat: the subject, its verdict, charts, the checks and one table.
+    // Every figure in it is evidence of this run's ledger, so its tags open the same sources as the answer's.
+    public static function panel(array $T, array $memo, string $title, string $name): array
+    {
+        $S = isset($T['subject']) && is_array($T['subject']) ? $T['subject'] : [];
+        $d = isset($T['data']) && is_array($T['data']) ? $T['data'] : [];
+        $thin = function (array $pts) {
+            $pts = array_values($pts);
+            $n = count($pts);
+            if ($n <= 140) {
+                return $pts;
+            }
+            $step = $n / 140;
+            $out = [];
+            for ($i = 0; $i < 140; $i++) {
+                $out[] = $pts[(int) floor($i * $step)];
+            }
+            $out[] = $pts[$n - 1];
+            return $out;
+        };
+        $charts = [];
+        foreach ((array) (isset($d['charts']) ? $d['charts'] : []) as $ch) {
+            if (isset($ch['points']) && is_array($ch['points']) && count($ch['points']) >= 2 && count($charts) < 2) {
+                $charts[] = ['title' => (string) $ch['title'], 'label' => isset($ch['label']) ? (string) $ch['label'] : 'Value', 'kind' => isset($ch['kind']) ? (string) $ch['kind'] : 'usd', 'date' => isset($ch['date']) ? (string) $ch['date'] : 'M j', 'points' => $thin(array_map(function ($p) {
+                    return [(int) $p[0], (float) $p[1]];
+                }, $ch['points']))];
+            }
+        }
+        if (!$charts && !empty($d['series']) && is_array($d['series']) && count($d['series']) >= 2) {
+            $charts[] = ['title' => 'Daily price', 'label' => 'Daily close', 'kind' => 'usd', 'date' => 'M j', 'points' => $thin(array_map(function ($p) {
+                return [(int) $p[0], (float) $p[1]];
+            }, $d['series']))];
+        }
+        $table = null;
+        foreach ((array) (isset($d['tables']) ? $d['tables'] : []) as $tb) {
+            if (!empty($tb['rows']) && !empty($tb['cols'])) {
+                $table = ['title' => (string) $tb['title'], 'cols' => $tb['cols'], 'rows' => array_slice($tb['rows'], 0, 5), 'more' => max(0, count($tb['rows']) - 5)];
+                break;
+            }
+        }
+        $checks = [];
+        $counts = ['pass' => 0, 'warn' => 0, 'fail' => 0, 'unknown' => 0];
+        foreach ((array) (isset($T['checks']) ? $T['checks'] : []) as $c) {
+            $st = isset($counts[$c['status']]) ? $c['status'] : 'unknown';
+            $counts[$st]++;
+            $checks[] = ['label' => (string) $c['label'], 'status' => $st, 'detail' => (string) $c['detail']];
+        }
+        // What needs attention first; a card shows six.
+        usort($checks, function ($a, $b) {
+            $o = ['fail' => 0, 'warn' => 1, 'pass' => 2, 'unknown' => 3];
+            return $o[$a['status']] <=> $o[$b['status']];
+        });
+        return [
+            'tool' => $name,
+            'title' => $title,
+            'subject' => ['symbol' => isset($S['symbol']) ? (string) $S['symbol'] : '', 'name' => isset($S['name']) ? (string) $S['name'] : '', 'image' => isset($S['image']) ? $S['image'] : null, 'mint' => isset($S['mint']) ? $S['mint'] : null, 'address' => isset($S['address']) ? $S['address'] : null],
+            'risk' => !empty($T['risk']['level']) ? ['level' => (string) $T['risk']['level'], 'score' => (int) $T['risk']['score']] : null,
+            'decision' => isset($d['decision']) && is_string($d['decision']) ? $d['decision'] : null,
+            'summary' => (string) $memo['summary'],
+            'charts' => $charts,
+            'checks' => array_slice($checks, 0, 6),
+            'counts' => $counts,
+            'table' => $table,
+        ];
+    }
+
+    // A coin that is not a Solana token (Bitcoin, Ethereum and the like): price, size, changes and a 30 day chart.
+    private static function coinTool(Ctx $ctx, string $id): array
+    {
+        $L = $ctx->L;
+        $id = strtolower(trim($id));
+        if (!preg_match('/^[a-z0-9][a-z0-9.\-]{0,60}$/', $id)) {
+            return ['ok' => false, 'text' => 'Unknown coin.', 'section' => null];
+        }
+        $s = $ctx->begin('fetch', 'Reading ' . $id . ' on CoinGecko: price, size and thirty days of prices');
+        $r = $ctx->cg->batch([
+            'mk' => ['path' => '/coins/markets', 'params' => ['vs_currency' => 'usd', 'ids' => $id, 'price_change_percentage' => '24h,7d,30d'], 'ttl' => 120, 'label' => 'Coin market data', 'docs' => 'coins-markets'],
+            'ch' => ['path' => '/coins/' . rawurlencode($id) . '/market_chart', 'params' => ['vs_currency' => 'usd', 'days' => 30, 'interval' => 'daily'], 'ttl' => 600, 'label' => 'Thirty days of daily prices', 'docs' => 'coins-id-market-chart'],
+        ]);
+        $m = $r['mk']['ok'] && !empty($r['mk']['json'][0]) ? $r['mk']['json'][0] : null;
+        if (!$m) {
+            $ctx->end($s, 'error', 'CoinGecko has no market data for it');
+            return ['ok' => false, 'text' => 'CoinGecko has no market data for ' . $id . '.', 'section' => null];
+        }
+        $c = $r['mk']['call'];
+        $sym = strtoupper((string) $m['symbol']);
+        $L->prefix = $sym . ': ';
+        $f = [
+            'price' => $L->add($c, 'Price', num($m['current_price']), 'usd', '[0].current_price'),
+            'mcap' => $L->add($c, 'Market cap', num($m['market_cap']), 'usd_c', '[0].market_cap'),
+            'rank' => $L->add($c, 'Market cap rank', num(isset($m['market_cap_rank']) ? $m['market_cap_rank'] : null), 'count', '[0].market_cap_rank'),
+            'vol' => $L->add($c, '24h trading volume', num($m['total_volume']), 'usd_c', '[0].total_volume'),
+            'c24' => $L->add($c, '24h price change', num(isset($m['price_change_percentage_24h_in_currency']) ? $m['price_change_percentage_24h_in_currency'] : null), 'pct', '[0].price_change_percentage_24h_in_currency'),
+            'c7' => $L->add($c, '7d price change', num(isset($m['price_change_percentage_7d_in_currency']) ? $m['price_change_percentage_7d_in_currency'] : null), 'pct', '[0].price_change_percentage_7d_in_currency'),
+            'c30' => $L->add($c, '30d price change', num(isset($m['price_change_percentage_30d_in_currency']) ? $m['price_change_percentage_30d_in_currency'] : null), 'pct', '[0].price_change_percentage_30d_in_currency'),
+            'ath' => $L->add($c, 'All-time high', num(isset($m['ath']) ? $m['ath'] : null), 'usd', '[0].ath'),
+            'athc' => $L->add($c, 'Distance from the all-time high', num(isset($m['ath_change_percentage']) ? $m['ath_change_percentage'] : null), 'pct', '[0].ath_change_percentage'),
+        ];
+        $L->prefix = '';
+        $pts = [];
+        if ($r['ch']['ok']) {
+            foreach ((array) dig($r['ch']['json'], 'prices', []) as $p) {
+                if (is_array($p) && isset($p[0], $p[1])) {
+                    $pts[] = [(int) ($p[0] / 1000), (float) $p[1]];
+                }
+            }
+        }
+        $ctx->end($s, 'ok', $sym . ' read');
+        $name = (string) $m['name'];
+        $sum = '**' . $name . ' (' . $sym . ')** trades at ' . $L->t($f['price']) . ($L->has($f['rank']) ? ', number ' . $L->t($f['rank']) . ' by market cap' : '') . ($L->has($f['mcap']) ? ' at ' . $L->t($f['mcap']) : '') . '.'
+            . ($L->has($f['c24']) ? ' It moved ' . $L->t($f['c24']) . ' over 24h' . ($L->has($f['c7']) ? ', ' . $L->t($f['c7']) . ' over 7d' : '') . ($L->has($f['c30']) ? ' and ' . $L->t($f['c30']) . ' over 30d' : '') . '.' : '')
+            . ($L->has($f['athc']) ? ' It is ' . $L->t($f['athc']) . ' from its all-time high of ' . $L->t($f['ath']) . '.' : '')
+            . ' It is not a Solana token, so the Solana checks (mint, pools, holders) do not apply.';
+        $lines = [];
+        $ev = $L->evidence();
+        foreach ($f as $id2) {
+            if ($id2) {
+                $lines[] = $id2 . ' | ' . $ev[$id2]['label'] . ' | ' . $ev[$id2]['display'];
+            }
+        }
+        $T = ['subject' => ['symbol' => $sym, 'name' => $name, 'image' => isset($m['image']) ? $m['image'] : null, 'mint' => null], 'data' => ['charts' => count($pts) >= 2 ? [['title' => $sym . ' over thirty days', 'label' => 'Daily price', 'points' => $pts]] : []], 'checks' => [], 'risk' => null];
+        return [
+            'ok' => true,
+            'text' => "Coin overview of " . $sym . "\nSummary: " . Markdown::plain($sum) . "\nFacts (TAG | label | value):\n" . implode("\n", $lines),
+            'section' => ['title' => 'Coin overview of ' . $sym, 'summary' => $sum, 'md' => $sum],
+            'panel' => self::panel($T, ['summary' => $sum], 'Coin overview', 'coin_overview'),
         ];
     }
 
@@ -255,6 +596,9 @@ class Ask
         }
         if ($name === 'coingecko_sdk') {
             return self::sdkTool($ctx, $a);
+        }
+        if ($name === 'coin_overview') {
+            return self::coinTool($ctx, (string) (isset($a['coin']) ? $a['coin'] : ''));
         }
         $reg = Registry::byField('mcp', $name);
         if ($reg && empty($reg['hidden'])) {
@@ -469,6 +813,7 @@ class Ask
             'ok' => true,
             'text' => $text,
             'section' => ['title' => $head, 'summary' => $memo['summary'], 'md' => $md],
+            'panel' => self::panel($T, $memo, $title, $name),
             'token' => $name === 'investigate_token' ? ['subject' => $T['subject'], 'checks' => $T['checks'], 'risk' => $T['risk']] : ($mint ? ['subject' => $T['subject'], 'checks' => [], 'risk' => null] : null),
         ];
     }

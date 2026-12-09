@@ -103,6 +103,7 @@ $callLink = function ($cid) use ($r) {
     </nav>
     <?php endif; ?>
   </header>
+  <p class="rm-hint"><span>Simple view: the source tags and the evidence ledger are hidden.</span><button type="button" class="link-btn small" data-research-toggle>Turn Research mode on</button></p>
 
   <div class="rep-grid">
     <div class="rep-main">
