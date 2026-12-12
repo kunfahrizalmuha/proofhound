@@ -158,13 +158,13 @@ $jsonld = [
     <p class="rm-lead">Same checks, same data. Pick how much you want to see. You can switch any time with the Research switch at the top.</p>
     <div class="rm-choices">
       <button type="submit" class="rm-card" value="off" data-research-pick="off">
-        <img src="/assets/img/research-off.gif" alt="Simple view of a token check: the verdict and the warning signs in plain words, with no source tags" width="480" height="300" loading="lazy" decoding="async">
+        <img src="<?= e(asset('img/research-off.gif')) ?>" alt="Simple view of a token check: the verdict and the warning signs in plain words, with no source tags" width="480" height="300" loading="lazy" decoding="async">
         <span class="rm-name">Simple<span class="rm-tag">Research off</span></span>
         <span class="rm-desc">The answer in plain words: is it safe, what failed, what to watch. No tags, no tables of sources.</span>
         <span class="btn btn-secondary rm-go">Use Simple</span>
       </button>
       <button type="submit" class="rm-card" value="on" data-research-pick="on">
-        <img src="/assets/img/research-on.gif" alt="Research view of a token check: every number carries a tag that opens the API call it came from" width="480" height="300" loading="lazy" decoding="async">
+        <img src="<?= e(asset('img/research-on.gif')) ?>" alt="Research view of a token check: every number carries a tag that opens the API call it came from" width="480" height="300" loading="lazy" decoding="async">
         <span class="rm-name">Research<span class="rm-tag">Research on</span></span>
         <span class="rm-desc">Everything in Simple, plus a tag on every number that opens its source, the evidence ledger and the raw data.</span>
         <span class="btn btn-primary rm-go">Use Research</span>

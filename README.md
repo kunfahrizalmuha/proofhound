@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Data-CoinGecko_Pro_API-8DC63F?style=flat-square" alt="Data: CoinGecko Pro API">
   <img src="https://img.shields.io/badge/Track-AI_Agents_with_CoinGecko_Data-2F6FDE?style=flat-square" alt="Track: AI Agents with CoinGecko Data">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
-  <img src="https://img.shields.io/badge/version-1.5.5-535861?style=flat-square" alt="Version 1.5.5">
+  <img src="https://img.shields.io/badge/version-1.5.6-535861?style=flat-square" alt="Version 1.5.6">
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-5ecd97?style=flat-square" alt="Audit: every claim tested"></a>
   <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-22_findings_fixed-5ecd97?style=flat-square" alt="Security review: 22 findings fixed"></a>
 </p>
@@ -80,7 +80,7 @@ Many of the people it is for are new to crypto, so the website and the Telegram 
 
 ## Screenshots
 
-All taken from the live site (version 1.5.5) on December 13, 2026. The moving ones are GIFs.
+All taken from the live site on December 13, 2026. The moving ones are GIFs.
 
 <p align="center"><b>Chat: one question, several agents, a card for each</b><br><img src="docs/screenshots/chat-agentic.gif" alt="Animated: the chat answers Show the chart of PAXG with a written answer and cards from three agents, with charts, checks and tables" width="100%"></p>
 
@@ -557,6 +557,7 @@ No framework and no build step: PHP with SQLite on the server, one CSS file and 
 | 1.0 | December 6, 2026 | Token check, Check before you buy, Wallet scan, alerts, receipts and saved verdicts on Solana, Blinks, the MCP server, the Rule robot and the AI robot, the practice account and Autopilot, the first ten extra agents and the A to Z catalog. |
 | 1.1 | December 7, 2026 | One set of plain names everywhere (`docs/VOCABULARY.md`), risk checks written as sentences, a Telegram bot made for people new to crypto. |
 | 1.2 | December 7, 2026 | The chat with wallet approval and trade cards, token suggestions while you type, token logos that load gracefully, motion. |
+| 1.5.6 | December 13, 2026 | The two animations in the first-visit Simple or Research choice are retaken from the live site and match the ones in this README. They now load with a version in their address, so a returning visitor's saved copy is replaced when they change. |
 | 1.5.5 | December 13, 2026 | Mainnet trades fixed at the root. A transaction built for a person's wallet is now run through Solana's simulation first, so a trade that would fail (no SOL, too little SOL, an expired quote, a price that moved) is explained in plain words instead of reaching Phantom as "Unexpected error". On the Account page a transaction older than 25 seconds is built again before it is signed. Jupiter's free API being busy (HTTP 429) is retried and no longer read as "no route", so a token is never marked as hard to sell because Jupiter was busy. Every answer under /api/ is JSON, even after a fatal error or at a wrong address, and the browser never shows "Unexpected token". Sentences typed for a chosen agent ("Futures bets on SOL", "Whale watch on BONK") reach it as their ticker. Model errors no longer show the provider account id. Code blocks and tour steps fit a phone screen. |
 | 1.5.4 | December 9, 2026 | The header no longer overflows between tablet and desktop widths: the full link row shows from 1,280 pixels up, and the Menu button covers everything below. Fresh screenshots and animations in this README. |
 | 1.5.3 | December 9, 2026 | The agent's steps show while it works and fold away when the result is in (a button brings them back), and every report opens with a Contents list of jump links to its sections. Receipts commit to the report exactly as it is stored (1.5.2). |
