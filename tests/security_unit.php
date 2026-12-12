@@ -64,12 +64,16 @@ check('[2] base_url ignores X-Forwarded-Host', strpos($u, 'evil.example') === fa
 $sec = Telegram::secret();
 check('[3] the webhook secret is not the old default', strlen($sec) >= 16 && $sec !== substr(hash('sha256', 'tg-webhook|proofhound'), 0, 40) && $sec !== substr(hash('sha256', 'tg-webhook|' . env('CRON_SECRET', '')), 0, 40));
 
-// [4] "ai trader" in free text meets the same hourly budget as the button.
+// [4] "ai trader" in free text meets the same hourly budget as the button. The budget applies only when a model
+// is configured, so a placeholder key stands in for one; no model is called.
+$hadKey = getenv('LLM_API_KEY');
+putenv('LLM_API_KEY=placeholder-for-the-budget-test');
 $first = Agent::heavyRefusal('aitrade');
 $second = Agent::heavyRefusal('aitrade');
 check('[4] the AI robot allows one person-started run, then refuses for ten minutes', $first === null && is_string($second));
 $res = Agent::run('run the ai trader', null, ['source' => 'mcp', 'no_anchor' => true]);
 check('[4] free text from MCP reaches the same refusal (no model call)', !$res['ok'] && strpos((string) $res['error'], 'AI robot') !== false, isset($res['error']) ? $res['error'] : '');
+putenv($hadKey === false ? 'LLM_API_KEY' : 'LLM_API_KEY=' . $hadKey);
 
 // [5] Rate limits see the real visitor behind a proxy, never a forged header.
 $ip = function (array $s) {

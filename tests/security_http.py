@@ -3,8 +3,9 @@
     python tests/security_http.py
 
 It starts `php -S` on 127.0.0.1:8239 with DB_PATH pointing at a temporary file, a lookup limit of 3 and the
-scheduler flag on, runs the checks, then stops the server. The secret it needs (CRON_SECRET) is read from .env
-and never printed. Each check matches a finding in AUDIT.md (the number in brackets)."""
+scheduler flag on, runs the checks, then stops the server. It needs no keys: the server gets a random CRON_SECRET
+made for this run, and the one check that needs CoinGecko is skipped, with a note, when no key is set.
+Each check matches a finding in AUDIT.md (the number in brackets)."""
 import json
 import os
 import re
@@ -40,14 +41,18 @@ def req(path, method='GET', body=None, headers=None):
         return e.code, e.read().decode('utf-8', 'replace'), dict(e.headers)
 
 
-secret = ''
-for line in open(os.path.join(ROOT, '.env'), encoding='utf-8'):
-    m = re.match(r'^CRON_SECRET=(.*)$', line.strip())
-    if m:
-        secret = m.group(1).strip().strip('"')
+# A secret made for this run only; the server reads it from its environment, which comes before .env.
+secret = os.urandom(24).hex()
+has_cg = bool(os.environ.get('CG_API_KEY'))
+env_file = os.path.join(ROOT, '.env')
+if not has_cg and os.path.isfile(env_file):
+    for line in open(env_file, encoding='utf-8'):
+        if re.match(r'^CG_API_KEY=\S', line.strip()):
+            has_cg = True
+skipped = 0
 
 db = os.path.join(tempfile.gettempdir(), 'proofhound-http-%d.sqlite' % os.getpid())
-env = dict(os.environ, DB_PATH=db, RATE_LOOKUP_PER_10MIN='3', PH_SCHEDULER='1')
+env = dict(os.environ, DB_PATH=db, RATE_LOOKUP_PER_10MIN='3', PH_SCHEDULER='1', CRON_SECRET=secret)
 # The opcode cache is off for this throwaway server: on Windows it can fail to start when TEMP moves.
 srv = subprocess.Popen(['php', '-d', 'opcache.enable=0', '-S', '127.0.0.1:%d' % PORT, '-t', 'public', 'public/index.php'], cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
@@ -123,6 +128,9 @@ try:
         ver = lambda st, sig, ip: json.loads(req('/api/oracle/verify', 'POST', json.dumps({'statement': st, 'signature': sig}), {'Content-Type': 'application/json', 'X-Forwarded-For': ip})[1])
         bad = dict(oj['statement'], price_usd='1')
         check('oracle: a signed price verifies, and the same signature on a changed price does not', ver(oj['statement'], oj['signature'], '3.3.3.3').get('valid') is True and ver(bad, oj['signature'], '4.4.4.4').get('valid') is False)
+    elif not has_cg:
+        skipped += 1
+        print('  skip  oracle: a signed price verifies (needs a CoinGecko key in CG_API_KEY)')
     else:
         check('oracle: a signed price could be read (needs CoinGecko)', False, oq[0])
 
@@ -163,5 +171,5 @@ finally:
         except OSError:
             pass
 
-print('\n%d passed, %d failed' % (passed, failed))
+print('\n%d passed, %d failed' % (passed, failed) + (', %d skipped (no CoinGecko key)' % skipped if skipped else ''))
 sys.exit(1 if failed else 0)
