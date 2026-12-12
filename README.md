@@ -503,7 +503,7 @@ echo -n "<value>" | railway variable set CG_API_KEY --stdin --skip-deploys    # 
 railway up --no-gitignore --service proofhound --ci                         # .railwayignore keeps secrets and local data out
 ```
 
-Deploy from a clean export of the committed files plus the seed (for example `git checkout-index -a --prefix=../deploy/`) so nothing that is not in the repository reaches the builder.
+Deploy from a clean export of the committed files plus the seed (for example `git checkout-index -a --prefix=../deploy/`) so nothing that is not in the repository reaches the builder. `bash deploy/railway/deploy.sh` does exactly that, and refuses to run with uncommitted changes or a logged-out CLI.
 
 ## Project layout
 
