@@ -80,7 +80,7 @@ Many of the people it is for are new to crypto, so the website and the Telegram 
 
 ## Screenshots
 
-All taken from the live site on December 9, 2026. The moving ones are GIFs.
+All taken from the live site (version 1.5.5) on December 13, 2026. The moving ones are GIFs.
 
 <p align="center"><b>Chat: one question, several agents, a card for each</b><br><img src="docs/screenshots/chat-agentic.gif" alt="Animated: the chat answers Show the chart of PAXG with a written answer and cards from three agents, with charts, checks and tables" width="100%"></p>
 
