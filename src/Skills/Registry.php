@@ -100,7 +100,18 @@ class Registry
         $ci = substr($re, -1) === 'i' ? $re : $re . 'i';
         $rest = trim(preg_replace('/\s+/', ' ', (string) @preg_replace($ci, ' ', $q)), " \t?!.,");
         if ($m['needs'] === 'query') {
-            return $rest;
+            // "Futures bets on SOL" leaves "on SOL": the leading small words are not part of the query.
+            $words = preg_split('/\s+/', $rest, -1, PREG_SPLIT_NO_EMPTY);
+            while (count($words) > 1 && in_array(strtolower($words[0]), self::FILLER, true)) {
+                array_shift($words);
+            }
+            return implode(' ', $words);
+        }
+        // "Whale watch on BONK" leaves "watch on BONK": the chat planner's term finder skips feature words such
+        // as "watch" and prefers what looks like a ticker.
+        $terms = Ask::planTerms($rest);
+        if ($terms) {
+            return trim((string) $terms[0], " \t?!.,'\"");
         }
         foreach (preg_split('/\s+/', $rest) as $w) {
             $w = trim($w, " \t?!.,'\"");
@@ -109,6 +120,27 @@ class Registry
             }
         }
         return '';
+    }
+
+    // What someone typed for an agent they chose. A bare ticker, address or query stays as it is; a sentence such
+    // as "Where to sell JUP?" is reduced to its argument, the same way as a free-text request.
+    public static function cleanArg(string $q, array $m): string
+    {
+        $q = trim($q);
+        if ($m['needs'] === 'none') {
+            return '';
+        }
+        $words = preg_split('/\s+/', $q, -1, PREG_SPLIT_NO_EMPTY);
+        if (count($words) <= 1) {
+            return trim($q, " \t?!.,");
+        }
+        $re = $m['match'];
+        $hit = (bool) @preg_match(substr($re, -1) === 'i' ? $re : $re . 'i', $q);
+        if (!$hit && !in_array(strtolower($words[0]), self::FILLER, true)) {
+            return $q;
+        }
+        $a = self::argFrom($q, $m);
+        return $a !== '' ? $a : $q;
     }
 
     // JSON schema for the skill's one argument, for MCP and language-model tools.

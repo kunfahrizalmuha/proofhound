@@ -1114,3 +1114,10 @@ a.cell-link:active { transform: scale(.98); }
 .toc-target { scroll-margin-top: 76px; }
 .toc-target:focus { outline: none; }
 @media (prefers-reduced-motion: reduce) { .run-fold .icon { transition: none; } }
+
+/* Long lines never widen a phone screen: code blocks scroll inside themselves, tour steps shrink to fit. */
+.prose pre { max-width: 100%; overflow-x: auto; margin: 12px 0; padding: 12px 14px; background: var(--surface-2); border-radius: var(--r-md); -webkit-overflow-scrolling: touch; }
+.prose pre code { padding: 0; background: none; white-space: pre; }
+.tour { grid-template-columns: minmax(0, 1fr); }
+.tour-step { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .tour-step { padding: 16px 16px 16px 56px; } .tour-step::before { left: 16px; } }

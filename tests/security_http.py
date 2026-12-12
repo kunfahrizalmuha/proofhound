@@ -48,7 +48,8 @@ for line in open(os.path.join(ROOT, '.env'), encoding='utf-8'):
 
 db = os.path.join(tempfile.gettempdir(), 'proofhound-http-%d.sqlite' % os.getpid())
 env = dict(os.environ, DB_PATH=db, RATE_LOOKUP_PER_10MIN='3', PH_SCHEDULER='1')
-srv = subprocess.Popen(['php', '-S', '127.0.0.1:%d' % PORT, '-t', 'public', 'public/index.php'], cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+# The opcode cache is off for this throwaway server: on Windows it can fail to start when TEMP moves.
+srv = subprocess.Popen(['php', '-d', 'opcache.enable=0', '-S', '127.0.0.1:%d' % PORT, '-t', 'public', 'public/index.php'], cwd=ROOT, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 try:
     for _ in range(50):
         try:
@@ -56,6 +57,14 @@ try:
                 break
         except Exception:
             time.sleep(0.2)
+
+    # Any address under /api/ answers in JSON, even a wrong one, so a page never shows "Unexpected token".
+    st, body = req('/api/does-not-exist')[:2]
+    try:
+        okjson = json.loads(body).get('ok') is False
+    except Exception:
+        okjson = False
+    check('an unknown /api/ address answers 404 in JSON', st == 404 and okjson, body[:80] if isinstance(body, str) else '')
 
     # [3] The Telegram webhook needs the secret header.
     upd = json.dumps({'update_id': 1, 'message': {'chat': {'id': 1}, 'text': '/start'}})

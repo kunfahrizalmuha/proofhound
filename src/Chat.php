@@ -125,7 +125,7 @@ final class Chat
         }
         if (!$res['ok']) {
             $err = (string) $res['error'];
-            if (stripos($err, 'rate limit') !== false || stripos($err, 'tokens per day') !== false) {
+            if (preg_match('/rate limit|tokens per day|daily limit|busy \(rate limited\)/i', $err)) {
                 $err = 'The AI model is busy or out of its free quota right now. Try again in a few minutes.';
             }
             $id = self::add($chat['id'], 'event', $err);

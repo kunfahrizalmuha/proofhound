@@ -209,10 +209,10 @@ class AccountApi
         }
         $sol = new Solana(null);
         $r = $sol->rpc('sendTransaction', [$tx, ['encoding' => 'base64', 'skipPreflight' => false, 'maxRetries' => 3, 'preflightCommitment' => 'confirmed']], 'Send a signed transaction');
-        if (!$r['ok'] && preg_match('/pay transaction fees|no record of a prior credit|insufficient (funds|lamports)/i', (string) $r['error'])) {
-            self::json(['ok' => false, 'error' => 'This wallet has too little SOL for the swap and its fee. Send some SOL to it first; nothing was sent.'], 422);
+        if ($r['ok']) {
+            self::json(['ok' => true, 'signature' => (string) $r['result']]);
             return;
         }
-        self::json($r['ok'] ? ['ok' => true, 'signature' => (string) $r['result']] : ['ok' => false, 'error' => 'Solana rejected the transaction: ' . $r['error']], $r['ok'] ? 200 : 422);
+        self::json(['ok' => false, 'error' => Solana::txError((string) $r['error'])], 422);
     }
 }

@@ -10,6 +10,7 @@ class Web
         $path = '/' . trim(rawurldecode($path), '/');
         $method = isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET';
         self::headers();
+        self::onFatal($path);
         self::rememberPublicUrl();
 
         // Pages that make a fresh CoinGecko or Solana call for any address someone types share one budget per visitor.
@@ -284,6 +285,35 @@ class Web
         }
     }
 
+    // A fatal error (the time limit, memory) skips the catch above and would leave an empty answer, which a
+    // browser reports as "Unexpected end of JSON input". This answers in the same shape as any other error.
+    private static function onFatal(string $path): void
+    {
+        register_shutdown_function(function () use ($path) {
+            $e = error_get_last();
+            if (!$e || !in_array($e['type'], [E_ERROR, E_PARSE, E_CORE_ERROR, E_COMPILE_ERROR, E_USER_ERROR], true) || headers_sent()) {
+                return;
+            }
+            $slow = stripos((string) $e['message'], 'Maximum execution time') !== false;
+            $msg = $slow
+                ? 'This took too long and was stopped. Try again: a second try is usually faster because the data is saved.'
+                : 'Something broke on our side. The error was logged; try again in a minute.';
+            while (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            http_response_code($slow ? 504 : 500);
+            header('Cache-Control: no-store');
+            if (strpos($path, '/api/') === 0 || $path === '/mcp' || $path === '/actions.json') {
+                header('Content-Type: application/json; charset=utf-8');
+                echo json_enc(['ok' => false, 'error' => $msg, 'message' => $msg]);
+                return;
+            }
+            header('Content-Type: text/html; charset=utf-8');
+            echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Server error | Proofhound</title><link rel="stylesheet" href="/assets/css/app.css"></head>'
+                . '<body><main class="wrap page-head"><h1 class="page-title">Something went wrong</h1><p class="lead">' . e($msg) . '</p><p><a class="link-arrow" href="/">Back to the home page</a></p></main></body></html>';
+        });
+    }
+
     private static function headers(): void
     {
         header('X-Content-Type-Options: nosniff');
@@ -318,6 +348,12 @@ class Web
 
     private static function notFound(): void
     {
+        // A script calling an address under /api/ expects JSON, even when the address or the method is wrong.
+        $p = (string) parse_url(isset($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : '/', PHP_URL_PATH);
+        if (strpos($p, '/api/') === 0) {
+            self::json(['ok' => false, 'error' => 'There is no API at this address for a ' . (isset($_SERVER['REQUEST_METHOD']) ? $_SERVER['REQUEST_METHOD'] : 'GET') . ' request.', 'message' => 'There is no API at this address.'], 404);
+            return;
+        }
         http_response_code(404);
         View::page('error', ['code' => 404, 'message' => 'There is nothing at this address. Reports use links like /r/abc123.'], ['title' => 'Not found | Proofhound', 'path' => '/404', 'noindex' => true]);
     }
@@ -687,7 +723,7 @@ class Web
         $reg = $kind === null && isset($_GET['kind']) ? Skills\Registry::get((string) $_GET['kind']) : null;
         if ($reg && empty($reg['hidden'])) {
             $kind = $reg['kind'];
-            $opt['arg'] = $mint ?: ($address ?: $q);
+            $opt['arg'] = $mint ?: ($address ?: Skills\Registry::cleanArg($q, $reg));
         }
         // From the account page, a free-text instruction goes to the operator agent.
         if ($kind === null && !empty($_GET['acct']) && $q !== '' && Llm::available()) {

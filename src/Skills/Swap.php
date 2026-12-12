@@ -143,7 +143,7 @@ class Swap
             $ctx->end($s, 'ok', 'Route: ' . ($route ?: 'direct'));
         } else {
             $route = '';
-            $ctx->end($s, 'error', 'No route: ' . $q['o']['error']);
+            $ctx->end($s, 'error', (!empty($q['o']['busy']) ? '' : 'No route: ') . $q['o']['error']);
         }
         if ($quote && $L->has(isset($f['in_price']) ? $f['in_price'] : null) && $L->has(isset($f['out_price']) ? $f['out_price'] : null)) {
             $f['usd_in'] = $L->derive('Order value', $amount * $L->v($f['in_price']), 'usd', 'Amount sold times its CoinGecko price', [$f['amount'], $f['in_price']]);
@@ -168,7 +168,7 @@ class Swap
         }
 
         $c = [];
-        $c[] = Risk::check('sw_route', 'A way to trade it', $quote ? 'pass' : 'fail', $quote ? 'Jupiter found a way' . ($route !== '' ? ' through ' . $route : '') . ' and offered ' . $L->t($f['out']) . '.' : 'Jupiter found no way to make this trade.', $quote ? [$f['out']] : []);
+        $c[] = Risk::check('sw_route', 'A way to trade it', $quote ? 'pass' : 'fail', $quote ? 'Jupiter found a way' . ($route !== '' ? ' through ' . $route : '') . ' and offered ' . $L->t($f['out']) . '.' : (!empty($q['o']['busy']) ? 'Jupiter was busy and gave no quote, so nothing was traded. Try again in a minute.' : 'Jupiter found no way to make this trade.'), $quote ? [$f['out']] : []);
         if ($quote) {
             $imp = $L->v($f['impact']);
             $c[] = Risk::check('sw_impact', 'Price impact of your trade', $imp <= self::MAX_IMPACT ? 'pass' : ($imp <= self::BLOCK_IMPACT ? 'warn' : 'fail'), 'This trade moves the price by ' . $L->t($f['impact']) . ($imp <= self::MAX_IMPACT ? ', within ⟦' . self::MAX_IMPACT . '%⟧.' : ($imp <= self::BLOCK_IMPACT ? ', more than ⟦' . self::MAX_IMPACT . '%⟧. A smaller trade would get a better price.' : ', more than ⟦' . self::BLOCK_IMPACT . '%⟧, so it is stopped.')), [$f['impact']]);
@@ -204,15 +204,16 @@ class Swap
             $ctx->end($s, 'ok', 'Settled. Nothing was signed or sent.');
         } elseif ($decision === 'BUILD') {
             $s = $ctx->begin('build', 'Asking Jupiter to build the transaction for ' . short_addr($account));
-            $js = Jupiter::swapTx($quote, $account);
+            $js = Jupiter::swapFor($quote, $account);
             if ($js['ok']) {
                 $data['transaction'] = $js['tx'];
                 $data['last_valid'] = $js['last_valid'];
-                $ctx->end($s, 'ok', 'Transaction built. It waits for your signature.');
+                $data['built_at'] = time();
+                $ctx->end($s, 'ok', 'Transaction built and tested on Solana. It waits for your signature.');
             } else {
                 $data['decision'] = 'BLOCK';
-                $c[] = Risk::check('sw_build', 'Building the trade', 'fail', 'Jupiter could not prepare the trade for this wallet.', []);
-                $ctx->end($s, 'error', 'Jupiter could not build the transaction');
+                $c[] = Risk::check('sw_build', 'Building the trade', 'fail', !empty($js['preflight']) ? $js['error'] : 'Jupiter could not prepare the trade for this wallet (⟪' . str_replace(['⟪', '⟫'], '', $js['error']) . '⟫).', []);
+                $ctx->end($s, 'error', !empty($js['preflight']) ? 'The test run on Solana failed' : 'Jupiter could not build the transaction');
             }
         }
         $subject = ['name' => $in['symbol'] . ' to ' . $out['symbol'], 'symbol' => $out['symbol'], 'image' => $out['image'], 'mint' => self::isBase($out['mint']) ? (self::isBase($in['mint']) ? null : $in['mint']) : $out['mint']];
@@ -239,7 +240,13 @@ class Swap
                     $bad[] = label_lc($c['label']);
                 }
             }
-            $sum = '**Blocked:** swapping ' . $pair . ' failed ' . Token::listJoin($bad) . '. Nothing changed.';
+            $build = array_values(array_filter($T['checks'], function ($c) {
+                return $c['status'] === 'fail';
+            }));
+            // When building the trade was the only thing that failed, its own sentence says why and what to do.
+            $sum = count($build) === 1 && $build[0]['key'] === 'sw_build'
+                ? '**Not sent:** swapping ' . $pair . '. ' . $build[0]['detail']
+                : '**Blocked:** swapping ' . $pair . ' failed ' . Token::listJoin($bad) . '. Nothing changed.';
         }
         if (isset($f['usd_in'])) {
             $sum .= ' The order is worth ' . $t('usd_in') . ' and receives ' . $t('usd_out') . ' at CoinGecko prices' . (isset($f['impact']) ? ', with a price impact of ' . $t('impact') : '') . '.';

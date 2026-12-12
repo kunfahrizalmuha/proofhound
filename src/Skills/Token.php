@@ -511,7 +511,7 @@ class Token
             $s = $ctx->begin('quote', 'Pricing a 1 SOL buy and the sell-back on Jupiter');
             $q = $ctx->jup->quotes(['buy' => ['in' => Solana::WSOL, 'out' => $mint, 'amount' => '1000000000', 'label' => 'Jupiter quote: buy with 1 SOL']]);
             $buy = $q['buy'];
-            $quote = ['buy_ok' => $buy['ok'], 'sell_ok' => false, 'route' => []];
+            $quote = ['buy_ok' => $buy['ok'], 'sell_ok' => false, 'route' => [], 'buy_busy' => !empty($buy['busy']), 'sell_busy' => false];
             if ($buy['ok']) {
                 $bc = $buy['call'];
                 $out = (float) $buy['json']['outAmount'] / pow(10, $dec);
@@ -528,6 +528,7 @@ class Token
                 }
                 $q2 = $ctx->jup->quotes(['sell' => ['in' => $mint, 'out' => Solana::WSOL, 'amount' => (string) $buy['json']['outAmount'], 'label' => 'Jupiter quote: sell the same amount back']]);
                 $sell = $q2['sell'];
+                $quote['sell_busy'] = !empty($sell['busy']);
                 if ($sell['ok']) {
                     $back = (float) $sell['json']['outAmount'] / 1e9;
                     $quote['sell_ok'] = true;
@@ -536,7 +537,7 @@ class Token
                 }
                 $ctx->end($s, 'ok', 'Route: ' . implode(' > ', array_slice($quote['route'], 0, 3)) . ($quote['sell_ok'] ? '. Sell-back route found.' : '. No sell-back route.'));
             } else {
-                $ctx->end($s, 'warn', 'Jupiter returned no buy route: ' . $buy['error']);
+                $ctx->end($s, 'warn', (!empty($buy['busy']) ? '' : 'Jupiter returned no buy route: ') . $buy['error']);
             }
             if (empty($opt['light']) && $L->has($f['price']) && $L->v($f['price']) > 0) {
                 $ex = self::exitCurve($ctx, $mint, $dec, $L->v($f['price']), $f['price'], $f['sol_price']);
@@ -858,7 +859,7 @@ class Token
         $q = $ctx->jup->quotes(['st' => ['in' => $mint, 'out' => Solana::WSOL, 'amount' => number_format($raw, 0, '.', ''), 'slippage' => 300, 'label' => 'Jupiter quote: a small sale from a real holder']]);
         $q = $q['st'];
         if (!$q['ok']) {
-            $out['code'] = 'no_route';
+            $out['code'] = !empty($q['busy']) ? 'busy' : 'no_route';
             $ctx->end($s, 'warn', 'Jupiter found no route for the test sale');
             return ['f' => $f, 'data' => $out];
         }
@@ -937,7 +938,10 @@ class Token
             $hp === 'yes' ? 'CoinGecko flags it as a honeypot: people who buy it may not be able to sell.' : ($hp === 'no' ? 'CoinGecko does not flag it as a honeypot (a token you can buy but not sell).' : 'CoinGecko has not checked it yet. The selling-it-back test is the practical check.'),
             [$g('honeypot')]);
 
-        if ($quote && $quote['buy_ok']) {
+        if ($quote && ($quote['buy_busy'] || ($quote['buy_ok'] && !$quote['sell_ok'] && $quote['sell_busy']))) {
+            // A busy Jupiter is not a property of the token: no verdict either way.
+            $c[] = Risk::check('sell_route', 'Selling it back', 'unknown', 'Jupiter was busy and gave no quote this time, so buying and selling it back was not priced. Check again in a minute.', []);
+        } elseif ($quote && $quote['buy_ok']) {
             if (!$quote['sell_ok']) {
                 $c[] = Risk::check('sell_route', 'Selling it back', 'fail', 'Jupiter found a way to buy it but no way to sell the same amount back. You might not be able to get out.', [$g('q_out')]);
             } else {
@@ -974,6 +978,7 @@ class Token
                     'slippage' => 'The price moved while a sale from a real holder\'s wallet was being simulated, so this test says nothing about the token. Check it again later.',
                     'fee' => 'The real holder\'s wallet could not cover the network fee in the simulation, so this test says nothing about the token.',
                     'no_route' => 'Jupiter found no route for a small sale from a real holder\'s wallet, so no sale could be simulated.',
+                    'busy' => 'Jupiter was busy and gave no quote for a small sale from a real holder\'s wallet, so no sale was simulated this time.',
                     'no_build' => 'Jupiter could not build a small sale for a real holder\'s wallet' . $why . ', so no sale could be simulated.',
                     'no_wallet' => 'None of the biggest holders is an ordinary wallet with SOL for the fee and tokens it can move, so no sale from a real wallet was simulated.',
                 ];

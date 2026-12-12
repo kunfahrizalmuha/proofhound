@@ -39,7 +39,13 @@ class Orders
             usleep($r['status'] === 429 ? 1500000 : 700000);
         }
         $j = json_decode($r['body'], true);
-        return ['ok' => $r['status'] === 200 && is_array($j) && !empty($j['transaction']), 'status' => $r['status'], 'json' => is_array($j) ? $j : [], 'error' => is_array($j) && isset($j['error']) ? (string) $j['error'] : 'HTTP ' . $r['status']];
+        $ok = $r['status'] === 200 && is_array($j) && !empty($j['transaction']);
+        $err = $ok ? null : Jupiter::plainError((int) $r['status'], is_array($j) && isset($j['error']) ? (string) $j['error'] : '');
+        // An order built for a person's wallet gets the same test run on Solana as a swap before the wallet sees it.
+        if ($ok && ($why = Solana::preflight((string) $j['transaction'])) !== null) {
+            return ['ok' => false, 'status' => $r['status'], 'json' => [], 'error' => rtrim($why, '.'), 'preflight' => true];
+        }
+        return ['ok' => $ok, 'status' => $r['status'], 'json' => is_array($j) ? $j : [], 'error' => $err];
     }
 
     // ---------- Exit ----------
@@ -72,12 +78,12 @@ class Orders
         $j = new Jupiter(null);
         $q = $j->quotes(['q' => ['in' => $mint, 'out' => Solana::WSOL, 'amount' => $amount, 'slippage' => 300]]);
         if (!$q['q']['ok']) {
-            return ['ok' => false, 'error' => 'Jupiter has no route to sell this token right now (' . $q['q']['error'] . ').'];
+            return ['ok' => false, 'error' => $q['q']['error'] . '. Nothing was sent.'];
         }
         $quote = $q['q']['json'];
-        $js = Jupiter::swapTx($quote, $account);
+        $js = Jupiter::swapFor($quote, $account);
         if (!$js['ok']) {
-            return ['ok' => false, 'error' => 'Jupiter could not build the sale (' . $js['error'] . ').'];
+            return ['ok' => false, 'error' => !empty($js['preflight']) ? $js['error'] : 'Jupiter could not build the sale: ' . $js['error'] . '. Nothing was sent.'];
         }
         $sol = (float) $quote['outAmount'] / 1e9;
         $tokens = $b['ui'] * $pct / 100;
@@ -147,7 +153,7 @@ class Orders
         $making = number_format(floor($amountSol * 1e9), 0, '.', '');
         $r = self::post(self::TRIGGER . '/createOrder', ['inputMint' => Solana::WSOL, 'outputMint' => $mint, 'maker' => $account, 'payer' => $account, 'params' => ['makingAmount' => $making, 'takingAmount' => $taking], 'computeUnitPrice' => 'auto', 'wrapAndUnwrapSol' => true]);
         if (!$r['ok']) {
-            return ['ok' => false, 'error' => 'Jupiter could not create the limit order (' . $r['error'] . ').'];
+            return ['ok' => false, 'error' => !empty($r['preflight']) ? $r['error'] . '.' : 'Jupiter could not create the limit order: ' . $r['error'] . '. Nothing was sent.'];
         }
         $sym = (string) $rep['subject']['symbol'];
         Db::exec('INSERT INTO orders (kind, account, mint, symbol, order_key, guard_run, params, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', ['limit', $account, $mint, $sym, isset($r['json']['order']) ? $r['json']['order'] : null, $rep['id'], json_enc(['sol' => $amountSol, 'price' => $price]), 'built', time()]);
@@ -170,7 +176,7 @@ class Orders
         $rep = $g['rep'];
         $r = self::post(self::RECURRING . '/createOrder', ['user' => $account, 'inputMint' => Solana::USDC, 'outputMint' => $mint, 'params' => ['time' => ['inAmount' => (int) round($totalUsd * 1e6), 'numberOfOrders' => $n, 'interval' => $interval, 'minPrice' => null, 'maxPrice' => null, 'startAt' => null]]]);
         if (!$r['ok']) {
-            return ['ok' => false, 'error' => 'Jupiter could not create the DCA order (' . $r['error'] . ').'];
+            return ['ok' => false, 'error' => !empty($r['preflight']) ? $r['error'] . '.' : 'Jupiter could not create the DCA order: ' . $r['error'] . '. Nothing was sent.'];
         }
         $sym = (string) $rep['subject']['symbol'];
         Db::exec('INSERT INTO orders (kind, account, mint, symbol, order_key, guard_run, params, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', ['dca', $account, $mint, $sym, null, $rep['id'], json_enc(['usd' => $totalUsd, 'n' => $n, 'interval' => $interval]), 'built', time()]);
@@ -184,7 +190,7 @@ class Orders
             ? self::post(self::RECURRING . '/cancelOrder', ['order' => $order, 'user' => $account, 'recurringType' => 'time'])
             : self::post(self::TRIGGER . '/cancelOrder', ['maker' => $account, 'order' => $order, 'computeUnitPrice' => 'auto']);
         if (!$r['ok']) {
-            return ['ok' => false, 'error' => 'Jupiter could not build the cancellation (' . $r['error'] . ').'];
+            return ['ok' => false, 'error' => !empty($r['preflight']) ? $r['error'] . '.' : 'Jupiter could not build the cancellation: ' . $r['error'] . '. Nothing was sent.'];
         }
         Db::exec("UPDATE orders SET status = 'cancel requested' WHERE order_key = ?", [$order]);
         return ['ok' => true, 'tx' => $r['json']['transaction'], 'message' => 'Cancelling the order returns the unspent funds to your wallet.'];

@@ -1148,6 +1148,7 @@ class Telegram
         $q = isset($fixed[$kind]) ? $fixed[$kind] : $arg;
         $rg = Skills\Registry::get($kind);
         if ($rg) {
+            $arg = is_sol_address($arg) ? $arg : Skills\Registry::cleanArg($arg, $rg);
             $opt['arg'] = $arg;
             $opt['client'] = self::clientFor($chat);
             $q = trim(strtolower($rg['label']) . ' ' . $arg);

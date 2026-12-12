@@ -154,6 +154,52 @@ class Solana
         return ['ok' => $ok, 'result' => $ok ? $json['result'] : null, 'call' => $call, 'error' => $err];
     }
 
+    // ---- Before a wallet signs ----
+
+    // Runs a transaction built for a person's wallet through Solana's simulation first. A wallet such as Phantom
+    // reports a transaction that would fail only as "Unexpected error", so the reason is found here instead.
+    // Returns null when it would go through, or when the simulation itself could not run (that says nothing
+    // about the trade); otherwise a sentence the person can act on.
+    public static function preflight(string $txB64)
+    {
+        $sol = new Solana(null);
+        $r = $sol->rpc('simulateTransaction', [$txB64, ['encoding' => 'base64', 'sigVerify' => false, 'replaceRecentBlockhash' => true, 'commitment' => 'processed']], 'Test run before signing');
+        if (!$r['ok']) {
+            return null;
+        }
+        $v = (array) dig($r['result'], 'value', []);
+        $err = isset($v['err']) ? $v['err'] : null;
+        if ($err === null) {
+            return null;
+        }
+        return self::txError($err, (array) (isset($v['logs']) ? $v['logs'] : []));
+    }
+
+    // A failed transaction, from simulateTransaction's err and logs or from sendTransaction's message, in plain words.
+    public static function txError($err, array $logs = []): string
+    {
+        $raw = is_string($err) ? $err : json_enc($err);
+        $logText = implode("\n", array_slice($logs, -12));
+        if (preg_match('/AccountNotFound|InvalidAccountForFee|no record of a prior credit/i', $raw)) {
+            return 'This wallet has no SOL yet. Send some SOL to it first; nothing was sent.';
+        }
+        if (preg_match('/InsufficientFundsForFee|InsufficientFundsForRent|insufficient (funds|lamports)|pay transaction fees/i', $raw . ' ' . $logText)) {
+            return 'This wallet has too little SOL for this trade and its network fee. Add some SOL or trade a smaller amount; nothing was sent.';
+        }
+        if (preg_match('/BlockhashNotFound|Blockhash not found|block height exceeded/i', $raw)) {
+            return 'The quote expired before it was signed. Check the trade again and approve it within a minute; nothing was sent.';
+        }
+        if (preg_match('/"Custom":6001\b|0x1771|SlippageToleranceExceeded|slippage/i', $raw . ' ' . $logText)) {
+            return 'The price moved more than the allowed amount before the trade could go through. Check it again for a fresh price; nothing was sent.';
+        }
+        if (preg_match('/"Custom":1\b|insufficient funds/i', $raw . ' ' . $logText)) {
+            return 'This wallet does not hold enough of what it is selling for this trade, plus the network fee. Trade a smaller amount; nothing was sent.';
+        }
+        // The error's name only, without its numbers: this sentence also lands in reports, where every figure must be traced.
+        $name = trim(preg_replace('/\s+/', ' ', preg_replace('/[^A-Za-z]+/', ' ', $raw)));
+        return 'Solana\'s test run of this trade failed' . ($name !== '' ? ' (' . mb_substr($name, 0, 60) . ')' : '') . ', so it was not sent to your wallet. Check it again in a minute.';
+    }
+
     // ---- Mint security ----
 
     // $value: result.value of getAccountInfo(jsonParsed) or an entry of getMultipleAccounts.

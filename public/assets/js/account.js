@@ -29,7 +29,7 @@
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Client-Id': PH.clientId() },
       body: body ? JSON.stringify(body) : undefined,
     }).then(function (r) {
-      return r.json().catch(function () { return { ok: false, error: 'The server did not answer.' }; }).then(function (j) {
+      return PH.readJson(r).then(function (j) {
         PH.loadEnd();
         if (!r.ok) j.ok = false;
         return j;
@@ -228,7 +228,8 @@
       if (signRow) signRow.hidden = true;
       busy(btn, true);
       say(msg, 'Pricing on CoinGecko, quoting on Jupiter and checking the token' + '…');
-      api('/api/account/swap', { mode: m, in: inv, out: out, amount: a, account: w ? w.address : '' }).then(function (j) {
+      var order = { mode: m, in: inv, out: out, amount: a, account: w ? w.address : '' };
+      api('/api/account/swap', order).then(function (j) {
         busy(btn, false);
         if (!j.ok) { say(msg, j.error || 'The swap could not be checked.', 'err'); return; }
         var ok = j.decision === 'EXECUTE' || j.decision === 'BUILD';
@@ -237,14 +238,27 @@
         if (m === 'mainnet' && j.transaction) {
           signRow.hidden = false;
           var sb = $('[data-sign]', f);
+          var builtAt = Date.now(), current = j;
+          // A Jupiter transaction carries a recent blockhash that lapses after about a minute. Signed later, the
+          // wallet cannot send it (Phantom says only "Unexpected error"), so an older one is built again first.
+          var fresh = function () {
+            if (Date.now() - builtAt < 25000) return Promise.resolve(current);
+            say(msg, 'Getting a fresh price and transaction from Jupiter...');
+            return api('/api/account/swap', order).then(function (k) {
+              if (!k.ok || !k.transaction) throw new Error((k.ok ? k.summary : k.error) || 'The swap could not be built again.');
+              builtAt = Date.now();
+              current = k;
+              return k;
+            });
+          };
           sb.onclick = function () {
             busy(sb, true);
-            signAndSend(j.transaction).then(function (sig) {
+            fresh().then(function (k) { return signAndSend(k.transaction); }).then(function (sig) {
               busy(sb, false);
               signRow.hidden = true;
               say(msg, h('span', null, 'Sent. ', h('a', { href: 'https://solscan.io/tx/' + sig, target: '_blank', rel: 'noopener', text: 'View the transaction' }), ' ', reportLink(j.url, 'The check')), 'ok');
               setTimeout(loadMainnet, 4000);
-            }, function (err) { busy(sb, false); say(msg, (err && err.message) || 'The wallet did not sign.', 'err'); });
+            }, function (err) { busy(sb, false); say(msg, PH.walletError(err), 'err'); });
           };
         }
       });
@@ -461,7 +475,7 @@
             LS.set('ph_wallet', JSON.stringify({ type: 'extension', name: x.name, address: acc.address }));
             busy(b, false);
             renderMainnet();
-          }).catch(function (err) { busy(b, false); say($('[data-wallet-msg]'), (err && err.message) || 'The wallet did not connect.', 'err'); });
+          }).catch(function (err) { busy(b, false); say($('[data-wallet-msg]'), PH.walletError(err), 'err'); });
         });
         list.appendChild(b);
       });

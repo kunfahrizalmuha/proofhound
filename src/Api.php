@@ -114,8 +114,9 @@ class Api
         }
         $tx = self::jupiterSwap($mint, $amount, $account);
         if (!$tx['ok']) {
-            http_response_code(502);
-            echo json_enc(['message' => 'The buy passed the check, but Jupiter could not build it: ' . $tx['error']]);
+            // A failed test run is about the wallet (its SOL, its balance), so it is the caller's to fix: 422.
+            http_response_code(!empty($tx['preflight']) ? 422 : 502);
+            echo json_enc(['message' => !empty($tx['preflight']) ? 'The buy passed the check. ' . $tx['error'] : 'The buy passed the check, but Jupiter could not build it: ' . $tx['error'] . '. Nothing was sent.']);
             return;
         }
         echo json_enc([
@@ -194,9 +195,9 @@ class Api
         if (!$q['q']['ok']) {
             return ['ok' => false, 'error' => $q['q']['error']];
         }
-        $js = Jupiter::swapTx($q['q']['json'], $account);
+        $js = Jupiter::swapFor($q['q']['json'], $account);
         if (!$js['ok']) {
-            return ['ok' => false, 'error' => $js['error']];
+            return ['ok' => false, 'error' => $js['error'], 'preflight' => !empty($js['preflight'])];
         }
         return ['ok' => true, 'tx' => $js['tx'], 'quote' => $q['q']['json']];
     }

@@ -110,7 +110,7 @@ class Guard
             $quote = ['route' => $route, 'sell_ok' => $q2['sell']['ok']];
             $ctx->end($s, 'ok', 'Route: ' . implode(' > ', array_slice($route, 0, 3)) . ($q2['sell']['ok'] ? '. Sell-back found.' : '. No sell-back route.'));
         } else {
-            $ctx->end($s, 'warn', 'No Jupiter route: ' . $buy['error']);
+            $ctx->end($s, 'warn', (!empty($buy['busy']) ? '' : 'No Jupiter route: ') . $buy['error']);
         }
 
         // Decision rules.
@@ -119,7 +119,10 @@ class Guard
         $g = function ($k) use ($f) {
             return isset($f[$k]) ? $f[$k] : null;
         };
-        if (!$buy['ok']) {
+        if (!$buy['ok'] && !empty($buy['busy'])) {
+            // Jupiter being busy says nothing about the token, so this is a warning, not a block.
+            $c[] = Risk::check('route', 'A way to trade it', 'warn', 'Jupiter was busy and gave no quote, so this trade could not be priced. Check again in a minute.', []);
+        } elseif (!$buy['ok']) {
             $c[] = Risk::check('route', 'A way to trade it', 'fail', 'Jupiter found no way to make this trade.', []);
         }
         if ($hp === 'yes') {

@@ -26,10 +26,12 @@
       body: body ? JSON.stringify(body) : undefined,
       cache: 'no-store',
     }).then(function (r) {
-      return r.json().catch(function () { return { ok: false, error: 'The server did not answer properly. Try again.' }; }).then(function (j) {
-        if (!r.ok || !j.ok) { var e = new Error((j && j.error) || 'HTTP ' + r.status); e.status = r.status; throw e; }
+      return PH.readJson(r).then(function (j) {
+        if (!r.ok || !j.ok) { var e = new Error((j && j.error) || 'Something went wrong (HTTP ' + r.status + '). Try again.'); e.status = r.status; throw e; }
         return j;
       });
+    }, function () {
+      var e = new Error('Could not reach Proofhound. Check your connection and try again.'); e.status = 0; throw e;
     });
   }
   function connected() {
@@ -328,7 +330,7 @@
         return api('POST', path, { message_id: m.id, index: a.index, decision: 'deny' }).then(function (k) {
           settle(card, 'denied');
           append(k.message);
-          note('Not signed: ' + ((err && err.message) || 'cancelled') + '.');
+          note('Not signed. ' + PH.walletError(err));
         });
       });
     }).catch(function (e) {
@@ -401,7 +403,7 @@
         setTimeout(tick, ms);
       }
       function tick() {
-        fetch('/api/run/' + token + '?since=' + since, { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+        fetch('/api/run/' + token + '?since=' + since, { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) { if (r.status === 0 || r.status === 429 || r.status >= 500) throw new Error('busy'); return PH.readJson(r); }).then(function (j) {
           var done = false;
           (j.events || []).forEach(function (ev) {
             since = Math.max(since, ev.seq);

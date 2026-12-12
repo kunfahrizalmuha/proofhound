@@ -144,14 +144,38 @@
     inflight = Math.max(0, inflight - 1);
     if (inflight === 0) { root.removeAttribute('data-loading'); root.setAttribute('data-loaded', ''); }
   }
+  // Reads a JSON answer. An empty or HTML answer (a restart, a proxy timeout) becomes a plain error object,
+  // so nobody ever sees the browser's own "Unexpected token" or "Unexpected end of JSON input".
+  function readJson(r) {
+    return r.text().then(function (t) {
+      try { var j = JSON.parse(t); if (j && typeof j === 'object') return j; } catch (e) { /* not JSON */ }
+      var msg = r.status === 429 ? 'Too many requests from your network. Wait a minute and try again.'
+        : (r.status === 0 || r.status === 502 || r.status === 503 || r.status === 504) ? 'The server is busy or restarting. Try again in a minute.'
+        : 'The server sent an answer that could not be read (HTTP ' + r.status + '). Try again in a minute.';
+      return { ok: false, error: msg, message: msg, status: r.status };
+    }, function () {
+      return { ok: false, error: 'The answer was cut off. Check your connection and try again.', status: r.status };
+    });
+  }
+  // A wallet's own error in words a person can act on. Phantom reports any transaction it cannot send as
+  // "Unexpected error", which says nothing about what to do next.
+  function walletError(err) {
+    var m = String((err && (err.message || (err.error && err.error.message))) || err || '');
+    var code = err && (err.code || (err.error && err.error.code));
+    if (code === 4001 || /reject|declin|denied|cancel|closed the|user abort/i.test(m)) return 'You cancelled it in the wallet. Nothing was sent.';
+    if (/blockhash|block height|expired/i.test(m)) return 'The quote expired before it was approved. Check the trade again and approve it within a minute. Nothing was sent.';
+    if (/insufficient|not enough sol|lamports for|0x1\b/i.test(m)) return 'The wallet has too little SOL for this trade and its network fee. Nothing was sent.';
+    if (/slippage|0x1771/i.test(m)) return 'The price moved more than allowed before the trade went through. Check it again for a fresh price. Nothing was sent.';
+    if (/locked|not connected|no account/i.test(m)) return 'The wallet is locked or not connected. Open it, unlock it and try again.';
+    if (code === -32603 || code === -32000 || /unexpected/i.test(m) || !m) return 'Your wallet could not send this transaction. Most often the quote expired or the wallet is short of SOL for the amount plus fees. Check the trade again and approve it within a minute. Nothing was sent.';
+    return m;
+  }
   function api(url, opts) {
     opts = opts || {};
     opts.headers = opts.headers || {};
     opts.headers['Accept'] = 'application/json';
     loadStart();
-    return fetch(url, opts).then(function (r) {
-      return r.json().catch(function () { return { ok: false, error: 'The server sent an unreadable answer (HTTP ' + r.status + ').' }; });
-    }).catch(function () {
+    return fetch(url, opts).then(readJson).catch(function () {
       return { ok: false, error: 'Network error. Check your connection and try again.' };
     }).then(function (j) { loadEnd(); return j; });
   }
@@ -703,9 +727,7 @@
       current = null;
       var mine = {};
       current = mine;
-      fetch('/api/run?' + qs.toString(), { headers: { Accept: 'application/json', 'X-Client-Id': clientId() }, cache: 'no-store' }).then(function (r) {
-        return r.json().catch(function () { return { ok: false, error: 'The server sent an unreadable answer (HTTP ' + r.status + ').' }; });
-      }).then(function (j) {
+      fetch('/api/run?' + qs.toString(), { headers: { Accept: 'application/json', 'X-Client-Id': clientId() }, cache: 'no-store' }).then(readJson).then(function (j) {
         if (cancelled || current !== mine) return;
         if (!j.ok || !j.token) { showError(j.error || 'The agent could not start.'); finish(); return; }
         mine.token = j.token;
@@ -719,7 +741,8 @@
     function poll(token, since, params, fails) {
       if (cancelled || !current || current.token !== token) return;
       fetch('/api/run/' + token + '?since=' + since, { headers: { Accept: 'application/json' }, cache: 'no-store' }).then(function (r) {
-        return r.json();
+        if (r.status === 0 || r.status === 429 || r.status >= 500) throw new Error('busy');
+        return readJson(r);
       }).then(function (j) {
         if (cancelled || !current || current.token !== token) return;
         if (!j.ok) { showError(j.error || 'The run was lost.'); finish(); return; }
@@ -1137,18 +1160,21 @@
       btn.setAttribute('aria-busy', 'true'); btn.setAttribute('disabled', '');
       var done = function () { btn.removeAttribute('aria-busy'); btn.removeAttribute('disabled'); };
       say('Connecting to ' + w.name + '…');
-      Promise.resolve(w.features['standard:connect'].connect()).then(function (res) {
+      Promise.resolve(w.features['standard:connect'].connect()).catch(function (e) { throw new Error(walletError(e)); }).then(function (res) {
         var acc = (res && res.accounts && res.accounts[0]) || (w.accounts && w.accounts[0]);
         if (!acc) throw new Error('The wallet did not share an account.');
         say((wait || 'Checking the buy again for ') + shortAddr(acc.address) + '…');
         loadStart();
         return fetch(url, {
           method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ account: acc.address }),
-        }).then(function (r) { loadEnd(); return r.json().then(function (j) { return { ok: r.ok, j: j, acc: acc }; }); });
+        }).then(function (r) { loadEnd(); return readJson(r).then(function (j) { return { ok: r.ok, j: j, acc: acc }; }); }, function () {
+          loadEnd(); throw new Error('Could not reach Proofhound. Check your connection and try again.');
+        });
       }).then(function (x) {
-        if (!x.ok || !x.j.transaction) throw new Error(x.j.message || 'The check refused to build this trade.');
+        if (!x.ok || !x.j.transaction) throw new Error(x.j.message || x.j.error || 'The check refused to build this trade.');
         say((x.j.decision ? ({ ALLOW: 'Looks OK to buy', WARN: 'Be careful', BLOCK: 'Do not buy' }[x.j.decision] || x.j.decision) + '. ' : (x.j.message ? x.j.message + ' ' : '')) + 'Approve it in ' + w.name + '…');
-        return w.features['solana:signAndSendTransaction'].signAndSendTransaction({ account: x.acc, chain: 'solana:mainnet', transaction: fromB64(x.j.transaction) });
+        return Promise.resolve(w.features['solana:signAndSendTransaction'].signAndSendTransaction({ account: x.acc, chain: 'solana:mainnet', transaction: fromB64(x.j.transaction) }))
+          .catch(function (e) { throw new Error(walletError(e)); });
       }).then(function (out) {
         done();
         var sig = out && out[0] && out[0].signature ? b58(out[0].signature) : '';
@@ -1166,7 +1192,7 @@
   function acctMode() { try { return localStorage.getItem('ph_mode') === 'mainnet' ? 'mainnet' : 'demo'; } catch (e) { return 'demo'; } }
   function acctFetch(path, body) {
     return fetch(path, { method: body ? 'POST' : 'GET', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Client-Id': clientId() }, body: body ? JSON.stringify(body) : undefined })
-      .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'The server did not answer.' }; }); });
+      .then(readJson, function () { return { ok: false, error: 'Network error. Check your connection and try again.' }; });
   }
   // Demo mode: the same buttons settle a dry run in the demo account at a real Jupiter quote.
   function demoTrade(btn, url, msg) {
@@ -1244,17 +1270,18 @@
     btn.setAttribute('aria-busy', 'true'); btn.setAttribute('disabled', '');
     var done = function () { btn.removeAttribute('aria-busy'); btn.removeAttribute('disabled'); loadEnd(); };
     say('Connecting to ' + w.name + '\u2026');
-    Promise.resolve(w.features['standard:connect'].connect()).then(function (res) {
+    Promise.resolve(w.features['standard:connect'].connect()).catch(function (e) { throw new Error(walletError(e)); }).then(function (res) {
       var acc = (res && res.accounts && res.accounts[0]) || (w.accounts && w.accounts[0]);
       if (!acc) throw new Error('The wallet did not share an account.');
       say('Building the proposal for the vault\u2026');
       loadStart();
       return fetch('/api/squads/propose', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ multisig: ms, member: acc.address, report: f.getAttribute('data-report') }) })
-        .then(function (r) { return r.json(); }).then(function (j) { loadEnd(); return { j: j, acc: acc }; });
+        .then(readJson).then(function (j) { loadEnd(); return { j: j, acc: acc }; });
     }).then(function (x) {
       if (!x.j.ok) throw new Error(x.j.error || 'Could not build the proposal.');
       say('Proposal #' + x.j.index + (x.j.vault_matches ? '' : ' (note: this multisig\'s vault is not the wallet in this report)') + '. Approve it in ' + w.name + '\u2026');
-      return w.features['solana:signAndSendTransaction'].signAndSendTransaction({ account: x.acc, chain: 'solana:mainnet', transaction: fromB64(x.j.tx) }).then(function (out) { return { out: out, j: x.j }; });
+      return Promise.resolve(w.features['solana:signAndSendTransaction'].signAndSendTransaction({ account: x.acc, chain: 'solana:mainnet', transaction: fromB64(x.j.tx) }))
+        .catch(function (e) { throw new Error(walletError(e)); }).then(function (out) { return { out: out, j: x.j }; });
     }).then(function (y) {
       done();
       var sig = y.out && y.out[0] && y.out[0].signature ? b58(y.out[0].signature) : '';
@@ -1495,13 +1522,13 @@
         var opts = ctrl ? { signal: ctrl.signal } : {};
         var base = '/api/suggest?for=' + type + '&q=' + encodeURIComponent(q);
         if (!cache[key + '|fast']) {
-          fetch(base + '&fast=1', opts).then(function (r) { return r.json(); }).then(function (j) {
+          fetch(base + '&fast=1', opts).then(readJson).then(function (j) {
             if (!j || !j.ok) return;
             cache[key + '|fast'] = j.items;
             if (lastQ === q && !cache[key + '|full']) render(q, j.items, true);
           }).catch(function () {});
         }
-        fetch(base, opts).then(function (r) { return r.json(); }).then(function (j) {
+        fetch(base, opts).then(readJson).then(function (j) {
           if (!j || !j.ok) {
             if (lastQ === q) status((j && j.error) || 'Search is not available right now. Press Enter to check what you typed.');
             return;
@@ -1547,6 +1574,6 @@
   })();
   Suggest.scan();
 
-  window.PH = { $: $, $$: $$, h: h, icon: icon, clear: clear, clientId: clientId, shortAddr: shortAddr, usd: usd, pct: pct, chgEl: chgEl, ago: ago, loadStart: loadStart, loadEnd: loadEnd, toast: toast, WS: WS, b58: b58, fromB64: fromB64, acctPill: acctPill, Suggest: Suggest, initCharts: initCharts };
+  window.PH = { $: $, $$: $$, h: h, icon: icon, clear: clear, clientId: clientId, shortAddr: shortAddr, usd: usd, pct: pct, chgEl: chgEl, ago: ago, loadStart: loadStart, loadEnd: loadEnd, toast: toast, WS: WS, b58: b58, fromB64: fromB64, acctPill: acctPill, Suggest: Suggest, initCharts: initCharts, readJson: readJson, walletError: walletError };
   acctPill(false);
 })();

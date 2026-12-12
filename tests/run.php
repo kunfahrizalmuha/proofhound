@@ -560,6 +560,30 @@ $hr = ['id' => 'abc123', 'kind' => 'token', 'created_at' => 1, 'subject' => ['mi
 $hs = json_decode(json_enc($hr), true);
 t('receipt: the hash is taken from the report as stored, so it still matches after a read', \Proofhound\Anchor::hash($hs) === \Proofhound\Anchor::hash(json_decode(json_enc($hs), true)) && \Proofhound\Anchor::hash($hr) !== \Proofhound\Anchor::hash($hs));
 
+// Mainnet trades: a busy Jupiter is said plainly and never judged as a property of the token; a transaction that
+// would fail is explained before a wallet sees it; typed sentences reach an agent as its argument.
+t('jupiter: a rate limit reads as busy, not as no route', strpos(\Proofhound\Jupiter::plainError(429), 'busy') !== false && \Proofhound\Jupiter::retryable(429) && \Proofhound\Jupiter::retryable(0) && \Proofhound\Jupiter::retryable(503) && !\Proofhound\Jupiter::retryable(400));
+t('jupiter: a missing route still reads as no route', strpos(\Proofhound\Jupiter::plainError(400, 'Could not find any route'), 'no route') !== false);
+$busyChecks = \Proofhound\Skills\Token::checks(new Ledger(), [], null, [], ['buy_ok' => true, 'sell_ok' => false, 'route' => [], 'buy_busy' => false, 'sell_busy' => true]);
+$busySell = array_values(array_filter($busyChecks, function ($c) { return $c['key'] === 'sell_route'; }));
+$deadChecks = \Proofhound\Skills\Token::checks(new Ledger(), [], null, [], ['buy_ok' => true, 'sell_ok' => false, 'route' => [], 'buy_busy' => false, 'sell_busy' => false]);
+$deadSell = array_values(array_filter($deadChecks, function ($c) { return $c['key'] === 'sell_route'; }));
+t('token check: a busy Jupiter on the sell-back is unknown, a real missing sell route still fails', $busySell && $busySell[0]['status'] === 'unknown' && $deadSell && $deadSell[0]['status'] === 'fail');
+$txe = [
+    \Proofhound\Solana::txError('InvalidAccountForFee'),
+    \Proofhound\Solana::txError(['InstructionError' => [3, ['Custom' => 1]]]),
+    \Proofhound\Solana::txError('BlockhashNotFound'),
+    \Proofhound\Solana::txError(['InstructionError' => [4, ['Custom' => 6001]]]),
+    \Proofhound\Solana::txError(['InstructionError' => [2, ['Custom' => 6024]]]),
+];
+t('wallet: failed test runs read as no SOL, too little, expired, price moved', strpos($txe[0], 'no SOL yet') !== false && strpos($txe[1], 'does not hold enough') !== false && strpos($txe[2], 'expired') !== false && strpos($txe[3], 'price moved') !== false);
+t('wallet: an unknown failure names the error without its numbers', strpos($txe[4], 'InstructionError') !== false && !preg_match('/\d/', $txe[4]));
+$rg = function ($k) { return \Proofhound\Skills\Registry::get($k); };
+t('agents: a typed sentence becomes the argument, a bare one stays', \Proofhound\Skills\Registry::cleanArg('Futures bets on SOL', $rg('derivs')) === 'SOL' && \Proofhound\Skills\Registry::cleanArg('Where to sell JUP?', $rg('venues')) === 'JUP' && \Proofhound\Skills\Registry::cleanArg('Mad Lads', $rg('nft')) === 'Mad Lads' && \Proofhound\Skills\Registry::cleanArg('BONK', $rg('whales')) === 'BONK');
+t('agents: "Whale watch on BONK" asks about BONK, not about "watch"', \Proofhound\Skills\Registry::argFrom('Whale watch on BONK', $rg('whales')) === 'BONK');
+$llmErr = \Proofhound\Llm::plainError(429, 'Rate limit reached for model x in organization `org_01abcDEF` on tokens per day (TPD)');
+t('model errors: plain words, no account id', strpos($llmErr, 'daily limit') !== false && strpos($llmErr, 'org_') === false && strpos(\Proofhound\Llm::plainError(400, 'bad org_9zz https://x.y'), 'org_') === false);
+
 // Chat: the wallet tools exist only in a chat that knows a wallet, and chat answers never reach public lists.
 $tn = function (array $opt) {
     return array_map(function ($t) {

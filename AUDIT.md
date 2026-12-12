@@ -1,6 +1,6 @@
 # Proofhound audit
 
-**Version 1.5.4 · December 9, 2026 · live site https://proofhound.up.railway.app**
+**Version 1.5.5 · December 13, 2026 · live site https://proofhound.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/). Nothing here asks you to take our word for it.
 
@@ -8,7 +8,7 @@ This page lists every claim that matters, the evidence for it, and the command t
 
 | Area | Result |
 | --- | --- |
-| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 161 offline tests pass. |
+| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 169 offline tests pass. |
 | The numbers are real | Every figure in a report is tied to a stored API response and a JSON path, or to a formula over other figures, and a verifier refuses any figure it cannot trace before a report is saved. An independent script that shares no code with the app reads CoinGecko directly and gets the same SOL price (0.10% apart). |
 | The Solana side is safe | The server never holds a user's key and never signs for a user: swaps come back unsigned, and `/api/tx/send` only relays what the user's wallet signed. The agent's own key signs only receipts and saved verdicts on devnet, and price statements it builds itself under their own prefix (see [Signed prices](#signed-prices)). Receipts of the newest live reports match their reports on Solana (3 of 3). |
 | Secrets stay secret | No key, token or private key is in the code or in any commit. On Railway the secrets are service variables sent through stdin, never typed on a command line or printed. Private files sit outside the web root and are never served (13 paths checked on the live site). |
@@ -126,15 +126,29 @@ The review also checked these, and they were already fine:
 - **Chat**: chats are scoped to the visitor; trades wait for an Approve tap, and their cards are written by the server from structured fields, not by the model.
 - **Cross-site requests**: actions need a custom header, so a form on another site cannot trigger them.
 
+### Mainnet trades (1.5.5)
+
+A report from use on mainnet ("Unexpected error" in the wallet) was traced to five causes, each fixed where it starts:
+
+| What went wrong | Cause | Fix |
+|---|---|---|
+| Phantom said only "Unexpected error" | A transaction that would fail (a wallet with no SOL or too little, a quote that expired, a price that moved) was handed to the wallet as it was, and Phantom names every such failure the same way | Every transaction built for a person's wallet (buy, sell, limit, DCA, cancel, Account page swap) is run through Solana's `simulateTransaction` first (`Solana::preflight`). A failure comes back as a sentence that says what to do, and the wallet never sees that transaction. Checked on mainnet: a wallet with no account, a 50 SOL buy from a wallet holding about 4, and a 0.01 SOL buy that simulates cleanly |
+| A transaction expired before it was signed | On the Account page the trade is built when it is checked, and signed when the person presses Sign; a Jupiter blockhash lapses after about a minute | A transaction older than 25 seconds is built again, with a fresh quote, right before it is signed |
+| "Jupiter could not build it: HTTP 429" and "no route to sell" | Jupiter's free API answers 429 when busy; quotes were not retried and building retried only on server errors | Quotes and builds retry on 429 with a growing pause, and a busy answer is worded as busy |
+| A safe token could be marked hard to sell | A busy answer to the sell-back quote counted as "no way to sell the same amount back", a failed check | A busy Jupiter is now "unknown" in the Token check and a warning in Check a buy, never a failure. Tested in `tests/run.php` |
+| "Unexpected token" or "Unexpected end of JSON input" in the page | A fatal PHP error (time limit, memory) left an empty answer, an unknown `/api/` address answered with an HTML page, and six places in the scripts parsed JSON without a guard | A shutdown handler answers a fatal error in JSON (or a short error page); unknown `/api/` addresses answer 404 in JSON; all scripts read answers through one reader that turns HTML or an empty body into a plain sentence; wallet errors are translated (`walletError`) |
+
+The same pass found three smaller faults, also fixed: a sentence typed for a chosen agent ("Futures bets on SOL", "Where to sell JUP?") was searched as a coin name, and the home example "Whale watch on BONK" asked about a token called "watch"; a model's quota error showed the provider's account id inside the report steps; code blocks on `/oracle` and the steps on `/tour` were wider than a 375 pixel screen.
+
 ### Security tests
 
 ```bash
 php tests/security_unit.php     # 22 checks on the app code, with a throwaway database and no network
-python tests/security_http.py   # 20 checks over HTTP against a local copy it starts on 127.0.0.1:8239
+python tests/security_http.py   # 21 checks over HTTP against a local copy it starts on 127.0.0.1:8239
 python tests/verify_live.py     # 22 read-only checks against the live site
 ```
 
-Last results (December 7, 2026): 22 of 22 and 20 of 20 passed; the live checks are listed in [tests/README.md](tests/README.md).
+Last results (December 13, 2026): 22 of 22 and 21 of 21 passed; the live checks are listed in [tests/README.md](tests/README.md).
 
 ## Secrets
 

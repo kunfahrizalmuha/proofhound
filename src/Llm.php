@@ -92,9 +92,33 @@ class Llm
             if ($r['status'] === 200 && is_string($text) && trim($text) !== '') {
                 return ['ok' => true, 'text' => trim($text), 'tool_calls' => [], 'model' => $p['model'], 'ms' => $r['ms']];
             }
-            $last = $p['model'] . ': ' . (dig($j, 'error.message') ?: ($r['error'] ?: ($r['status'] === 200 ? 'an empty reply (finish reason ' . dig($j, 'choices.0.finish_reason', 'unknown') . ')' : 'HTTP ' . $r['status'])));
+            $raw = (string) (dig($j, 'error.message') ?: ($r['error'] ?: ($r['status'] === 200 ? 'an empty reply (finish reason ' . dig($j, 'choices.0.finish_reason', 'unknown') . ')' : 'HTTP ' . $r['status'])));
+            if ($r['status'] !== 200) {
+                error_log('llm ' . $p['model'] . ' HTTP ' . $r['status'] . ': ' . mb_substr($raw, 0, 300));
+            }
+            $last = $p['model'] . ': ' . self::plainError((int) $r['status'], $raw);
             $errors[] = $last;
         }
         return ['ok' => false, 'error' => $errors ? implode(' | ', $errors) : $last];
+    }
+
+    // A provider's error in words a person can read. Reports show it, so account ids and links are left out;
+    // the full text goes to the server log above.
+    public static function plainError(int $status, string $raw): string
+    {
+        if ($status === 429) {
+            return preg_match('/per day|TPD|RPD|daily/i', $raw) ? 'its free daily limit is used up, it resets within a day' : 'it is busy (rate limited), try again in a minute';
+        }
+        if ($status === 401 || $status === 403) {
+            return 'the provider refused the key';
+        }
+        if ($status === 0) {
+            return 'no answer from the provider';
+        }
+        if ($status >= 500) {
+            return 'the provider had a server error';
+        }
+        $s = preg_replace(['/\borg_[A-Za-z0-9]+/', '#https?://\S+#', '/\s+/'], ['the account', '', ' '], $raw);
+        return trim(mb_substr((string) $s, 0, 140));
     }
 }

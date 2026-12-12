@@ -24,3 +24,9 @@ deploy/railway/seed/
 node_modules/
 .DS_Store
 Thumbs.db
+
+# Submission notes and media for X: kept out of the repository.
+superteam-subs/
+
+# Browser test logs from the Playwright tools.
+.playwright-mcp/
