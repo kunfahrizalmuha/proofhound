@@ -30,3 +30,6 @@ superteam-subs/
 
 # Browser test logs from the Playwright tools.
 .playwright-mcp/
+
+# Railway workspace token for deploy/railway/deploy.sh: local only, never committed or uploaded.
+deploy/railway/railway-token

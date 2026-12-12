@@ -19,3 +19,5 @@ devnet_Wallet.txt
 deploy/railway/seed/*.sqlite
 docs/screenshots/
 node_modules/
+
+deploy/railway/railway-token
