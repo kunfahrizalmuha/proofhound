@@ -40,6 +40,7 @@
 
 ## Contents
 
+1. [Try it as a judge: 2 minutes, nothing to install](#try-it-as-a-judge-2-minutes-nothing-to-install)
 1. [What it is](#what-it-is)
 2. [In plain words](#in-plain-words)
 3. [Screenshots](#screenshots)
@@ -65,6 +66,20 @@
 14. [Versions](#versions)
 15. [Limits](#limits)
 16. [License](#license)
+
+## Try it as a judge: 2 minutes, nothing to install
+
+| Step | Do this | What you should see |
+| --- | --- | --- |
+| 1 | Open [the live site with BONK](https://proofhound.up.railway.app/?q=BONK) | A Token check in a few seconds: the risk level, each warning sign as a sentence, and a line such as "115 of 115 figures traced". The agent's steps fold away once the report is in. |
+| 2 | Tap any small tag such as `E3` in that report | The CoinGecko call behind the number: the endpoint, the JSON path and when it was read. |
+| 3 | In [the chat](https://proofhound.up.railway.app/chat), ask "Show the chart of PAXG" | A written answer and a card from each agent it ran (Chart check, Price swings, Token check) with charts, checks and buttons for the next question. |
+| 4 | [Check a buy](https://proofhound.up.railway.app/guard) of 1 SOL of any token | Looks OK to buy, Be careful or Do not buy, priced on a real Jupiter quote. Buy from the report and the Practice account settles it with pretend money. |
+| 5 | Copy the receipt signature at the end of any report into [Receipts](https://proofhound.up.railway.app/receipts) | The report's hash matches the one the agent wrote to Solana devnet, so the report was not edited afterwards. |
+| 6 | Send `BONK` to [@proofhoundbot](https://t.me/proofhoundbot) on Telegram | The same check, in plain words, with buttons for the next question. |
+| 7 | Ask the MCP server for its tools from a terminal: `curl -s https://proofhound.up.railway.app/mcp -H "Content-Type: application/json" -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"` | The 39 tools another agent can call. |
+
+Every claim in this README is listed with its evidence and a command to check it again in [AUDIT.md](AUDIT.md). To run Proofhound on your own machine, see [Run it in 5 minutes](#run-it-in-5-minutes); the tests need no keys.
 
 ## What it is
 
@@ -370,6 +385,8 @@ php -S 127.0.0.1:8000 -t public public/index.php
 
 Open http://127.0.0.1:8000, type a token such as BONK and run the check. The SQLite database and the agent's Solana keypair are created in `data/` on first use.
 
+**Which key:** a CoinGecko Pro (Analyst) key runs every agent; it is what the live site uses. With a free Demo key, set `CG_API_PLAN=demo` too: the endpoints CoinGecko keeps for paid plans (for example top holders, wallet PnL and the pool megafilter) do not answer, so the checks that need them say they have no data. With no key the pages still open and a check says which key is missing. The tests below need no key at all.
+
 **Apache (XAMPP or any LAMP):** point a virtual host's DocumentRoot at `public/` with `AllowOverride All`. Only `public/` is web-reachable; `.env`, `src/` and `data/` stay outside it. The built-in PHP server handles one request at a time, so Apache is smoother when several people use it.
 
 **Docker:** `docker build -t proofhound . && docker run -p 8080:8080 --env-file .env -v proofhound-data:/app/data proofhound` (the same image runs the live site; see [Host it on Railway](#host-it-on-railway)).
@@ -379,7 +396,7 @@ Open http://127.0.0.1:8000, type a token such as BONK and run the check. The SQL
 ```bash
 php tests/run.php                # 169 offline tests (no network, no keys)
 php tests/security_unit.php      # 22 security checks on the app code, throwaway database
-python tests/security_http.py    # 21 security checks over HTTP against a local copy it starts itself
+python tests/security_http.py    # 21 security checks over HTTP against a local copy it starts itself (no keys needed)
 python tests/verify_live.py      # 22 read-only checks against the live site (add COINGECKO_API_KEY for a price cross-check)
 php bin/proofhound.php dryrun    # every feature that moves funds, simulated on mainnet, nothing sent
 ```
