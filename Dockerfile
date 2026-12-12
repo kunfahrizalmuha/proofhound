@@ -6,7 +6,7 @@ FROM php:8.3-apache
 # The official image already has curl, mbstring, openssl, pdo_sqlite and sodium; gmp is added for Solana addresses (PDAs).
 ENV APACHE_DOCUMENT_ROOT=/app/public
 RUN set -eux; \
-    apt-get update; apt-get install -y --no-install-recommends libgmp-dev xz-utils; \
+    apt-get update; apt-get install -y --no-install-recommends libgmp-dev xz-utils libstdc++6; \
     docker-php-ext-install gmp; \
     rm -rf /var/lib/apt/lists/*; \
     sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf; \
@@ -20,8 +20,11 @@ RUN set -eux; \
     sed -ri 's#(CustomLog .*access\.log combined)$#\1 env=!dontlog#' /etc/apache2/sites-available/000-default.conf; \
     printf 'expose_php = Off\nmemory_limit = 256M\nmax_execution_time = 300\ndisplay_errors = Off\nlog_errors = On\n' > /usr/local/etc/php/conf.d/proofhound.ini
 
+# Node 22 for the real-time worker (bin/stream.mjs, the CoinGecko WebSocket): only the binary from the official image.
+COPY --from=node:22-bookworm-slim /usr/local/bin/node /usr/local/bin/node
+
 COPY . /app
-RUN set -eux; mkdir -p /app/data; chown -R www-data:www-data /app/data; chmod +x /app/deploy/railway/start.sh
+RUN set -eux; node --version; mkdir -p /app/data; chown -R www-data:www-data /app/data; chmod +x /app/deploy/railway/start.sh
 
 EXPOSE 8080
 CMD ["/app/deploy/railway/start.sh"]

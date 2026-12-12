@@ -5,7 +5,8 @@
 #   3. runs the agent loop once a minute in the background (scans, alerts, robots, scheduled agents)
 #   4. keeps the volume small: automatic reports drop their raw API responses after RAW_KEEP_DAYS (default 5),
 #      sooner when the data folder passes VOLUME_WARN_MB, and the loop pauses past VOLUME_LIMIT_MB
-#   5. points the Telegram bot's webhook at this server, then runs Apache in the foreground on $PORT
+#   5. runs the real-time worker on the CoinGecko WebSocket (Node), restarted when it stops; STREAM=0 turns it off
+#   6. points the Telegram bot's webhook at this server, then runs Apache in the foreground on $PORT
 set -u
 
 APP="${APP_DIR:-/app}"
@@ -37,6 +38,11 @@ for k in $(sed -n 's/^#\{0,1\} \{0,1\}\([A-Z][A-Z0-9_]*\)=.*/\1/p' "$APP/.env.ex
 done
 # The loop below is the scheduler, so page visits never start agent work.
 printf 'APP_ENV=production\nPH_SCHEDULER=1\n' >> "$APP/.env"
+# The real-time worker talks to this server with CRON_SECRET. When none is set, one is made for this container;
+# it never leaves the container.
+if ! grep -q '^CRON_SECRET=.\{16,\}' "$APP/.env"; then
+  printf 'CRON_SECRET=%s\n' "$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')" >> "$APP/.env"
+fi
 if [ "$(id -u)" -eq 0 ]; then chown root:www-data "$APP/.env"; fi
 chmod 640 "$APP/.env"
 log "settings written ($(grep -c . "$APP/.env") names), APP_URL=${APP_URL:-<from request>}"
@@ -58,6 +64,23 @@ used_mb() { du -sm "$DATA" 2>/dev/null | cut -f1; }
     sleep $(( 60 - now % 60 + 2 ))
   done
 ) &
+
+# 3b. Real-time alerts: the CoinGecko WebSocket worker streams the price and liquidity of every followed token and
+#     tells the app within seconds when one moves past its alert line. Restarted when it stops.
+if [ "${STREAM:-1}" != "0" ] && command -v node >/dev/null 2>&1; then
+  (
+    sleep 30
+    while true; do
+      if [ -f "$DATA/stream.log" ] && [ "$(stat -c %s "$DATA/stream.log")" -gt 2000000 ]; then : > "$DATA/stream.log"; fi
+      as_www env STREAM_APP_URL="http://127.0.0.1:${PORT}" node "$APP/bin/stream.mjs" >> "$DATA/stream.log" 2>&1
+      log "stream worker stopped (exit $?), restarting in 30 s"
+      sleep 30
+    done
+  ) &
+  log "real-time stream worker on, Node $(node --version)"
+else
+  log "real-time stream worker off"
+fi
 
 # 4. Housekeeping once an hour.
 (

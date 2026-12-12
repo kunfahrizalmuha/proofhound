@@ -1,6 +1,6 @@
 # Proofhound audit
 
-**Version 1.5.6 · December 13, 2026 · live site https://proofhound.up.railway.app**
+**Version 1.5.7 · December 13, 2026 · live site https://proofhound.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/). Nothing here asks you to take our word for it.
 
@@ -125,6 +125,10 @@ The review also checked these, and they were already fine:
 - **Solana**: the agent's key signs only memos and attestations it builds itself; swaps for users come back unsigned; the Rule robot's live mode needs three separate settings and has never been switched on.
 - **Chat**: chats are scoped to the visitor; trades wait for an Approve tap, and their cards are written by the server from structured fields, not by the model.
 - **Cross-site requests**: actions need a custom header, so a form on another site cannot trigger them.
+
+### Claims that were not true on the live site
+
+A second pass over every claim on December 13, 2026, compared each one with the code and the live site. One was not true there: the README and the submission say the CoinGecko WebSocket streams followed tokens for alerts within seconds, but the worker (`bin/stream.mjs`) had only run on the development laptop. The container had no Node and its start script did not run it, so the live home page said "Real-time stream: off" and alerts fell back to checks every 10 minutes. Since 1.5.7 the image carries Node 22 and `deploy/railway/start.sh` runs the worker and restarts it when it stops. The same pass found four stale counts in the README (bot commands, catalog entries, risk checks, HTTP security checks), now corrected. Everything else checked out: 64 catalog entries, 21 registry agents, 39 MCP tools on the live server, 53 CoinGecko endpoints (48 seen in the calls of the last 6,000 reports, 5 more used rarely), 23 Token check rules (21 for every token, 2 more for tokens under two weeks old), and both robots, the scans and the summaries running on their schedules.
 
 ### Mainnet trades (1.5.5)
 
