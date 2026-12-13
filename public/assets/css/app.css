@@ -1215,3 +1215,13 @@ button.term:focus-visible { outline: 2px solid var(--focus, var(--primary)); out
 .guide-ico .icon { width: 24px; height: 24px; }
 .guide-rel { display: inline-flex; align-items: center; gap: 8px; }
 .guide-rel .icon { width: 16px; height: 16px; color: var(--muted); flex: none; }
+
+
+/* ---- Simple view: the details of a long report fold behind one button ---- */
+html[data-research="off"] .report.details-folded:not(.details-open) .fold-detail { display: none; }
+.fold-more { margin: 28px 0 8px; display: grid; justify-items: start; gap: 6px; }
+.fold-more[hidden] { display: none; }
+.fold-btn .icon { transition: transform 150ms ease; }
+.report.details-open .fold-btn .icon { transform: rotate(180deg); }
+html[data-research="on"] .fold-more { display: none; }
+@media (prefers-reduced-motion: reduce) { .fold-btn .icon { transition: none; } }

@@ -207,6 +207,7 @@
     doc.cookie = 'ph_research=' + mode + ';path=/;max-age=31536000;samesite=lax';
     $$('[data-research-toggle]').forEach(function (b) { b.setAttribute('aria-checked', mode === 'on' ? 'true' : 'false'); });
     // Sections hidden in the simple view leave the contents list, and come back with Research on.
+    if (typeof foldDetails === 'function') foldDetails(doc);
     if (typeof buildToc === 'function') buildToc(doc);
     if (!quiet) toast(mode === 'on' ? 'Research mode on: every number shows its source' : 'Research mode off: the simple view');
   }
@@ -662,6 +663,7 @@
         bindRunLinks(result);
         bindWatchButtons(result);
         revealCites(result);
+        foldDetails(result);
         buildToc(result);
         glossary(result);
         fold(true);
@@ -861,6 +863,50 @@
     });
     $('[data-words-none]').hidden = any;
   });
+
+  // ---------- the simple view folds the details of a long report ----------
+  // A newcomer gets the answer, the first sections, what would change the verdict, the scorecard and a way to
+  // ask; the rest (market tables, pools, holders, peers, receipts) sits behind one button. Research mode shows all.
+  var FOLD_KEEP = /^(What would change this verdict|What it means|Ask about this report|Scorecard|Buy after the check|Check before you buy)/;
+  var FOLD_SIDE = /^(Receipt on Solana|Verdict saved on Solana|Team wallet)/;
+  function foldDetails(ctx) {
+    $$('.report', ctx).forEach(function (rep) {
+      var simple = root.getAttribute('data-research') === 'off';
+      var main = $$('.rep-main > section.rep-sec', rep).filter(function (s) { return !s.classList.contains('ledger'); });
+      var heading = function (s) { var h2 = $('h2', s); return h2 ? h2.textContent.trim() : ''; };
+      var fold = main.slice(3).filter(function (s) { return !FOLD_KEEP.test(heading(s)); });
+      $$('.rep-side > section', rep).forEach(function (s) { if (FOLD_SIDE.test(heading(s))) fold.push(s); });
+      var btnWrap = $('.fold-more', rep);
+      // Only long reports fold: in a short one every section is part of the answer.
+      var content = main.filter(function (s) { return !s.classList.contains('ask-box'); }).length;
+      if (!simple || content < 8 || fold.length < 4) {
+        rep.classList.remove('details-folded');
+        if (btnWrap) btnWrap.hidden = true;
+        return;
+      }
+      fold.forEach(function (s) { s.classList.add('fold-detail'); });
+      if (!btnWrap) {
+        var b = h('button', { type: 'button', cls: 'btn btn-secondary fold-btn', 'aria-expanded': 'false' }, icon('chevron-down'), h('span', { cls: 'fold-word' }));
+        btnWrap = h('div', { cls: 'fold-more' }, b, h('p', { cls: 'fold-note small muted', text: 'Market tables, pools, holders, receipts and the rest. Research mode always shows everything.' }));
+        var lastKept = main.filter(function (s) { return !s.classList.contains('fold-detail'); }).filter(function (s) { return !s.classList.contains('ask-box'); }).pop();
+        var ask = $('.rep-main > section.ask-box', rep);
+        if (ask) ask.parentNode.insertBefore(btnWrap, ask);
+        else if (lastKept) lastKept.parentNode.insertBefore(btnWrap, lastKept.nextSibling);
+        else $('.rep-main', rep).appendChild(btnWrap);
+        b.addEventListener('click', function () {
+          var open = rep.classList.toggle('details-open');
+          b.setAttribute('aria-expanded', open ? 'true' : 'false');
+          $('.fold-word', b).textContent = open ? 'Hide the details' : 'Show all the details (' + $$('.fold-detail', rep).length + ' more sections)';
+          buildToc(rep.parentNode || doc);
+        });
+      }
+      btnWrap.hidden = false;
+      rep.classList.add('details-folded');
+      var fb = $('.fold-btn', btnWrap);
+      if (!rep.classList.contains('details-open')) $('.fold-word', fb).textContent = 'Show all the details (' + fold.length + ' more sections)';
+    });
+  }
+  foldDetails(doc);
 
   // ---------- report contents: a list of the sections, each a jump link ----------
   function buildToc(ctx) {

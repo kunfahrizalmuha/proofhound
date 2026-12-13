@@ -6,7 +6,7 @@ use Proofhound\Markdown;
     <h1 class="display">Check any Solana token before you buy, with a receipt for every number</h1>
     <p class="lead">Type a token's name or paste its address. In a few seconds you get a plain answer: is it safe, what could go wrong, and where every number came from.</p>
     <form class="ask" action="/" method="get" data-run-form>
-      <label class="ask-label" for="ask-q">What should the agent check?</label>
+      <label class="ask-label" for="ask-q">What do you want to check?</label>
       <div class="ask-row">
         <input id="ask-q" name="q" type="text" data-suggest="token" data-suggest-pick="run" data-suggest-single inputmode="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="BONK, a token address, or a question" value="<?= e($q) ?>" required>
         <button type="submit" class="btn btn-primary" data-run-btn><?= icon('search') ?><span>Check</span></button>
