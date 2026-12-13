@@ -22,6 +22,62 @@ class Db
         return $pdo;
     }
 
+    // Closes the connection, so the file can be replaced (Db::compact) and reopened on the next call.
+    public static function close(): void
+    {
+        self::$pdo = null;
+    }
+
+    // Shrinks the database file on a small volume. Old reports are stored compressed and old raw responses of
+    // automatic reports are removed (Store::compressOld, Store::prune); then a compact copy is written to
+    // $tmpDir (a disk other than the volume), checked, and put in place of the file. Run it while nothing else
+    // has the database open: the container's start script does, before the agent loop and Apache start.
+    public static function compact(string $tmpDir, int $rawDays = 1): array
+    {
+        $file = env('DB_PATH', PH_DATA . '/proofhound.sqlite');
+        $before = is_file($file) ? filesize($file) : 0;
+        $pdo = self::pdo();
+        $pdo->exec('PRAGMA wal_checkpoint(TRUNCATE)');
+        $raw = Store::prune($rawDays, false);
+        $packed = Store::compressOld(1, 100000);
+        $runs = (int) $pdo->query('SELECT COUNT(*) FROM runs')->fetchColumn();
+        // Freed pages go back to the disk from now on, at every prune (PRAGMA incremental_vacuum).
+        $pdo->exec('PRAGMA auto_vacuum = INCREMENTAL');
+        $tmp = rtrim($tmpDir, '/\\') . '/proofhound-compact-' . getmypid() . '.sqlite';
+        @unlink($tmp);
+        $pdo->exec('VACUUM INTO ' . $pdo->quote($tmp));
+        $chk = new \PDO('sqlite:' . $tmp);
+        $chk->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+        $ok = $chk->query('PRAGMA quick_check')->fetchColumn() === 'ok' && (int) $chk->query('SELECT COUNT(*) FROM runs')->fetchColumn() === $runs;
+        $mode = (int) $chk->query('PRAGMA auto_vacuum')->fetchColumn();
+        $chk = null;
+        if (!$ok) {
+            @unlink($tmp);
+            return ['ok' => false, 'error' => 'the compact copy did not pass its check; the database was left as it was', 'before_mb' => round($before / 1048576, 1)];
+        }
+        $pdo->exec('PRAGMA wal_checkpoint(TRUNCATE)');
+        $pdo = null;
+        self::close();
+        $after = filesize($tmp);
+        // With room for a second file, swap in one rename; on a full disk, overwrite in place (the old file's
+        // space is released first, and the compact copy is smaller, so the copy always fits).
+        $dir = dirname($file);
+        if (@disk_free_space($dir) > $after + 8 * 1048576 && @copy($tmp, $file . '.new') && filesize($file . '.new') === $after) {
+            @unlink($file . '-wal');
+            @unlink($file . '-shm');
+            rename($file . '.new', $file);
+        } else {
+            @unlink($file . '.new');
+            @unlink($file . '-wal');
+            @unlink($file . '-shm');
+            if (!@copy($tmp, $file) || filesize($file) !== $after) {
+                return ['ok' => false, 'error' => 'could not copy the compact database back; it is kept at ' . $tmp];
+            }
+        }
+        @unlink($tmp);
+        return ['ok' => true, 'before_mb' => round($before / 1048576, 1), 'after_mb' => round($after / 1048576, 1), 'raw_removed' => $raw, 'reports_compressed' => $packed, 'runs' => $runs, 'auto_vacuum' => $mode === 2 ? 'incremental' : (string) $mode];
+    }
+
     private static function migrate(\PDO $pdo): void
     {
         $pdo->exec("CREATE TABLE IF NOT EXISTS runs (

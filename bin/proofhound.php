@@ -66,6 +66,9 @@ switch ($cmd) {
     case 'cron':
         out(json_enc(Agent::cron($arg === 'force')));
         break;
+    case 'compact':
+        out(json_enc(\Proofhound\Db::compact($arg !== '' ? $arg : sys_get_temp_dir())));
+        break;
     case 'prune':
         out(json_enc(['raw_responses_removed' => \Proofhound\Store::prune($arg !== '' ? (int) $arg : 5)]));
         break;
@@ -134,5 +137,5 @@ switch ($cmd) {
         out(sprintf('%d passed, %d failed, %d skipped, %d notes in %ds. Nothing was sent to mainnet.', $res['count']['pass'], $res['count']['fail'], $res['count']['skip'], $res['count']['note'], $res['secs']));
         exit($res['count']['fail'] ? 1 : 0);
     default:
-        out('Commands: run "<query>" | scout [all] | cron [force] | prune [days] | loop | agent | trader [stats] | smart | eval [nollm] | dryrun [nollm] | verify <signature> | telegram | telegram-webhook <public url>');
+        out('Commands: run "<query>" | scout [all] | cron [force] | prune [days] | compact [tmpdir] | loop | agent | trader [stats] | smart | eval [nollm] | dryrun [nollm] | verify <signature> | telegram | telegram-webhook <public url>');
 }

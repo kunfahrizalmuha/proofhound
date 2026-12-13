@@ -50,6 +50,16 @@ log "settings written ($(grep -c . "$APP/.env") names), APP_URL=${APP_URL:-<from
 as_www() { if [ "$(id -u)" -eq 0 ]; then runuser -u www-data -- "$@"; else "$@"; fi; }
 used_mb() { du -sm "$DATA" 2>/dev/null | cut -f1; }
 
+# 2b. A full volume stops every write (rate limits, caches, receipts, reports). Before anything else opens the
+#     database, a volume past VOLUME_WARN_MB gets a compact copy of it, built on the container's own disk:
+#     old reports stored compressed, old raw responses of automatic reports removed. COMPACT_DB=1 forces it.
+mb="$(used_mb)"
+if [ "${mb:-0}" -ge "$WARN_MB" ] || [ "${COMPACT_DB:-0}" = "1" ]; then
+  log "data folder uses ${mb} MB: compacting the database"
+  as_www timeout 600 php "$APP/bin/proofhound.php" compact /tmp 2>&1 | tail -n 3 | sed 's/^/[compact] /'
+  log "data folder now uses $(used_mb) MB"
+fi
+
 # 3. The agent loop: one fresh PHP process a minute, so a stuck run never blocks the next one for long.
 (
   sleep 25
@@ -71,9 +81,11 @@ if [ "${STREAM:-1}" != "0" ] && command -v node >/dev/null 2>&1; then
   (
     sleep 30
     while true; do
-      if [ -f "$DATA/stream.log" ] && [ "$(stat -c %s "$DATA/stream.log")" -gt 2000000 ]; then : > "$DATA/stream.log"; fi
-      as_www env STREAM_APP_URL="http://127.0.0.1:${PORT}" node "$APP/bin/stream.mjs" >> "$DATA/stream.log" 2>&1
-      log "stream worker stopped (exit $?), restarting in 30 s"
+      if [ -f /tmp/stream.log ] && [ "$(stat -c %s /tmp/stream.log)" -gt 2000000 ]; then : > /tmp/stream.log; fi
+      as_www env STREAM_APP_URL="http://127.0.0.1:${PORT}" node "$APP/bin/stream.mjs" >> /tmp/stream.log 2>&1
+      code=$?
+      log "stream worker stopped (exit $code), restarting in 30 s; its last lines:"
+      tail -n 3 /tmp/stream.log | cut -c1-200 | sed 's/^/[stream] /'
       sleep 30
     done
   ) &

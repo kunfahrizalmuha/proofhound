@@ -33,7 +33,7 @@ class Calibrate
         $rows = Db::all("SELECT o.run_id, o.price0, o.p_24h, o.l_24h, r.report FROM outcomes o JOIN runs r ON r.id = o.run_id WHERE o.kind IN ('token', 'trade') AND o.t_24h IS NOT NULL");
         $stat = [];
         foreach ($rows as $row) {
-            $rep = json_decode($row['report'], true);
+            $rep = Store::decode($row['report']);
             $checks = isset($rep['data']['dd_checks']) ? $rep['data']['dd_checks'] : (isset($rep['checks']) ? $rep['checks'] : []);
             $p = (float) $row['p_24h'];
             $bad = $p <= 0 || $p <= 0.5 * (float) $row['price0'] || (float) $row['l_24h'] < 1000;

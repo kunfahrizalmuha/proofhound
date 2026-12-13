@@ -181,7 +181,7 @@ class Web
                 if ($book === 'ai') {
                     $ai = ['view' => json_decode((string) Db::kvGet('ai_trader_view', ''), true), 'llm' => Llm::available(), 'runs' => []];
                     foreach (Db::all("SELECT id, created_at, report FROM runs WHERE kind = 'aitrade' ORDER BY created_at DESC LIMIT 12") as $row) {
-                        $rd = (array) dig(json_decode((string) $row['report'], true), 'data', []);
+                        $rd = (array) dig(Store::decode($row['report']), 'data', []);
                         $ai['runs'][] = ['id' => $row['id'], 'at' => (int) $row['created_at'], 'out' => isset($rd['out']) ? $rd['out'] : [], 'model' => isset($rd['model']) ? $rd['model'] : null, 'decisions' => isset($rd['decisions']) ? $rd['decisions'] : []];
                     }
                 }
@@ -433,7 +433,7 @@ class Web
             'trader' => ['mode' => Trader::mode(), 'open' => (int) Db::one("SELECT COUNT(*) AS n FROM trader_positions WHERE status = 'open' AND COALESCE(book, 'rules') = 'rules'")['n'], 'closed' => (int) Db::one("SELECT COUNT(*) AS n FROM trader_positions WHERE status = 'closed' AND COALESCE(book, 'rules') = 'rules'")['n'], 'equity' => ($eq = Db::one('SELECT sol FROM trader_equity ORDER BY t DESC LIMIT 1')) ? (float) $eq['sol'] : null],
             'ai' => Llm::available() ? ['open' => (int) Db::one("SELECT COUNT(*) AS n FROM trader_positions WHERE status = 'open' AND book = 'ai'")['n'], 'equity' => ($eq = Db::one('SELECT ai_sol FROM trader_equity WHERE ai_sol IS NOT NULL ORDER BY t DESC LIMIT 1')) ? (float) $eq['ai_sol'] : null, 'last' => ($ar = Db::one("SELECT id FROM runs WHERE kind = 'aitrade' ORDER BY created_at DESC LIMIT 1")) ? $ar['id'] : null] : null,
             'smart' => (int) Db::one('SELECT COUNT(*) AS n FROM smart_wallets WHERE active = 1')['n'],
-            'peg' => ($pg = Db::one("SELECT id, report FROM runs WHERE kind = 'depeg' ORDER BY created_at DESC LIMIT 1")) ? ['id' => $pg['id'], 'summary' => ['pass' => 'every peg holds', 'warn' => 'an asset is drifting', 'fail' => 'an asset is off its peg'][json_decode($pg['report'], true)['data']['worst']]] : null,
+            'peg' => ($pg = Db::one("SELECT id, report FROM runs WHERE kind = 'depeg' ORDER BY created_at DESC LIMIT 1")) ? ['id' => $pg['id'], 'summary' => ['pass' => 'every peg holds', 'warn' => 'an asset is drifting', 'fail' => 'an asset is off its peg'][Store::decode($pg['report'])['data']['worst']]] : null,
             'stream' => ($beat = json_decode((string) Db::kvGet('stream_beat', ''), true)) && $beat['at'] > time() - 120 && $beat['connected'] ? $beat : null,
         ];
     }

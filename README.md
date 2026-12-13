@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Data-CoinGecko_Pro_API-8DC63F?style=flat-square" alt="Data: CoinGecko Pro API">
   <img src="https://img.shields.io/badge/Track-AI_Agents_with_CoinGecko_Data-2F6FDE?style=flat-square" alt="Track: AI Agents with CoinGecko Data">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
-  <img src="https://img.shields.io/badge/version-1.5.8-535861?style=flat-square" alt="Version 1.5.8">
+  <img src="https://img.shields.io/badge/version-1.5.9-535861?style=flat-square" alt="Version 1.5.9">
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-5ecd97?style=flat-square" alt="Audit: every claim tested"></a>
   <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-22_findings_fixed-5ecd97?style=flat-square" alt="Security review: 22 findings fixed"></a>
 </p>
@@ -394,7 +394,7 @@ Open http://127.0.0.1:8000, type a token such as BONK and run the check. The SQL
 ## Verify it yourself
 
 ```bash
-php tests/run.php                # 173 offline tests (no network, no keys)
+php tests/run.php                # 175 offline tests (no network, no keys)
 php tests/security_unit.php      # 22 security checks on the app code, throwaway database
 python tests/security_http.py    # 21 security checks over HTTP against a local copy it starts itself (no keys needed)
 python tests/verify_live.py      # 22 read-only checks against the live site (add COINGECKO_API_KEY for a price cross-check)
@@ -575,6 +575,7 @@ No framework and no build step: PHP with SQLite on the server, one CSS file and 
 | 1.0 | December 6, 2026 | Token check, Check before you buy, Wallet scan, alerts, receipts and saved verdicts on Solana, Blinks, the MCP server, the Rule robot and the AI robot, the practice account and Autopilot, the first ten extra agents and the A to Z catalog. |
 | 1.1 | December 7, 2026 | One set of plain names everywhere (`docs/VOCABULARY.md`), risk checks written as sentences, a Telegram bot made for people new to crypto. |
 | 1.2 | December 7, 2026 | The chat with wallet approval and trade cards, token suggestions while you type, token logos that load gracefully, motion. |
+| 1.5.9 | December 13, 2026 | The live volume (0.5 GB) filled up overnight and every write failed: rate limits, caches, receipts and new reports, so several pages answered with an error. The hourly cleanup deleted old raw responses but SQLite never gave the space back to the disk. Now reports older than two days are stored compressed (their content, and so their receipt hash, is unchanged), the database releases freed space at every cleanup (incremental vacuum), and a container that starts on a nearly full volume first writes a compact copy of the database on its own disk, checks it and puts it in place. On a copy of the development database this took 113 MB down to 43 MB with every receipt hash unchanged. The real-time worker writes its log to the container's own disk, so a full volume can no longer stop it. |
 | 1.5.8 | December 13, 2026 | Clearer for newcomers, on every screen size. Reports show the answer first: the risk level and the summary, then the next steps, then sharing, then the contents, so on a phone the answer is on the first screen instead of the second. Crypto words are explained where they appear: the first use of each word on a page has a dotted line, and a tap shows one plain sentence; the same 52 explanations are on the new /words page and in the bot's /words. The main pages open with a plain sentence before any detail, developer pages say they are for developers, and the account pill says Practice account. Footer in four groups (Start here, Use it, Trust it, For developers). Nothing under 12px, finger-sized tap areas on touch screens, one heading per page, no ellipsis characters or curly quotes in the interface. |
 | 1.5.7 | December 13, 2026 | The container now carries Node 22 and its start script runs the real-time worker on the CoinGecko WebSocket, restarting it when it stops. Until this version the worker had only run on the development laptop: the container had no Node and did not start it, so the live home page said "Real-time stream: off" and alerts fell back to checks every 10 minutes. Deployed and checked the same day: the live home page says "live on the CoinGecko WebSocket for 6 watched tokens". Stale counts in this README are corrected (56 bot commands, 64 catalog entries, 232 risk checks, 21 HTTP security checks). |
 | 1.5.6 | December 13, 2026 | The two animations in the first-visit Simple or Research choice are retaken from the live site and match the ones in this README. They now load with a version in their address, so a returning visitor's saved copy is replaced when they change. |

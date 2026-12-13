@@ -59,7 +59,7 @@ class Store
         if (!$row) {
             return null;
         }
-        $rep = json_decode($row['report'], true);
+        $rep = self::decode($row['report']);
         if (!is_array($rep)) {
             return null;
         }
@@ -88,11 +88,52 @@ class Store
 
     // Keeps a small disk small: automatic reports older than $days give up their raw API responses.
     // The report keeps every figure, its formula, the call URL, status and time; reports a person asked for keep everything.
-    public static function prune(int $days = 5): int
+    public static function prune(int $days = 5, bool $release = true): int
     {
         $in = implode(', ', array_fill(0, count(self::AUTO_SOURCES), '?'));
         $n = Db::exec('DELETE FROM calls WHERE run_id IN (SELECT id FROM runs WHERE created_at < ? AND source IN (' . $in . '))', array_merge([time() - max(1, $days) * 86400], self::AUTO_SOURCES));
         Db::kvSet('raw_pruned', json_enc(['at' => time(), 'days' => max(1, $days), 'rows' => $n]));
+        if ($release) {
+            // Reports older than two days are stored compressed, and freed pages go back to the disk. Without
+            // this, deleting rows never shrinks the file, and a small volume fills up.
+            self::compressOld(2, 2000);
+            Db::pdo()->exec('PRAGMA incremental_vacuum');
+            Db::pdo()->exec('PRAGMA wal_checkpoint(TRUNCATE)');
+        }
+        return $n;
+    }
+
+    // A stored report: JSON, or JSON compressed with zlib for reports older than a few days. Compression changes
+    // how a report is stored, never what it says, so its receipt hash (taken from the content) still matches.
+    public static function decode($raw)
+    {
+        $raw = (string) $raw;
+        if ($raw !== '' && $raw[0] !== '{') {
+            $raw = (string) @gzuncompress($raw);
+        }
+        $rep = json_decode($raw, true);
+        return is_array($rep) ? $rep : null;
+    }
+
+    // Stores reports older than $days compressed, at most $limit of them per call.
+    public static function compressOld(int $days, int $limit): int
+    {
+        $rows = Db::all("SELECT id, report FROM runs WHERE created_at < ? AND substr(report, 1, 1) = '{' LIMIT " . (int) $limit, [time() - $days * 86400]);
+        $n = 0;
+        $pdo = Db::pdo();
+        $pdo->beginTransaction();
+        foreach ($rows as $r) {
+            $z = gzcompress((string) $r['report'], 6);
+            $back = json_decode((string) gzuncompress($z), true);
+            if (is_array($back) && Anchor::hash($back) === Anchor::hash((array) json_decode((string) $r['report'], true))) {
+                $st = $pdo->prepare('UPDATE runs SET report = ? WHERE id = ?');
+                $st->bindValue(1, $z, \PDO::PARAM_LOB);
+                $st->bindValue(2, $r['id']);
+                $st->execute();
+                $n++;
+            }
+        }
+        $pdo->commit();
         return $n;
     }
 

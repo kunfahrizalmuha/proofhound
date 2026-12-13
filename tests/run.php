@@ -594,6 +594,13 @@ $glWords = [];
 foreach ($gl as $k => $w) { foreach ($w[2] as $x) { $glWords[strtolower($x)][] = $k; } }
 t('words: no word on a page points to two explanations', !array_filter($glWords, function ($ks) { return count($ks) > 1; }), json_encode(array_filter($glWords, function ($ks) { return count($ks) > 1; })));
 
+// Storage on a small volume: old reports are stored compressed; reading them back gives the same report, so the
+// receipt hash (taken from the content) still matches.
+$sr = ['id' => 'abc123', 'kind' => 'token', 'created_at' => 1, 'subject' => ['mint' => 'm'], 'summary' => 'Price $1.5 [E1]', 'sections' => [], 'checks' => [], 'calls' => [], 'evidence' => [['id' => 'E1', 'label' => 'p', 'value' => 1.5, 'unit' => 'usd', 'call' => 'C1', 'path' => 'x', 'formula' => null]]];
+$sj = json_enc($sr);
+t('storage: a plain and a compressed report read back the same, with the same receipt hash', \Proofhound\Store::decode($sj) == \Proofhound\Store::decode(gzcompress($sj, 6)) && \Proofhound\Anchor::hash(\Proofhound\Store::decode(gzcompress($sj, 6))) === \Proofhound\Anchor::hash(json_decode($sj, true)));
+t('storage: unreadable data is no report, not an error', \Proofhound\Store::decode("\x01\x02broken") === null && \Proofhound\Store::decode('') === null);
+
 // Chat: the wallet tools exist only in a chat that knows a wallet, and chat answers never reach public lists.
 $tn = function (array $opt) {
     return array_map(function ($t) {

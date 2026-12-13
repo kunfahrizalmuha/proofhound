@@ -1,6 +1,6 @@
 # Proofhound audit
 
-**Version 1.5.8 · December 13, 2026 · live site https://proofhound.up.railway.app**
+**Version 1.5.9 · December 13, 2026 · live site https://proofhound.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/). Nothing here asks you to take our word for it.
 
@@ -8,7 +8,7 @@ This page lists every claim that matters, the evidence for it, and the command t
 
 | Area | Result |
 | --- | --- |
-| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 173 offline tests pass. |
+| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 175 offline tests pass. |
 | The numbers are real | Every figure in a report is tied to a stored API response and a JSON path, or to a formula over other figures, and a verifier refuses any figure it cannot trace before a report is saved. An independent script that shares no code with the app reads CoinGecko directly and gets the same SOL price (0.10% apart). |
 | The Solana side is safe | The server never holds a user's key and never signs for a user: swaps come back unsigned, and `/api/tx/send` only relays what the user's wallet signed. The agent's own key signs only receipts and saved verdicts on devnet, and price statements it builds itself under their own prefix (see [Signed prices](#signed-prices)). Receipts of the newest live reports match their reports on Solana (3 of 3). |
 | Secrets stay secret | No key, token or private key is in the code or in any commit. On Railway the secrets are service variables sent through stdin, never typed on a command line or printed. Private files sit outside the web root and are never served (13 paths checked on the live site). |
@@ -129,6 +129,10 @@ The review also checked these, and they were already fine:
 ### Claims that were not true on the live site
 
 A second pass over every claim on December 13, 2026, compared each one with the code and the live site. One was not true there: the README and the submission say the CoinGecko WebSocket streams followed tokens for alerts within seconds, but the worker (`bin/stream.mjs`) had only run on the development laptop. The container had no Node and its start script did not run it, so the live home page said "Real-time stream: off" and alerts fell back to checks every 10 minutes. Since 1.5.7 the image carries Node 22 and `deploy/railway/start.sh` runs the worker and restarts it when it stops; after the deploy the container log showed "real-time stream worker on, Node v22.24.0" and the live home page "live on the CoinGecko WebSocket for 6 watched tokens". The same pass found four stale counts in the README (bot commands, catalog entries, risk checks, HTTP security checks), now corrected. Everything else checked out: 64 catalog entries, 21 registry agents, 39 MCP tools on the live server, 53 CoinGecko endpoints (48 seen in the calls of the last 6,000 reports, 5 more used rarely), 23 Token check rules (21 for every token, 2 more for tokens under two weeks old), and both robots, the scans and the summaries running on their schedules.
+
+### Live volume full (1.5.9)
+
+On December 13, 2026, from about 03:00 UTC, the live volume (0.5 GB) was full: the log showed "database or disk is full", and every write failed, so rate-limited lookups, token search, signed prices, receipts and new reports answered with errors until the fix was deployed. Cause: the hourly cleanup deleted old raw responses, but SQLite keeps freed pages inside its file, so the file only grew. Fix: reports older than two days are stored compressed (`Store::compressOld`, read back by `Store::decode`), freed pages return to the disk at every cleanup (`PRAGMA auto_vacuum = INCREMENTAL` with `incremental_vacuum`), and `deploy/railway/start.sh` compacts the database on the container's own disk when the volume is past `VOLUME_WARN_MB` (`php bin/proofhound.php compact /tmp`: the copy must pass `quick_check` and hold the same number of reports before it replaces the file). No report is deleted. On a copy of the development database: 113 MB down to 43 MB, 773 reports stored compressed, and every receipt hash that matched before still matches (10 reports from December 6 and 7, written before the 1.5.2 hash fix, did not match before and still do not).
 
 ### Mainnet trades (1.5.5)
 
