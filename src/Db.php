@@ -28,41 +28,49 @@ class Db
         self::$pdo = null;
     }
 
-    // Shrinks the database file on a small volume. Old reports are stored compressed and old raw responses of
-    // automatic reports are removed (Store::compressOld, Store::prune); then a compact copy is written to
-    // $tmpDir (a disk other than the volume), checked, and put in place of the file. Run it while nothing else
-    // has the database open: the container's start script does, before the agent loop and Apache start.
+    // Shrinks the database file on a small volume, even a full one. Nothing is written to the volume until the
+    // end: a copy is made on $tmpDir (a disk other than the volume; making it only reads the file), the copy gets
+    // the cleanup (old reports stored compressed, old raw responses of automatic reports removed, freed pages
+    // returned), it is checked, and then it replaces the file. Run it while nothing else has the database open:
+    // the container's start script does, before the agent loop and Apache start.
     public static function compact(string $tmpDir, int $rawDays = 1): array
     {
         $file = env('DB_PATH', PH_DATA . '/proofhound.sqlite');
-        $before = is_file($file) ? filesize($file) : 0;
-        $pdo = self::pdo();
-        $pdo->exec('PRAGMA wal_checkpoint(TRUNCATE)');
-        $raw = Store::prune($rawDays, false);
-        $packed = Store::compressOld(1, 100000);
-        $runs = (int) $pdo->query('SELECT COUNT(*) FROM runs')->fetchColumn();
-        // Freed pages go back to the disk from now on, at every prune (PRAGMA incremental_vacuum).
-        $pdo->exec('PRAGMA auto_vacuum = INCREMENTAL');
+        $before = is_file($file) ? filesize($file) + (is_file($file . '-wal') ? filesize($file . '-wal') : 0) : 0;
+        $src = new \PDO('sqlite:' . $file);
+        $src->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
+        $src->exec('PRAGMA busy_timeout = 8000');
+        $runs = (int) $src->query('SELECT COUNT(*) FROM runs')->fetchColumn();
         $tmp = rtrim($tmpDir, '/\\') . '/proofhound-compact-' . getmypid() . '.sqlite';
         @unlink($tmp);
-        $pdo->exec('VACUUM INTO ' . $pdo->quote($tmp));
-        $chk = new \PDO('sqlite:' . $tmp);
-        $chk->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
-        $ok = $chk->query('PRAGMA quick_check')->fetchColumn() === 'ok' && (int) $chk->query('SELECT COUNT(*) FROM runs')->fetchColumn() === $runs;
-        $mode = (int) $chk->query('PRAGMA auto_vacuum')->fetchColumn();
-        $chk = null;
+        $src->exec('VACUUM INTO ' . $src->quote($tmp));
+        $src = null;
+        self::close();
+        // The cleanup runs on the copy, through the normal code, by pointing the connection at it for a moment.
+        $old = getenv('DB_PATH');
+        putenv('DB_PATH=' . $tmp);
+        try {
+            $raw = Store::prune($rawDays, false);
+            $packed = Store::compressOld(1, 1000000);
+            $pdo = self::pdo();
+            $pdo->exec('PRAGMA journal_mode = DELETE');
+            $pdo->exec('PRAGMA auto_vacuum = INCREMENTAL');
+            $pdo->exec('VACUUM');
+            $ok = $pdo->query('PRAGMA quick_check')->fetchColumn() === 'ok' && (int) $pdo->query('SELECT COUNT(*) FROM runs')->fetchColumn() === $runs;
+            $mode = (int) $pdo->query('PRAGMA auto_vacuum')->fetchColumn();
+        } finally {
+            $pdo = null;
+            self::close();
+            putenv($old === false ? 'DB_PATH' : 'DB_PATH=' . $old);
+        }
         if (!$ok) {
             @unlink($tmp);
             return ['ok' => false, 'error' => 'the compact copy did not pass its check; the database was left as it was', 'before_mb' => round($before / 1048576, 1)];
         }
-        $pdo->exec('PRAGMA wal_checkpoint(TRUNCATE)');
-        $pdo = null;
-        self::close();
         $after = filesize($tmp);
         // With room for a second file, swap in one rename; on a full disk, overwrite in place (the old file's
         // space is released first, and the compact copy is smaller, so the copy always fits).
-        $dir = dirname($file);
-        if (@disk_free_space($dir) > $after + 8 * 1048576 && @copy($tmp, $file . '.new') && filesize($file . '.new') === $after) {
+        if (@disk_free_space(dirname($file)) > $after + 8 * 1048576 && @copy($tmp, $file . '.new') && filesize($file . '.new') === $after) {
             @unlink($file . '-wal');
             @unlink($file . '-shm');
             rename($file . '.new', $file);

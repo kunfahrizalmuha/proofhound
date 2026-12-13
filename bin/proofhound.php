@@ -67,7 +67,12 @@ switch ($cmd) {
         out(json_enc(Agent::cron($arg === 'force')));
         break;
     case 'compact':
-        out(json_enc(\Proofhound\Db::compact($arg !== '' ? $arg : sys_get_temp_dir())));
+        // Errors are printed here: on a full volume the error log cannot be written.
+        try {
+            out(json_enc(\Proofhound\Db::compact($arg !== '' ? $arg : sys_get_temp_dir())));
+        } catch (\Throwable $e) {
+            out(json_enc(['ok' => false, 'error' => $e->getMessage()]));
+        }
         break;
     case 'prune':
         out(json_enc(['raw_responses_removed' => \Proofhound\Store::prune($arg !== '' ? (int) $arg : 5)]));
