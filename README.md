@@ -96,13 +96,13 @@ Many of the people it is for are new to crypto, so the website and the Telegram 
 
 ## Screenshots
 
-All taken from the live site on December 13, 2026. The moving ones are GIFs.
+All taken from the live site on December 14, 2026. The moving ones are GIFs.
 
 <p align="center"><b>Chat: one question, several agents, a card for each</b><br><img src="docs/screenshots/chat-agentic.gif" alt="Animated: the chat answers Show the chart of PAXG with a written answer and cards from three agents, with charts, checks and tables" width="100%"></p>
 
 <table>
   <tr>
-    <td width="50%"><b>Research mode off: the simple view</b><br><img src="docs/screenshots/research-off.gif" alt="Animated: a token check in the simple view, with the verdict and the checks in plain words and no source tags"></td>
+    <td width="50%"><b>Research mode off: the simple view</b><br><img src="docs/screenshots/research-off.gif" alt="Animated: a token check in the simple view: the answer in plain words, a dotted word opening its explanation, and the details folded behind one button"></td>
     <td width="50%"><b>Research mode on: every number shows its source</b><br><img src="docs/screenshots/research-on.gif" alt="Animated: the same token check with a tag on every number, a tag opened to show the API call, and the evidence ledger"></td>
   </tr>
 </table>
