@@ -58,6 +58,7 @@
 7. [How CoinGecko API is used](#how-coingecko-api-is-used)
 8. [How Solana is used](#how-solana-is-used)
 9. [Method in short](#method-in-short)
+10. [Architecture](#architecture)
 10. [Run it in 5 minutes](#run-it-in-5-minutes)
 11. [Verify it yourself](#verify-it-yourself)
 12. [Setup](#setup)
@@ -372,6 +373,60 @@ Each step prints pass, fail, skip or a note with its detail; the last result is 
 3. **Verifier.** Before saving, every sentence of the memo, the checks and the analyst note is scanned. Each figure must match an evidence value of a compatible unit (dollars to USD values, percentages to percentages) cited in the same sentence, within the rounding of how it is displayed. Rule thresholds are marked as rules, not data.
 4. **The optional AI note is untrusted.** If a language model key is configured, the model writes a short note from the ledger alone, for reports people ask for (scheduled reports go without it, to keep the model's daily budget for the chat and the robots). One invented figure gets it rejected; it may retry once with the offending figures named. The report shows whether the note was accepted or rejected and why.
 5. **Receipts on Solana.** The hash on Solana proves the report was not changed after it was written.
+
+## Architecture
+
+One container on Railway runs the website, the API, the MCP server, the Telegram webhook, the agent loop and the real-time worker. On GitHub the diagram below can be zoomed and moved with its own buttons. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) has five more: how one report is made and traced, the chat's planner, buying with a check first, what runs on its own, and how storage stays small.
+
+```mermaid
+flowchart TB
+  subgraph Users["1. People and other agents"]
+    direction LR
+    WEB["Website<br/>phone or laptop"]
+    TG["Telegram bot<br/>@proofhoundbot"]
+    AGENTS["Other AI agents<br/>MCP, 39 tools"]
+    BLINK["Blink clients<br/>Solana Actions"]
+  end
+
+  subgraph App["2. Railway: one container"]
+    direction LR
+    APACHE["Apache + PHP 8.3<br/>pages, API, MCP, webhook"]
+    LOOP["Agent loop<br/>every minute"]
+    STREAM["Real-time worker<br/>Node 22"]
+    HOUSE["Hourly cleanup<br/>compress and vacuum"]
+  end
+
+  subgraph Disk["3. Volume /app/data"]
+    direction LR
+    DB[("SQLite<br/>reports, raw responses,<br/>alerts, accounts, chats")]
+    KEY["Agent signing key"]
+  end
+
+  subgraph Sources["4. Data sources"]
+    direction LR
+    CG["CoinGecko Pro API<br/>53 endpoints"]
+    CGWS["CoinGecko WebSocket"]
+    CGMCP["CoinGecko MCP server"]
+    JUP["Jupiter<br/>quotes, swaps, orders"]
+    RPC["Solana RPC<br/>mint accounts, test runs"]
+    LLM["Language model<br/>optional"]
+  end
+
+  subgraph Chain["5. Solana"]
+    direction LR
+    MAIN["Mainnet<br/>trades you sign"]
+    DEV["Devnet<br/>receipts, saved verdicts,<br/>x402 payments"]
+  end
+
+  WALLET["Your wallet<br/>Phantom, Solflare, Backpack"]
+
+  Users -->|"pages, webhook, /mcp, /api/actions"| App
+  App -->|"reads and writes"| Disk
+  App -->|"prices, pools, holders, quotes, live prices"| Sources
+  App -->|"receipts signed with the agent key"| DEV
+  App -->|"a transaction that passed its test run"| WALLET
+  WALLET -->|"signed by you"| MAIN
+```
 
 ## Run it in 5 minutes
 
