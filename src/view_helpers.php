@@ -86,7 +86,37 @@ function token_img($src, string $alt = '', int $size = 28, string $letter = ''):
     return '<img class="tok" src="' . e($src) . '" alt="' . e($alt) . '" width="' . $size . '" height="' . $size . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
 }
 
-// The round mark of a report in a list: the token's logo when it has one, otherwise the emoji of the agent that
+// The SVG icon of an agent or feature on the website, by catalog slug or report kind. The Telegram bot keeps
+// the agents' emoji; the website draws every icon from one SVG set (views/partials/icons.php).
+function feature_icon(string $key): string
+{
+    static $map = [
+        // Catalog entries, by slug.
+        'launchpad' => 'rocket', 'ai-trader' => 'bot', 'operator-agent' => 'message-circle', 'ask-report' => 'message-square-text',
+        'autopilot' => 'plane', 'venues' => 'store', 'blinks' => 'mouse-pointer-click', 'dexes' => 'arrow-left-right',
+        'orders' => 'calendar-clock', 'chart' => 'chart-candlestick', 'swap-guard' => 'shield-check', 'treasuries' => 'building-2',
+        'compare' => 'scale', 'launch-forensics' => 'fingerprint', 'copy-trade-guard' => 'bell-plus', 'derivs' => 'trending-up-down',
+        'benchmark' => 'flask-conical', 'narrative-radar' => 'flame', 'track-record' => 'target', 'graduated' => 'graduation-cap',
+        'regime' => 'gauge', 'mcp' => 'plug', 'trail' => 'route', 'network' => 'network', 'listings' => 'badge-plus',
+        'pool-scout' => 'radar', 'news' => 'newspaper', 'nft' => 'image', 'x402' => 'credit-card', 'coach' => 'lightbulb',
+        'post-with-sources' => 'pen-line', 'demo-account' => 'piggy-bank', 'swings' => 'waves', 'market-pulse' => 'activity',
+        'receipts' => 'receipt', 'rug-alarm' => 'siren', 'liquidity' => 'droplets', 'trading-agent' => 'list-checks',
+        'exit' => 'log-out', 'signed-price' => 'signature', 'smart-money' => 'users', 'peg-check' => 'anchor',
+        'xstocks' => 'landmark', 'supply' => 'chart-pie', 'squads' => 'users-round', 'telegram' => 'send',
+        'group-guard' => 'messages-square', 'backtest' => 'history', 'market-brief' => 'clipboard-list', 'watchlist' => 'eye',
+        'due-diligence' => 'search-check', 'dossier' => 'folder-open', 'traders' => 'trophy', 'attestations' => 'stamp',
+        'treasury-watch' => 'bell-ring', 'wallet-xray' => 'scan-search', 'trades' => 'arrow-right-left', 'weekly-card' => 'calendar-check',
+        'whales' => 'fish', 'timemachine' => 'hourglass', 'agent-log' => 'scroll-text', 'post-mortem' => 'skull',
+        'why-it-moved' => 'zap', 'mainnet-wallet' => 'wallet',
+        // Report kinds whose name differs from the slug.
+        'token' => 'search-check', 'move' => 'zap', 'scout' => 'radar', 'brief' => 'clipboard-list', 'guard' => 'shield-check',
+        'trade' => 'list-checks', 'aitrade' => 'bot', 'narrative' => 'flame', 'depeg' => 'anchor', 'smart' => 'users',
+        'postmortem' => 'skull', 'ask' => 'message-circle', 'wallet' => 'scan-search', 'swap' => 'repeat',
+    ];
+    return isset($map[$key]) ? $map[$key] : 'file-text';
+}
+
+// The round mark of a report in a list: the token's logo when it has one, otherwise the icon of the agent that
 // wrote it, so no row shows an empty circle.
 function report_icon(array $r, int $size = 28): string
 {
@@ -94,10 +124,7 @@ function report_icon(array $r, int $size = 28): string
         return token_img($r['image'], '', $size);
     }
     $kind = isset($r['kind']) ? (string) $r['kind'] : '';
-    $map = ['token' => "\u{1F50E}", 'move' => "\u{1F9D0}", 'scout' => "\u{1F195}", 'brief' => "\u{1F9ED}", 'guard' => "\u{1F6E1}\u{FE0F}", 'trade' => "\u{1F4C8}", 'aitrade' => "\u{2728}", 'autopilot' => "\u{2728}", 'narrative' => "\u{1F525}", 'depeg' => "\u{2696}\u{FE0F}", 'news' => "\u{1F4F0}", 'smart' => "\u{1F40B}", 'postmortem' => "\u{1F480}", 'ask' => "\u{1F4AC}", 'compare' => "\u{2696}\u{FE0F}", 'backtest' => "\u{1F4C9}", 'wallet' => "\u{1F45B}", 'swap' => "\u{1F501}"];
-    $reg = \Proofhound\Skills\Registry::get($kind);
-    $emoji = $reg ? $reg['emoji'] : (isset($map[$kind]) ? $map[$kind] : "\u{1F4C4}");
-    return '<span class="tok tok-emoji" style="width:' . $size . 'px;height:' . $size . 'px;font-size:' . (int) round($size * 0.55) . 'px" aria-hidden="true">' . e($emoji) . '</span>';
+    return '<span class="tok tok-ico" style="width:' . $size . 'px;height:' . $size . 'px" aria-hidden="true">' . icon(feature_icon($kind)) . '</span>';
 }
 
 function cg_credit(string $extra = ''): string

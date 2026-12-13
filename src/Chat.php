@@ -333,6 +333,9 @@ final class Chat
 
     // Words for the tools, as the cards name them.
     const TOOL_NAMES = ['investigate_token' => 'Token check', 'explain_move' => 'Why it moved', 'guard_swap' => 'Check before you buy', 'compare_tokens' => 'Compare tokens', 'wallet_xray' => 'Wallet scan', 'market_brief' => "Today's summary", 'crypto_news' => 'News', 'new_pools' => 'New tokens, checked', 'coin_overview' => 'Coin overview'];
+    // The report kind behind each built-in tool, for its icon on the cards (registry agents carry their own).
+    const TOOL_KINDS = ['investigate_token' => 'token', 'coin_overview' => 'token', 'explain_move' => 'move', 'guard_swap' => 'guard', 'compare_tokens' => 'compare', 'wallet_xray' => 'wallet', 'new_pools' => 'scout', 'market_brief' => 'brief', 'crypto_news' => 'news', 'hot_themes' => 'narrative', 'stablecoin_check' => 'depeg', 'smart_money' => 'smart', 'post_mortem' => 'postmortem', 'backtest_rules' => 'backtest'];
+
     // What to offer next for a token, as [label, question].
     const NEXT_TOKEN = ['chart_check' => ['Chart', 'Show the chart of %s'], 'investigate_token' => ['Is it safe?', 'Is %s safe?'], 'rug_pull_watch' => ['Rug pull watch', 'Rug pull watch on %s'], 'top_traders' => ['Top traders', 'Who made money on %s?'], 'price_swings' => ['Price swings', 'How volatile is %s?'], 'supply_check' => ['Supply', 'Supply check of %s'], 'explain_move' => ['Why it moved', 'Why did %s move?'], 'whale_tracker' => ['Whales', 'Whale watch on %s']];
 
@@ -361,7 +364,7 @@ final class Chat
             $reg = \Proofhound\Skills\Registry::byField('mcp', (string) $pn['tool']);
             $kind = $reg ? $reg['label'] : (isset(self::TOOL_NAMES[$pn['tool']]) ? self::TOOL_NAMES[$pn['tool']] : (string) $pn['title']);
             $who = trim((string) $S['symbol']) !== '' && !in_array((string) $S['symbol'], ['ASK', 'NEWS', 'LISTINGS', 'LAUNCHPAD', 'DEXES', 'REGIME', 'NETWORK', 'BRIEF', 'SCOUT', 'WALLET'], true)
-                ? strtoupper(ltrim((string) $S['symbol'], '$')) . (trim((string) $S['name']) !== '' && strcasecmp((string) $S['name'], (string) $S['symbol']) !== 0 ? ' · ' . mb_strimwidth((string) $S['name'], 0, 40, "\u{2026}") : '')
+                ? strtoupper(ltrim((string) $S['symbol'], '$')) . (trim((string) $S['name']) !== '' && strcasecmp((string) $S['name'], (string) $S['symbol']) !== 0 ? ', ' . mb_strimwidth((string) $S['name'], 0, 40, "...") : '')
                 : '';
             $badge = '';
             if (!empty($pn['risk'])) {
@@ -371,7 +374,7 @@ final class Chat
                 $badge = '<span class="st st-' . $dw[0] . '">' . icon(['pass' => 'circle-check', 'warn' => 'triangle-alert', 'fail' => 'circle-x'][$dw[0]]) . '<span>' . e($dw[1]) . '</span></span>';
             }
             $out .= '<section class="cpanel" data-tool="' . e($pn['tool']) . '">';
-            $out .= '<header class="cpanel-h">' . (!empty($S['image']) ? token_img($S['image'], '', 32) : '<span class="cpanel-ico" aria-hidden="true">' . e($reg ? $reg['emoji'] : "\u{1F50E}") . '</span>')
+            $out .= '<header class="cpanel-h">' . (!empty($S['image']) ? token_img($S['image'], '', 32) : '<span class="cpanel-ico" aria-hidden="true">' . icon(feature_icon($reg ? $reg['kind'] : (isset(self::TOOL_KINDS[$pn['tool']]) ? self::TOOL_KINDS[$pn['tool']] : 'token'))) . '</span>')
                 . '<div class="cpanel-id"><p class="cpanel-kind">' . e($kind) . '</p>' . ($who !== '' ? '<p class="cpanel-who">' . e($who) . '</p>' : '') . '</div>' . $badge . '</header>';
             foreach ((array) $pn['charts'] as $ch) {
                 $fmt = null;
@@ -392,7 +395,7 @@ final class Chat
             }
             $n = $pn['counts'];
             if ($pn['checks']) {
-                $out .= '<p class="cpanel-count">' . (int) $n['pass'] . ' passed · ' . (int) $n['warn'] . ' need care · ' . (int) $n['fail'] . ' failed</p><ul class="cpanel-checks">';
+                $out .= '<p class="cpanel-count">' . (int) $n['pass'] . ' passed, ' . (int) $n['warn'] . ' need care, ' . (int) $n['fail'] . ' failed</p><ul class="cpanel-checks">';
                 foreach ($pn['checks'] as $c) {
                     $out .= '<li class="ck ck-' . e($c['status']) . '">' . status_badge($c['status']) . '<div><p class="ck-l">' . e($c['label']) . '</p><p class="ck-d">' . inline_md($c['detail']) . '</p></div></li>';
                 }

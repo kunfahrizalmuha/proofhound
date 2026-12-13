@@ -23,7 +23,7 @@ $callLink = function ($cid) use ($r) {
 <article class="report wrap" data-ledger-scope data-report="<?= e($r['id']) ?>" data-kind="<?= e($kind) ?>"<?= !empty($S['mint']) ? ' data-mint="' . e($S['mint']) . '"' : '' ?><?= !empty($S['address']) ? ' data-address="' . e($S['address']) . '"' : '' ?>>
   <header class="rep-head">
     <div class="rep-id">
-      <?php if ($kind === 'scout' || $kind === 'wallet'): ?><span class="rep-icon" aria-hidden="true"><?= icon($kind === 'scout' ? 'radar' : 'wallet') ?></span><?php elseif (empty($S['image']) && ($rgIcon = \Proofhound\Skills\Registry::get($kind))): ?><span class="rep-icon rep-emoji" aria-hidden="true"><?= e($rgIcon['emoji']) ?></span><?php else: ?><?= token_img(isset($S['image']) ? $S['image'] : null, '', 48) ?><?php endif; ?>
+      <?php if ($kind === 'scout' || $kind === 'wallet'): ?><span class="rep-icon" aria-hidden="true"><?= icon($kind === 'scout' ? 'radar' : 'wallet') ?></span><?php elseif (empty($S['image']) && ($rgIcon = \Proofhound\Skills\Registry::get($kind))): ?><span class="rep-icon" aria-hidden="true"><?= icon(feature_icon($kind)) ?></span><?php else: ?><?= token_img(isset($S['image']) ? $S['image'] : null, '', 48) ?><?php endif; ?>
       <div class="rep-id-text">
         <p class="rep-kind"><?= e(kind_label($kind)) ?> &middot; <?= e(source_label(isset($r['source']) ? $r['source'] : 'web')) ?> &middot; <time datetime="<?= e(iso_time($r['created_at'])) ?>"><?= e(gmdate('M j, Y H:i', $r['created_at'])) ?> UTC</time> &middot; <?= number_format($r['ms'] / 1000, 1) ?> s</p>
         <?php // One h1 per page: a report shown inside another page (the latest New tokens run) uses h2. ?>
@@ -91,12 +91,12 @@ $callLink = function ($cid) use ($r) {
     foreach ($more as $mk) {
         $mm = $mk !== $kind ? \Proofhound\Skills\Registry::get($mk) : null;
         if ($mm) {
-            $moreBtns[] = '<a class="chip" href="/?kind=' . e($mk) . '&amp;mint=' . e(rawurlencode($moreArg)) . '" data-run-link data-kind="' . e($mk) . '" data-mint="' . e($moreArg) . '"><span aria-hidden="true">' . e($mm['emoji']) . '</span>&nbsp;' . e($mm['label']) . '</a>';
+            $moreBtns[] = '<a class="chip" href="/?kind=' . e($mk) . '&amp;mint=' . e(rawurlencode($moreArg)) . '" data-run-link data-kind="' . e($mk) . '" data-mint="' . e($moreArg) . '">' . icon(feature_icon($mk)) . '<span>' . e($mm['label']) . '</span></a>';
         }
     }
     // Copy-trade guard: an alert each time this wallet buys a token, with that buy checked first.
     if ($moreBtns && in_array($kind, ['wallet', 'trail', 'trades'], true)) {
-        $moreBtns[] = '<button type="button" class="chip" data-copy-watch="' . e($moreArg) . '" title="Get an alert each time this wallet buys a token, with Check before you buy run on that token first"><span aria-hidden="true">&#x1F514;</span>&nbsp;<span>Follow its buys</span></button>';
+        $moreBtns[] = '<button type="button" class="chip" data-copy-watch="' . e($moreArg) . '" title="Get an alert each time this wallet buys a token, with Check before you buy run on that token first">' . icon('bell-plus') . '<span>Follow its buys</span></button>';
     }
     ?>
     <?php if ($moreBtns): ?>

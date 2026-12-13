@@ -36,7 +36,7 @@ $featFirst = function (string $s) {
       <?php foreach ($featBy[$cat] as $fe): ?>
       <li data-feat-item data-text="<?= e(strtolower($fe['label'] . ' ' . $fe['does'] . ' ' . (isset($fe['cmd']) ? $fe['cmd'] : ''))) ?>">
         <a class="feat-a" href="<?= e($featHref($fe)) ?>">
-          <span class="feat-emoji" aria-hidden="true"><?= e($fe['emoji']) ?></span>
+          <span class="feat-emoji" aria-hidden="true"><?= icon(feature_icon($fe['slug'])) ?></span>
           <span class="feat-text"><span class="feat-name"><?= e($fe['label']) ?><?php if (!empty($fe['every'])): ?><span class="feat-auto">runs on its own</span><?php endif; ?></span><span class="feat-does"><?= e($featFirst((string) $fe['does'])) ?></span></span>
         </a>
       </li>

@@ -218,3 +218,5 @@ body[data-page="chat"] .toast { bottom: calc(var(--tabbar-h) + 112px + env(safe-
 @media (max-width: 520px) { .chat-auto { flex-direction: column; gap: 2px; padding: 0 4px; } .chat-auto .rm-word { font-size: 12px; line-height: 1; white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { .chat-jump { animation: none; } }
 .chat-main { position: relative; }
+.cpanel-ico { color: var(--muted); }
+.cpanel-ico .icon { width: 18px; height: 18px; }

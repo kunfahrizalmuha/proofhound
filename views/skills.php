@@ -43,7 +43,7 @@ uksort($cats, function ($a, $b) use ($order) {
     <div class="skill-grid">
       <?php foreach ($list as $e): $last = $e['kind'] && isset($last_runs[$e['kind']]) ? $last_runs[$e['kind']] : null; ?>
       <article class="skill-card" data-sk-card data-cat="<?= e($e['cat']) ?>" data-text="<?= e(strtolower($e['label'] . ' ' . $e['does'] . ' ' . $e['cat'] . ' /' . $e['cmd'] . ' ' . $e['mcp'] . ' ' . $e['slug'])) ?>">
-        <h3><span class="skill-emoji" aria-hidden="true"><?= e($e['emoji']) ?></span><a href="/skills/<?= e($e['slug']) ?>"><?= e($e['label']) ?></a></h3>
+        <h3><span class="skill-emoji" aria-hidden="true"><?= icon(feature_icon($e['slug'])) ?></span><a href="/skills/<?= e($e['slug']) ?>"><?= e($e['label']) ?></a></h3>
         <p><?= e($e['does']) ?></p>
         <div class="sk-actions"><?= catalog_run($e) ?><a class="btn btn-ghost sm" href="/skills/<?= e($e['slug']) ?>"><?= icon('book-open') ?><span>Guide</span></a></div>
         <div class="skill-meta">

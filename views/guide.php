@@ -9,7 +9,7 @@ $mcpArgs = $e['registry'] && isset($argName[$e['needs']]) ? [$argName[$e['needs'
 ?>
 <section class="page-head wrap">
   <p class="crumbs"><a href="/skills">Agents A to Z</a> <span aria-hidden="true">/</span> <?= e($e['cat']) ?></p>
-  <h1><span aria-hidden="true"><?= e($e['emoji']) ?></span> <?= e($e['label']) ?></h1>
+  <h1 class="guide-h1"><span class="guide-ico" aria-hidden="true"><?= icon(feature_icon($e['slug'])) ?></span><?= e($e['label']) ?></h1>
   <p class="lead"><?= e($e['does']) ?></p>
   <div class="btn-row guide-run"><?= catalog_run($e, 'md') ?></div>
 </section>
@@ -73,7 +73,7 @@ $mcpArgs = $e['registry'] && isset($argName[$e['needs']]) ? [$argName[$e['needs'
     <?php endif; ?>
     <section class="panel" aria-labelledby="g-rel">
       <h2 class="panel-title" id="g-rel">Also in <?= e($e['cat']) ?></h2>
-      <ul class="guide-runs"><?php foreach ($related as $x): ?><li><a href="/skills/<?= e($x['slug']) ?>"><span aria-hidden="true"><?= e($x['emoji']) ?></span> <?= e($x['label']) ?></a></li><?php endforeach; ?></ul>
+      <ul class="guide-runs"><?php foreach ($related as $x): ?><li><a class="guide-rel" href="/skills/<?= e($x['slug']) ?>"><?= icon(feature_icon($x['slug'])) ?><span><?= e($x['label']) ?></span></a></li><?php endforeach; ?></ul>
       <p class="small"><a href="/skills">Agents A to Z</a> or <a href="/menu">all features by what you want to do</a></p>
     </section>
   </aside>

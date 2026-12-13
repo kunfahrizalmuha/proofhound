@@ -1201,3 +1201,17 @@ button.term:focus-visible { outline: 2px solid var(--focus, var(--primary)); out
 @media (min-width: 900px) { .foot-in { grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr); } .foot-credit { grid-column: 1 / -1; } }
 /* A report title receives focus after a run so screen readers start there; it is not a control, so no ring. */
 .rep-title[tabindex="-1"]:focus { outline: none; }
+
+/* ---- Agent and feature icons: one SVG set across the site (the bot keeps its emoji) ---- */
+.feat-emoji { display: inline-flex; align-items: flex-start; justify-content: center; padding-top: 1px; color: var(--muted); }
+.feat-emoji .icon { width: 20px; height: 20px; }
+.skill-emoji { display: inline-flex; align-items: center; margin-right: 8px; color: var(--muted); vertical-align: -3px; }
+.skill-emoji .icon { width: 18px; height: 18px; }
+.tok-ico { display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; flex: none; background: var(--surface-2); border: 1px solid var(--hairline); color: var(--muted); }
+.tok-ico .icon { width: 55%; height: 55%; }
+.rep-more .chip .icon { width: 16px; height: 16px; color: var(--muted); }
+.guide-h1 { display: flex; align-items: center; gap: 12px; }
+.guide-ico { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none; border-radius: 50%; background: var(--surface-2); color: var(--muted); }
+.guide-ico .icon { width: 24px; height: 24px; }
+.guide-rel { display: inline-flex; align-items: center; gap: 8px; }
+.guide-rel .icon { width: 16px; height: 16px; color: var(--muted); flex: none; }
