@@ -7,7 +7,7 @@ $dial = 'https://dial.to/?action=solana-action:' . rawurlencode($blinkApi);
 ?>
 <section class="page-head wrap">
   <h1>Check before you buy</h1>
-  <p class="lead">Check a Solana trade before you sign it. The agent quotes the exact trade on Jupiter, compares the fill with CoinGecko's onchain prices, reads the token's mint on Solana, tests that you can sell it back, and gives one of three answers: Looks OK to buy, Be careful, or Do not buy. On Do not buy, no transaction is ever built.</p>
+  <p class="lead">Before you buy a token, Proofhound tries the exact trade without making it and gives one answer: Looks OK to buy, Be careful, or Do not buy. It checks the real price, whether you could sell again, and whether the token's creator can still print more or freeze it. On Do not buy, no transaction is ever built.</p>
 </section>
 
 <section class="wrap guard-grid">
@@ -15,7 +15,7 @@ $dial = 'https://dial.to/?action=solana-action:' . rawurlencode($blinkApi);
     <h2 class="panel-title">Check a buy</h2>
     <div class="field">
       <label for="g-q">Token to buy</label>
-      <input id="g-q" name="q" type="text" data-suggest="token" data-suggest-pick="submit" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="JUP, BONK or a mint address" value="<?= e($mint) ?>" required aria-describedby="g-msg">
+      <input id="g-q" name="q" type="text" data-suggest="token" data-suggest-pick="submit" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="JUP, BONK or a token address" value="<?= e($mint) ?>" required aria-describedby="g-msg">
     </div>
     <div class="field">
       <label for="g-amount">SOL to spend</label>
@@ -51,7 +51,7 @@ $dial = 'https://dial.to/?action=solana-action:' . rawurlencode($blinkApi);
   <div class="use-grid use-grid-3">
     <form class="panel" data-order-form="/api/orders/limit" novalidate>
       <h3 class="panel-title"><?= icon('clock') ?> Limit buy</h3>
-      <div class="field"><label for="o-l-mint">Token mint address</label><input id="o-l-mint" name="mint" type="text" data-suggest="token" data-suggest-pick="fill" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="44" value="<?= e($mint) ?>" placeholder="Mint address" required></div>
+      <div class="field"><label for="o-l-mint">Token address</label><input id="o-l-mint" name="mint" type="text" data-suggest="token" data-suggest-pick="fill" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="44" value="<?= e($mint) ?>" placeholder="Token address" required></div>
       <div class="field"><label for="o-l-amt">SOL to spend</label><div class="suffix"><input id="o-l-amt" name="amount" type="number" inputmode="decimal" min="0.05" max="100" step="0.01" value="0.5" required><span>SOL</span></div></div>
       <div class="field"><label for="o-l-px">Buy when the price reaches</label><div class="suffix"><input id="o-l-px" name="price" type="number" inputmode="decimal" min="0" step="any" placeholder="0.0123" required><span>USD</span></div></div>
       <button type="submit" class="btn btn-secondary btn-block"><?= icon('wallet') ?><span>Connect wallet and place</span></button>
@@ -59,7 +59,7 @@ $dial = 'https://dial.to/?action=solana-action:' . rawurlencode($blinkApi);
     </form>
     <form class="panel" data-order-form="/api/orders/dca" novalidate>
       <h3 class="panel-title"><?= icon('refresh-cw') ?> DCA from USDC</h3>
-      <div class="field"><label for="o-d-mint">Token mint address</label><input id="o-d-mint" name="mint" type="text" data-suggest="token" data-suggest-pick="fill" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="44" value="<?= e($mint) ?>" placeholder="Mint address" required></div>
+      <div class="field"><label for="o-d-mint">Token address</label><input id="o-d-mint" name="mint" type="text" data-suggest="token" data-suggest-pick="fill" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="44" value="<?= e($mint) ?>" placeholder="Token address" required></div>
       <div class="field"><label for="o-d-total">USDC in total</label><div class="suffix"><input id="o-d-total" name="total" type="number" inputmode="decimal" min="100" step="1" value="200" required><span>USDC</span></div></div>
       <div class="field-row">
         <div class="field"><label for="o-d-n">Orders</label><input id="o-d-n" name="n" type="number" inputmode="numeric" min="2" max="30" step="1" value="4" required></div>

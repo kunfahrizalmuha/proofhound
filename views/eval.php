@@ -17,7 +17,8 @@ $expectLabel = ['pass' => 'Must pass', 'flag' => 'Must be caught', 'none' => 'No
 ?>
 <section class="page-head wrap">
   <h1>Honesty test</h1>
-  <p class="lead">Proofhound claims that every number it writes traces to a source. This page tests the claim. The verifier is attacked with sentences built from a real report's ledger, and the language model, when configured, is asked questions that invite it to invent numbers. Failures are shown, not hidden.</p>
+  <p class="lead">Can Proofhound be tricked into writing a number it cannot back up? This page tries, and shows every result, failures included.</p>
+  <p class="small muted">How: the verifier is attacked with sentences built from a real report's ledger, and the language model, when configured, is asked questions that invite it to invent numbers.</p>
   <div class="status-row">
     <?php if (!empty($A['ok'])): ?><span class="status-item"><?= icon('flask-conical') ?><span>Last run <?= e(ago($A['at'])) ?> on <a href="/r/<?= e($A['report']) ?>">a <?= e(strtoupper((string) $A['symbol'])) ?> report</a></span></span><?php endif; ?>
   </div>

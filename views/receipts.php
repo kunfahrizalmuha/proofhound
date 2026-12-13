@@ -3,7 +3,8 @@ use Proofhound\Solana;
 ?>
 <section class="page-head wrap">
   <h1>Receipts on Solana</h1>
-  <p class="lead">When a report is saved, the agent hashes its content (memo, checks, every evidence value and every API call) and writes the hash to Solana in a Memo transaction signed with its own key. Anyone can fetch the transaction and recompute the hash to prove the report was not edited afterwards.</p>
+  <p class="lead">Every report is sealed on Solana when it is written, so nobody, not even Proofhound, can change it later without it showing. Paste a receipt below to check one.</p>
+  <p class="small muted">How: the agent hashes the report's content (memo, checks, every evidence value and every API call) and writes that fingerprint to Solana in a Memo transaction signed with its own key. Anyone can fetch the transaction and recompute the hash.</p>
 </section>
 
 <section class="wrap receipts-grid">
@@ -11,7 +12,7 @@ use Proofhound\Solana;
     <h2 class="panel-title">Was a report changed?</h2>
     <div class="field">
       <label for="v-sig">Transaction signature</label>
-      <input id="v-sig" name="sig" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" placeholder="5Kd3…" required aria-describedby="v-msg">
+      <input id="v-sig" name="sig" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" placeholder="5Kd3..." required aria-describedby="v-msg">
       <p class="field-msg" id="v-msg" role="status" aria-live="polite"></p>
     </div>
     <button type="submit" class="btn btn-primary btn-block"><?= icon('shield-check') ?><span>Check on Solana</span></button>

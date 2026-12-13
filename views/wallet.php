@@ -1,14 +1,14 @@
 <?php use Proofhound\View; ?>
 <section class="page-head wrap">
   <h1>Wallet scan</h1>
-  <p class="lead">A safety check for any Solana wallet. The agent values every position, tests the wallet against your safety rules, checks whether the creators of its largest tokens can still print or freeze them (mint and freeze authority), and drafts a rebalance priced on Jupiter.</p>
+  <p class="lead">Check any Solana wallet: what it holds and what it is worth, which of its tokens could still be printed or frozen by their creators, and what to sell to stay within your own safety rules. Nothing is moved.</p>
 </section>
 
 <section class="wrap wallet-grid">
   <form class="panel wallet-form" data-wallet-form novalidate>
     <h2 class="panel-title">Choose a wallet</h2>
     <div class="connect" data-connect-area>
-      <p class="muted small" data-connect-none>Looking for a Solana wallet in this browser…</p>
+      <p class="muted small" data-connect-none>Looking for a Solana wallet in this browser...</p>
     </div>
     <p class="or"><span>or paste any address</span></p>
     <div class="field">

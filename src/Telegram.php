@@ -2653,26 +2653,8 @@ class Telegram
     // The words the reports use, explained for people new to crypto.
     private static function wordsScreen($runId = null): array
     {
-        $w = [
-            ['Tiny prices', "\$0.0\u{2085}1902 is short for \$0.000001902: the small number counts the zeros after the decimal point."],
-            ['Market cap', 'the price times the number of tokens in circulation. FDV counts every token that will ever exist.'],
-            ['Liquidity', 'the money sitting in trading pools. When it is low, your own sale moves the price a lot, and a big sale may not go through.'],
-            ['Volume', 'how much was bought and sold in a period.'],
-            ['Holders', 'the wallets that own the token. If a few wallets own most of it, they can crash the price by selling.'],
-            ['Create more tokens (mint authority)', 'if the creator kept this right, they can print new tokens and make yours worth less.'],
-            ['Freeze (freeze authority)', 'if the creator kept this right, they can lock the tokens in your wallet so you cannot sell.'],
-            ['Honeypot', 'a token built so you can buy it but not sell it.'],
-            ['Buying and selling right away', 'what you would lose by buying and selling at once, from fees and from moving the price. A high number means selling is expensive.'],
-            ['Graduation', 'launchpad tokens, such as Pump.fun ones, start on a simple price curve. When enough is bought, they move to a normal trading pool.'],
-            ['Sniper', 'a wallet, usually a bot, that bought the moment the token launched.'],
-            ['Bundle', 'many wallets buying together right at launch, often run by one person to hide how much they own.'],
-            ['Rug pull', 'the people behind a token pull the money out or dump their tokens, and the price collapses.'],
-            ['Stablecoin', 'a token meant to stay at $1, such as USDC.'],
-            ['SOL', 'the coin of the Solana network. You need a little of it to pay fees.'],
-            ['Limit order and DCA', 'a limit order buys when the price reaches your target. DCA buys a fixed amount on a schedule.'],
-            ['Risk score', '0 to 100 from my checks, higher is riskier: ' . self::LEVEL['Low'] . ' Low, ' . self::LEVEL['Moderate'] . ' Moderate, ' . self::LEVEL['High'] . ' High, ' . self::LEVEL['Critical'] . ' Critical.'],
-            ['Market mood', 'risk-on means buyers are confident. Risk-off means the market is falling, and the practice robots stop buying.'],
-        ];
+        // The same explanations as the website's /words and its tap-to-explain words (src/Glossary.php).
+        $w = Glossary::forBot();
         $L = ["\u{1F4D6} <b>Words explained</b>", ''];
         foreach ($w as $x) {
             $L[] = '<b>' . self::h($x[0]) . '</b>: ' . self::h($x[1]);

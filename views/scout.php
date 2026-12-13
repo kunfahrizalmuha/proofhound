@@ -5,7 +5,7 @@ $interval = (int) env('SCOUT_INTERVAL_MIN', 20);
 ?>
 <section class="page-head wrap">
   <h1>New tokens, checked</h1>
-  <p class="lead">Every <?= $interval ?> minutes the agent pulls the newest Solana pools from the CoinGecko megafilter, reads each token's mint on Solana, and keeps or drops it with a written reason for every decision. Nobody presses a button.</p>
+  <p class="lead">Every <?= $interval ?> minutes Proofhound looks at the newest tokens on Solana and keeps the few that pass its safety checks, with a written reason for each one it drops. Nobody presses a button.</p>
   <div class="status-row">
     <span class="status-item"><?= icon('clock') ?><span>Last run <?= $last ? '<time datetime="' . e(iso_time($last)) . '">' . e(ago($last)) . '</time>' : 'not yet' ?></span></span>
     <span class="status-item"><?= icon('refresh-cw') ?><span>Runs every <?= $interval ?> minutes</span></span>
@@ -21,12 +21,12 @@ $interval = (int) env('SCOUT_INTERVAL_MIN', 20);
 
 <?php if ($latest): ?>
 <div class="wrap section-head tight"><h2>Latest brief</h2></div>
-<?php View::inc('report', ['rep' => $latest]); ?>
+<?php View::inc('report', ['rep' => $latest, 'embedded' => true]); ?>
 <?php else: ?>
 <section class="wrap empty-state">
   <?= icon('radar', 'empty-icon') ?>
   <h2>No new-token report yet</h2>
-  <p class="muted">The first run starts on the next page view after the schedule is due, or press “Check new tokens now”.</p>
+  <p class="muted">The first run starts on the next page view after the schedule is due, or press "Check new tokens now".</p>
 </section>
 <?php endif; ?>
 

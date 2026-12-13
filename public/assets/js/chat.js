@@ -132,7 +132,7 @@
     var c = state.chats.filter(function (x) { return x.id === state.chat.id; })[0];
     if (!c) { c = state.chat; state.chats.unshift(c); }
     c.updated_at = Math.floor(Date.now() / 1000);
-    if (title && (!c.title || c.title === 'New chat')) { c.title = title.length > 60 ? title.slice(0, 59) + '…' : title; state.chat.title = c.title; setTitle(); }
+    if (title && (!c.title || c.title === 'New chat')) { c.title = title.length > 60 ? title.slice(0, 59) + '...' : title; state.chat.title = c.title; setTitle(); }
     state.chats = [c].concat(state.chats.filter(function (x) { return x !== c; }));
     renderList();
   }
@@ -160,7 +160,7 @@
   function open(id) {
     clear(el.thread);
     setEmpty(false);
-    el.thread.appendChild(h('li', { cls: 'msg msg-event msg-loading' }, h('p', null, icon('loader-circle', 'chat-spin'), h('span', { text: 'Opening the chat…' }))));
+    el.thread.appendChild(h('li', { cls: 'msg msg-event msg-loading' }, h('p', null, icon('loader-circle', 'chat-spin'), h('span', { text: 'Opening the chat...' }))));
     return api('GET', '/api/chat/' + id).then(function (j) {
       state.chat = j.chat;
       LS.set('ph_chat_active', id);
@@ -210,7 +210,7 @@
   function linkify(text) {
     var p = h('p');
     String(text).split(/(https:\/\/[^\s]+)/).forEach(function (part, i) {
-      if (i % 2) p.appendChild(h('a', { href: part, target: '_blank', rel: 'noopener', text: part.replace(/^https:\/\//, '').slice(0, 42) + (part.length > 50 ? '…' : '') }));
+      if (i % 2) p.appendChild(h('a', { href: part, target: '_blank', rel: 'noopener', text: part.replace(/^https:\/\//, '').slice(0, 42) + (part.length > 50 ? '...' : '') }));
       else if (part) p.appendChild(document.createTextNode(part));
     });
     return p;
@@ -226,6 +226,7 @@
       var body = h('div', { cls: 'msg-body' });
       body.innerHTML = m.html || ''; // our own server-rendered, escaped HTML with evidence tags
       if (PH.initCharts) PH.initCharts(body);
+      if (PH.glossary) PH.glossary(body);
       var col = h('div', { cls: 'msg-col' }, body);
       var foot = h('div', { cls: 'msg-foot' });
       if (m.grounding && m.grounding.total) foot.appendChild(h('span', { cls: 'msg-traced' }, icon('shield-check'), h('span', { text: m.grounding.grounded + ' of ' + m.grounding.total + ' numbers traced' })));

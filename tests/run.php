@@ -184,6 +184,7 @@ $L6 = new Ledger();
 $c6 = $L6->addCall(['source' => 'x', 'label' => 't', 'endpoint' => '/x', 'url' => 'u', 'status' => 200, 'ok' => true, 'ms' => 1, 'cached' => false, 'fetched_at' => 'now', 'age' => 0], []);
 $e6 = $L6->add($c6, 'Liq', 74000000, 'usd_c', 'a');
 t('verifier: a shortened address is not a ratio (regression: 89x8...)', Verifier::check("Another token (89x8\u{2026}wYkP) has \$74M [$e6].", $L6)['ok']);
+t('verifier: a shortened address is not a ratio (three dots)', Verifier::check("Another token (89x8...wYkP) has \$74M [$e6].", $L6)['ok']);
 t('verifier: an invented ratio is still caught', !Verifier::check('It moved 89x overnight.', $L6)['ok']);
 if (function_exists('gmp_init')) {
     t('Pyth SOL/USD price account matches mainnet', \Proofhound\Pyth::account('SOL') === '7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE');
@@ -583,6 +584,15 @@ t('agents: a typed sentence becomes the argument, a bare one stays', \Proofhound
 t('agents: "Whale watch on BONK" asks about BONK, not about "watch"', \Proofhound\Skills\Registry::argFrom('Whale watch on BONK', $rg('whales')) === 'BONK');
 $llmErr = \Proofhound\Llm::plainError(429, 'Rate limit reached for model x in organization `org_01abcDEF` on tokens per day (TPD)');
 t('model errors: plain words, no account id', strpos($llmErr, 'daily limit') !== false && strpos($llmErr, 'org_') === false && strpos(\Proofhound\Llm::plainError(400, 'bad org_9zz https://x.y'), 'org_') === false);
+
+// Words explained: one list for the website, the /words page and the bot, in plain keyboard characters.
+$gl = \Proofhound\Glossary::WORDS;
+$glBad = array_filter($gl, function ($w) { return $w[0] === '' || strlen($w[1]) < 20 || preg_match('/[\x{2014}\x{2013}\x{2026}\x{201C}\x{201D}\x{2018}\x{2019}]/u', $w[0] . $w[1] . implode(' ', $w[2])); });
+t('words: every entry has a title and a sentence, with no AI-alphabet characters', count($gl) >= 40 && !$glBad, implode(',', array_keys($glBad)));
+t('words: the bot keeps its 18 entries, the page gets every entry that can be found in text', count(\Proofhound\Glossary::forBot()) === 18 && count(\Proofhound\Glossary::forPage()) === count(array_filter($gl, function ($w) { return (bool) $w[2]; })));
+$glWords = [];
+foreach ($gl as $k => $w) { foreach ($w[2] as $x) { $glWords[strtolower($x)][] = $k; } }
+t('words: no word on a page points to two explanations', !array_filter($glWords, function ($ks) { return count($ks) > 1; }), json_encode(array_filter($glWords, function ($ks) { return count($ks) > 1; })));
 
 // Chat: the wallet tools exist only in a chat that knows a wallet, and chat answers never reach public lists.
 $tn = function (array $opt) {

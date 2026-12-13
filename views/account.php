@@ -7,12 +7,12 @@ $picks = ['BONK', 'JUP', 'WIF', 'PENGU', 'USDC', 'SOL'];
     <a href="#demo" data-mode="demo"><?= icon('flask-conical') ?><span>Practice account</span></a>
     <a href="#mainnet" data-mode="mainnet"><?= icon('zap') ?><span>Your own wallet</span></a>
   </nav>
-  <p class="lead" data-lead="demo">Practice with pretend SOL and USDC. Prices, Jupiter quotes and every check are real; swaps settle here as a dry run, so nothing is signed or sent and no devnet is involved.</p>
-  <p class="lead" data-lead="mainnet" hidden>Use your own wallet on Solana mainnet. Connect Phantom, Solflare or Backpack, or create a wallet in this browser. Proofhound builds and checks each transaction; your wallet signs it, and your key never reaches the server.</p>
+  <p class="lead" data-lead="demo">Practise buying and selling with pretend money: 10 SOL and 1,000 USDC to start. Prices and safety checks are real, the trades are not, so you cannot lose anything.</p>
+  <p class="lead" data-lead="mainnet" hidden>Use your own Solana wallet with real money. Connect Phantom, Solflare or Backpack, or create a wallet in this browser. Proofhound checks every trade first; only your wallet can approve it, and your key never leaves your device.</p>
 </section>
 
 <section class="wrap acct" data-account aria-live="polite">
-  <div class="acct-loading" data-acct-loading><span class="spinner" aria-hidden="true"></span><span>Loading your account&hellip;</span></div>
+  <div class="acct-loading" data-acct-loading><span class="spinner" aria-hidden="true"></span><span>Loading your account...</span></div>
 
   <!-- Practice account -->
   <div data-pane="demo" hidden>

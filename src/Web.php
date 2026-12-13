@@ -37,6 +37,8 @@ class Web
             } elseif ($path === '/reports') {
                 $rk = isset($_GET['kind']) && in_array($_GET['kind'], ['token', 'move', 'scout', 'trade', 'brief'], true) ? (string) $_GET['kind'] : '';
                 View::page('reports', ['rows' => Store::recent(60, $rk !== '' ? $rk : null), 'filter' => $rk], ['title' => 'Reports: every report the agent wrote | Proofhound', 'description' => 'Every Proofhound report, newest first: token checks, price moves, new tokens, robot decisions and market summaries, each with its figures traced.', 'path' => '/reports', 'noindex' => $rk !== '']);
+            } elseif ($path === '/words') {
+                View::page('words', [], ['title' => 'Words explained: crypto terms in plain English | Proofhound', 'description' => 'Liquidity, honeypot, mint authority, rug pull, whale, market cap and the other words Proofhound uses, each explained in one plain sentence.', 'path' => '/words']);
             } elseif ($path === '/menu') {
                 View::page('menu', [], ['title' => 'Every feature of Proofhound, in plain words | Proofhound', 'description' => 'Everything Proofhound can do, grouped by what you want to do: check a token, buy and sell with a check first, wallets, the market, alerts, robots and more.', 'path' => '/menu']);
             } elseif ($path === '/scout') {
@@ -604,7 +606,7 @@ class Web
     {
         header('Content-Type: application/xml; charset=utf-8');
         $b = base_url();
-        $urls = array_merge(['/', '/skills', '/account', '/menu', '/market', '/reports', '/auto'], array_map(function ($x) {
+        $urls = array_merge(['/', '/skills', '/account', '/menu', '/market', '/reports', '/auto', '/words'], array_map(function ($x) {
             return '/skills/' . $x;
         }, array_keys(Catalog::all())), [ '/trader', '/trader?book=ai', '/guard', '/scout', '/watch', '/wallet', '/smart', '/receipts', '/agent', '/track', '/eval', '/pay', '/tour', '/method', '/oracle']);
         echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";

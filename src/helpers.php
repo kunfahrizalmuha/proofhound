@@ -248,7 +248,7 @@ function short_addr($a, int $head = 4, int $tail = 4): string
     if (strlen($a) <= $head + $tail + 1) {
         return $a;
     }
-    return substr($a, 0, $head) . "\u{2026}" . substr($a, -$tail);
+    return substr($a, 0, $head) . '...' . substr($a, -$tail);
 }
 
 function ago($ts): string

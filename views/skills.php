@@ -19,8 +19,8 @@ uksort($cats, function ($a, $b) use ($order) {
 });
 ?>
 <section class="page-head wrap">
-  <h1>Every agent and feature</h1>
-  <p class="lead"><?= count($entries) ?> agents and features, A to Z, each with a guide. Every one reads CoinGecko, and Solana and Jupiter where it matters, and answers with a report in which every figure is traced to its source. Run them here, in the <a href="/telegram">Telegram bot</a>, from another AI agent over MCP, or just <a href="/skills/operator-agent">ask a question</a> in your own words. This list builds itself: a new agent appears here the moment it is added.</p>
+  <h1>Agents and features, A to Z</h1>
+  <p class="lead">Looking for something to do? <a href="/menu">All features</a> groups the same list by what you want to do. This page is the A to Z index: <?= count($entries) ?> agents and features, each with a guide. Every one reads CoinGecko, and Solana and Jupiter where it matters, and answers with a report in which every figure is traced to its source. Run them here, in the <a href="/telegram">Telegram bot</a>, from another AI agent over MCP, or just <a href="/skills/operator-agent">ask a question</a> in your own words. This list builds itself: a new agent appears here the moment it is added.</p>
 </section>
 
 <section class="wrap sk" data-sk aria-label="All agents and features">

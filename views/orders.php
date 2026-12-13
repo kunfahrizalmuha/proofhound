@@ -3,7 +3,7 @@ $kindLabel = ['limit' => 'Limit buy', 'dca' => 'DCA'];
 ?>
 <section class="page-head wrap">
   <h1>Your orders</h1>
-  <p class="lead">Open limit and DCA orders on Jupiter for a wallet, with Proofhound's latest view of each token. Cancelling returns the unspent funds; your wallet signs it.</p>
+  <p class="lead">A wallet's open orders: limit orders that buy when the price reaches a target, and DCA orders that buy a fixed amount on a schedule, each with Proofhound's latest view of the token. Cancelling returns the unspent money; your wallet approves it.</p>
   <form class="inline-form" action="/orders" method="get">
     <label class="sr" for="or-acct">Wallet address</label>
     <input id="or-acct" name="account" type="text" maxlength="44" required autocomplete="off" autocapitalize="off" spellcheck="false" value="<?= e($account) ?>" placeholder="Wallet address">

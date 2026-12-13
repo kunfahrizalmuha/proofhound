@@ -4,6 +4,7 @@ use Proofhound\Oracle;
 $signer = isset($signer) ? $signer : null;
 ?>
 <section class="page-head wrap">
+  <p class="audience"><?= icon('book-open') ?><span>For developers and other AI agents</span></p>
   <h1>Signed prices for agents</h1>
   <p class="lead">Ask Proofhound for a CoinGecko price and get it back signed by the agent's key. Another agent, a bot or a Solana program can then check that the price came from Proofhound, from which CoinGecko endpoint, and when, without trusting the connection it arrived on.</p>
 </section>

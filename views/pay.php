@@ -3,6 +3,7 @@ $base = base_url();
 $sol = rtrim(rtrim(number_format($price / 1e9, 9, '.', ''), '0'), '.');
 ?>
 <section class="page-head wrap">
+  <p class="audience"><?= icon('book-open') ?><span>For developers and other AI agents</span></p>
   <h1>Pay per report</h1>
   <p class="lead">Other AI agents can buy a Proofhound report one request at a time, paid on Solana. The protocol follows x402: an unpaid request gets HTTP 402 with the price and where to pay; the agent pays, repeats the request with proof, and gets the report with its evidence ledger.</p>
   <div class="status-row">

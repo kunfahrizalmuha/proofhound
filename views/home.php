@@ -4,15 +4,15 @@ use Proofhound\Markdown;
 <section class="hero wrap">
   <div class="hero-main">
     <h1 class="display">Check any Solana token before you buy, with a receipt for every number</h1>
-    <p class="lead">Paste a ticker, mint address or wallet. Proofhound pulls live CoinGecko market and onchain data, reads the mint on Solana, prices a real trade on Jupiter, then writes a report where each figure links to the response it came from.</p>
+    <p class="lead">Type a token's name or paste its address. In a few seconds you get a plain answer: is it safe, what could go wrong, and where every number came from.</p>
     <form class="ask" action="/" method="get" data-run-form>
       <label class="ask-label" for="ask-q">What should the agent check?</label>
       <div class="ask-row">
-        <input id="ask-q" name="q" type="text" data-suggest="token" data-suggest-pick="run" data-suggest-single inputmode="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="BONK, a mint address, or “why did WIF move?”" value="<?= e($q) ?>" required>
+        <input id="ask-q" name="q" type="text" data-suggest="token" data-suggest-pick="run" data-suggest-single inputmode="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" placeholder="BONK, a token address, or a question" value="<?= e($q) ?>" required>
         <button type="submit" class="btn btn-primary" data-run-btn><?= icon('search') ?><span>Check</span></button>
       </div>
       <p class="tour-link"><a class="link-arrow" href="/tour">New here? Take the 3-minute tour <?= icon('arrow-up-right') ?></a> <a class="link-arrow" href="<?= e(\Proofhound\Telegram::link()) ?>" target="_blank" rel="noopener">Every feature is also in Telegram <?= icon('send') ?></a></p>
-      <p class="ask-hint" id="ask-hint">Start typing a token and pick it from the list. Takes a few seconds. Ask “why did X move?”, compare with “A vs B”, check a buy with “check a 1 SOL buy of X”, or paste a wallet to scan it.</p>
+      <p class="ask-hint" id="ask-hint">Pick a token from the list as you type. You can also ask a question such as why did WIF move today, compare two tokens with BONK vs WIF, or paste a wallet address to scan it.</p>
       <div class="examples" aria-label="Examples">
         <button type="button" class="chip" data-example="BONK">BONK</button>
         <button type="button" class="chip" data-example="Why did WIF move today?">Why did WIF move today?</button>

@@ -127,7 +127,7 @@
     if (d < 86400) return Math.floor(d / 3600) + 'h ago';
     return Math.floor(d / 86400) + 'd ago';
   }
-  function shortAddr(a, l, r) { a = String(a || ''); l = l || 4; r = r || 4; return a.length <= l + r + 1 ? a : a.slice(0, l) + '…' + a.slice(-r); }
+  function shortAddr(a, l, r) { a = String(a || ''); l = l || 4; r = r || 4; return a.length <= l + r + 1 ? a : a.slice(0, l) + '...' + a.slice(-r); }
   function isSolAddress(s) { return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s); }
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   function utcDate(ts, withTime) {
@@ -281,19 +281,21 @@
   if (featSearch && featScope) featSearch.addEventListener('input', function () { filterFeat(featScope, featSearch.value); });
 
   // ---------- theme ----------
-  var themeBtn = $('.theme-toggle');
-  if (themeBtn) {
-    themeBtn.addEventListener('click', function () {
-      var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
-      root.setAttribute('data-theme', next);
-      doc.cookie = 'ph_theme=' + next + ';path=/;max-age=31536000;samesite=lax';
-      var meta = $('meta[name="theme-color"]');
-      if (meta) meta.setAttribute('content', next === 'light' ? '#f8fbf9' : '#0a100d');
-      themeBtn.setAttribute('aria-label', next === 'light' ? 'Switch to dark theme' : 'Switch to light theme');
-      var use = themeBtn.querySelector('use');
+  // The header button, and on phones the one in the Menu (the header has no room for it there).
+  doc.addEventListener('click', function (e) {
+    var tb = e.target.closest && e.target.closest('[data-theme-toggle]');
+    if (!tb) return;
+    var next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
+    doc.cookie = 'ph_theme=' + next + ';path=/;max-age=31536000;samesite=lax';
+    var meta = $('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', next === 'light' ? '#f8fbf9' : '#0a100d');
+    $$('.theme-toggle').forEach(function (b) {
+      b.setAttribute('aria-label', next === 'light' ? 'Switch to dark theme' : 'Switch to light theme');
+      var use = b.querySelector('use');
       if (use) use.setAttribute('href', next === 'light' ? '#i-moon' : '#i-sun');
     });
-  }
+  });
 
   // ---------- copy ----------
   function copyText(text) {
@@ -332,7 +334,7 @@
     if (panel.getAttribute('data-loaded') === '1' || b.getAttribute('aria-busy') === 'true') return;
     var out = $('[data-post-body]', panel);
     clear(out);
-    out.appendChild(h('p', { cls: 'post-status' }, icon('loader-circle', 'post-spin'), h('span', { text: 'Writing the post and checking every number against the report…' })));
+    out.appendChild(h('p', { cls: 'post-status' }, icon('loader-circle', 'post-spin'), h('span', { text: 'Writing the post and checking every number against the report...' })));
     b.setAttribute('aria-busy', 'true');
     api('/api/post/' + encodeURIComponent(b.getAttribute('data-post'))).then(function (j) {
       b.removeAttribute('aria-busy');
@@ -432,7 +434,7 @@
     slipTrigger = btn;
     btn.setAttribute('aria-expanded', 'true');
     var call = ev.call ? L.calls[ev.call] : null;
-    $('.slip-id', slip).textContent = id + ' · ' + (SOURCE[ev.source] || ev.source);
+    $('.slip-id', slip).textContent = id + ', ' + (SOURCE[ev.source] || ev.source);
     var b = $('.slip-body', slip);
     clear(b);
     b.appendChild(h('p', { cls: 'slip-label', text: ev.label }));
@@ -603,7 +605,7 @@
       if (chips) text.appendChild(chips);
       li.appendChild(text);
       li.appendChild(h('span', { cls: 'step-ms', text: s.status === 'running' ? 'working' : (s.ms + ' ms') }));
-      if (s.status === 'running') setStatus(s.label + '…');
+      if (s.status === 'running') setStatus(s.label + '...');
       return li;
     }
     function addCall(c) {
@@ -632,7 +634,7 @@
       (d.options || []).forEach(function (o) {
         var img = o.image && /^https:/.test(o.image) ? h('img', { cls: 'tok', src: o.image, alt: '', width: 28, height: 28, loading: 'lazy', referrerpolicy: 'no-referrer' }) : h('span', { cls: 'tok tok-empty', style: 'width:28px;height:28px' });
         var btn = h('button', { type: 'button', cls: 'choose-opt' }, img,
-          h('span', null, h('span', { cls: 'cell-main', text: o.symbol + (o.listed ? '' : ' (not on CoinGecko index)') }), h('span', { cls: 'cell-sub', text: o.name + ' · ' + shortAddr(o.mint, 5, 5) })),
+          h('span', null, h('span', { cls: 'cell-main', text: o.symbol + (o.listed ? '' : ' (not on CoinGecko index)') }), h('span', { cls: 'cell-sub', text: o.name + ', ' + shortAddr(o.mint, 5, 5) })),
           h('span', { cls: 'num small', text: usd(o.liq, true) + ' liq.' }));
         btn.addEventListener('click', function () { start({ kind: d.intent === 'move' ? 'move' : 'token', mint: o.mint, q: o.symbol }); });
         list.appendChild(btn);
@@ -647,7 +649,7 @@
       cites.forEach(function (c, i) { setTimeout(function () { c.classList.add('cite-on'); }, Math.min(i * 40, 320)); });
     }
     function loadReport(id) {
-      setStatus('Opening the report…');
+      setStatus('Opening the report...');
       loadStart();
       fetch('/r/' + id + '?fragment=1', { headers: { Accept: 'text/html' } }).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -661,6 +663,7 @@
         bindWatchButtons(result);
         revealCites(result);
         buildToc(result);
+        glossary(result);
         fold(true);
         var title = $('.rep-title', result);
         if (history.pushState && body.getAttribute('data-page') === 'home') history.pushState({ report: id }, '', '/r/' + id);
@@ -713,7 +716,7 @@
       el('[data-run-q]').textContent = fixedQ[params.kind] || params.q || shortAddr(params.mint || params.address || '', 6, 6);
       calls = 0;
       el('[data-run-calls]').textContent = '0 API calls';
-      setStatus('Starting…');
+      setStatus('Starting...');
       setBusy(true);
       loadStart();
       t0 = Date.now();
@@ -765,6 +768,100 @@
     return { start: start, available: available };
   })();
 
+  // ---------- words explained: tap a dotted word for a plain explanation ----------
+  // The list comes from src/Glossary.php (the same one the bot's /words and the /words page use). In each part
+  // of a page, the first use of each word becomes a button; tapping it opens a short explanation.
+  var WORDS = null;
+  try { WORDS = JSON.parse(($('#ph-words') || {}).textContent || 'null'); } catch (e) { WORDS = null; }
+  var TERM_SKIP = 'a, button, code, pre, kbd, .cite, .mono, input, textarea, select, label, h1, h2, h3, h4, h5, summary, header, nav, .tabbar, .mega, .term, .chip, .pill, .badge, .decision, script, style, svg, time, th, [data-no-terms], .words-page, .ask, .suggest, .term-pop, .foot, .acct-pill, .rep-kind, .cell-main, .cell-sub, .kpi, .page-links, .run, .trace, .msg-user, .page-search, dialog';
+  var termEntries = WORDS ? Object.keys(WORDS).map(function (k) {
+    var ws = WORDS[k][2].slice().sort(function (a, b) { return b.length - a.length; });
+    var re = new RegExp('(^|[^A-Za-z0-9-])(' + ws.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')(?![A-Za-z0-9-])', 'i');
+    return { key: k, re: re, len: ws[0].length };
+  }).sort(function (a, b) { return b.len - a.len; }) : [];
+  function glossary(root) {
+    if (!root || !termEntries.length) return;
+    var walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+      if (!n.nodeValue || n.nodeValue.trim().length < 2) return NodeFilter.FILTER_REJECT;
+      var p = n.parentElement;
+      return p && !p.closest(TERM_SKIP) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    } });
+    var nodes = [], marked = 0;
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    marked = $$('.term', root).length;
+    termEntries.forEach(function (e) {
+      if (marked >= 30 || root.querySelector('.term[data-term="' + e.key + '"]')) return;
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (!n.parentNode) continue;
+        var m = e.re.exec(n.nodeValue);
+        if (!m) continue;
+        var at = m.index + m[1].length;
+        var word = n.splitText(at);
+        var rest = word.splitText(m[2].length);
+        var b = h('button', { type: 'button', cls: 'term', 'data-term': e.key, 'aria-haspopup': 'dialog', 'aria-expanded': 'false', text: m[2] });
+        word.parentNode.replaceChild(b, word);
+        nodes.splice(i + 1, 0, rest);
+        marked++;
+        break;
+      }
+    });
+  }
+  var termPop = null, termFrom = null;
+  function closeTerm(focusBack) {
+    if (!termPop || termPop.hidden) return;
+    termPop.hidden = true;
+    if (termFrom) { termFrom.setAttribute('aria-expanded', 'false'); if (focusBack) termFrom.focus(); }
+    termFrom = null;
+  }
+  function openTerm(btn) {
+    var w = WORDS && WORDS[btn.getAttribute('data-term')];
+    if (!w) return;
+    if (!termPop) {
+      termPop = h('div', { cls: 'term-pop', role: 'dialog', 'aria-labelledby': 'term-pop-h', hidden: true },
+        h('div', { cls: 'term-pop-top' }, h('p', { cls: 'term-pop-h', id: 'term-pop-h' }), h('button', { type: 'button', cls: 'icon-btn sm', 'aria-label': 'Close the explanation', 'data-term-close': '' }, icon('x'))),
+        h('p', { cls: 'term-pop-b' }),
+        h('a', { cls: 'term-pop-more', href: '/words' }, 'All words explained'));
+      doc.body.appendChild(termPop);
+    }
+    if (termFrom) termFrom.setAttribute('aria-expanded', 'false');
+    termFrom = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    $('.term-pop-h', termPop).textContent = w[0];
+    $('.term-pop-b', termPop).textContent = w[1];
+    $('.term-pop-more', termPop).setAttribute('href', '/words#w-' + btn.getAttribute('data-term'));
+    termPop.hidden = false;
+    // Wide screens: under the word. Phones: a sheet above the tab bar (CSS), so it never covers the word's line.
+    if (window.matchMedia('(min-width: 641px)').matches) {
+      var r = btn.getBoundingClientRect(), pw = termPop.offsetWidth;
+      termPop.style.left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left + window.scrollX - 16)) + 'px';
+      termPop.style.top = (r.bottom + window.scrollY + 8) + 'px';
+    } else {
+      termPop.style.left = '';
+      termPop.style.top = '';
+    }
+    $('[data-term-close]', termPop).focus({ preventScroll: true });
+  }
+  doc.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('.term');
+    if (t) { e.preventDefault(); if (termFrom === t && !termPop.hidden) closeTerm(false); else openTerm(t); return; }
+    if (termPop && !termPop.hidden && (e.target.closest('[data-term-close]') || !e.target.closest('.term-pop'))) closeTerm(!!e.target.closest('[data-term-close]'));
+  });
+  doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeTerm(true); });
+  glossary($('main'));
+  // The /words page: search the list.
+  var wordsSearch = $('[data-words-search]');
+  if (wordsSearch) wordsSearch.addEventListener('input', function () {
+    var q = wordsSearch.value.trim().toLowerCase(), any = false;
+    $$('[data-words-group]').forEach(function (g) {
+      var shown = 0;
+      $$('[data-words-item]', g).forEach(function (it) { var ok = !q || it.getAttribute('data-text').indexOf(q) !== -1; it.hidden = !ok; if (ok) shown++; });
+      g.hidden = !shown;
+      if (shown) any = true;
+    });
+    $('[data-words-none]').hidden = any;
+  });
+
   // ---------- report contents: a list of the sections, each a jump link ----------
   function buildToc(ctx) {
     $$('.report', ctx).forEach(function (rep) {
@@ -796,8 +893,10 @@
           h('summary', null, icon('list-ordered'), h('span', { text: 'Contents' }), h('span', { cls: 'toc-n', text: heads.length + ' sections' })),
           list));
       nav.setAttribute('aria-label', 'Contents of this report');
-      var grid = $('.rep-grid', rep);
-      if (grid) grid.parentNode.insertBefore(nav, grid);
+      // After the answer and its next steps, never before them.
+      var slot = $('[data-toc-slot]', rep), grid = $('.rep-grid', rep);
+      if (slot) slot.appendChild(nav);
+      else if (grid) grid.parentNode.insertBefore(nav, grid);
     });
   }
   buildToc(doc);
@@ -898,7 +997,7 @@
       var ins = $('[data-pulse-insights]', pulse);
       clear(ins);
       (p.insights || []).slice(0, 5).forEach(function (i) {
-        ins.appendChild(h('li', null, h('p', { cls: 'ins-title', text: i.title }), h('p', { cls: 'ins-desc', text: i.description }), h('p', { cls: 'ins-meta', text: (i.posted_at ? utcDate(i.posted_at) : '') + (i.coins && i.coins.length ? ' · ' + i.coins.slice(0, 3).join(', ') : '') })));
+        ins.appendChild(h('li', null, h('p', { cls: 'ins-title', text: i.title }), h('p', { cls: 'ins-desc', text: i.description }), h('p', { cls: 'ins-meta', text: (i.posted_at ? utcDate(i.posted_at) : '') + (i.coins && i.coins.length ? ', ' + i.coins.slice(0, 3).join(', ') : '') })));
       });
     });
   }
@@ -944,8 +1043,8 @@
       });
       var inv = h('a', { cls: 'icon-btn sm', href: '/?q=' + encodeURIComponent(w.mint), 'aria-label': 'Check ' + w.symbol }, icon('search'));
       list.appendChild(h('div', { cls: 'watch-row' }, img,
-        h('div', null, h('span', { cls: 'cell-main', text: w.symbol + ' · ' + w.name }),
-          h('span', { cls: 'watch-meta', text: 'Alerts at ' + w.rules.move_pct + '% move or ' + w.rules.liq_drop_pct + '% liquidity drop · checked ' + (w.last_check ? ago(w.last_check) : 'soon') }),
+        h('div', null, h('span', { cls: 'cell-main', text: w.symbol + ', ' + w.name }),
+          h('span', { cls: 'watch-meta', text: 'Alerts at ' + w.rules.move_pct + '% move or ' + w.rules.liq_drop_pct + '% liquidity drop, checked ' + (w.last_check ? ago(w.last_check) : 'soon') }),
           h('span', { cls: 'watch-actions' }, inv, del)),
         h('div', { cls: 'watch-price' }, h('strong', { text: usd(now.price) }), h('span', { cls: 'watch-meta' }, chgEl(since), doc.createTextNode(' since added')), h('span', { cls: 'watch-meta', text: 'Liquidity ' + usd(now.liq, true) }))));
     });
@@ -963,7 +1062,7 @@
         var lvl = st.level ? h('span', { cls: 'lvl lvl-' + String(st.level).toLowerCase() }, h('span', { cls: 'lvl-word', text: st.level + ' risk' })) : null;
         wl.appendChild(h('div', { cls: 'wwatch-row' },
           h('div', null, h('span', { cls: 'cell-main mono', text: shortAddr(w.address, 6, 6) }),
-            h('span', { cls: 'watch-meta', text: 'Value ' + usd(st.total, true) + ' · cash buffer ' + w.policy.stable_min + '%, at most ' + w.policy.single_max + '% in one token · checked ' + (w.last_check ? ago(w.last_check) : 'soon') }),
+            h('span', { cls: 'watch-meta', text: 'Value ' + usd(st.total, true) + ', cash buffer ' + w.policy.stable_min + '%, at most ' + w.policy.single_max + '% in one token, checked ' + (w.last_check ? ago(w.last_check) : 'soon') }),
             st.run_id ? h('a', { cls: 'link-arrow', href: '/r/' + st.run_id }, doc.createTextNode('Latest scan '), icon('arrow-up-right')) : null),
           h('div', { cls: 'watch-actions' }, lvl, del)));
       });
@@ -973,22 +1072,22 @@
       clear(cl);
       var cn = $('[data-copy-next]');
       if (cn) cn.textContent = 'Read every ' + r.interval_min + ' minutes';
-      if (!r.copy || !r.copy.length) cl.appendChild(h('p', { cls: 'empty', text: 'You do not follow any wallet’s buys yet.' }));
+      if (!r.copy || !r.copy.length) cl.appendChild(h('p', { cls: 'empty', text: 'You do not follow any wallet\'s buys yet.' }));
       (r.copy || []).forEach(function (c) {
         var del = h('button', { type: 'button', cls: 'icon-btn sm', 'aria-label': 'Stop following the buys of ' + shortAddr(c.wallet) }, icon('trash-2'));
         del.addEventListener('click', function () { api('/api/copy-watch/' + c.id, { method: 'DELETE', headers: watchHeaders() }).then(function (x) { if (x.ok) { toast('Stopped following ' + shortAddr(c.wallet)); loadWatch(); } else toast(x.error || 'Could not remove it. Try again.'); }); });
         cl.appendChild(h('div', { cls: 'wwatch-row' },
-          h('div', null, h('span', { cls: 'cell-main mono', text: c.label ? c.label + ' · ' + shortAddr(c.wallet) : shortAddr(c.wallet, 6, 6) }),
-            h('span', { cls: 'watch-meta', text: (c.last_ts ? 'Last trade seen ' + ago(c.last_ts) : 'First read soon') + ' · checked ' + (c.last_check ? ago(c.last_check) : 'soon') }),
+          h('div', null, h('span', { cls: 'cell-main mono', text: c.label ? c.label + ', ' + shortAddr(c.wallet) : shortAddr(c.wallet, 6, 6) }),
+            h('span', { cls: 'watch-meta', text: (c.last_ts ? 'Last trade seen ' + ago(c.last_ts) : 'First read soon') + ', checked ' + (c.last_check ? ago(c.last_check) : 'soon') }),
             h('a', { cls: 'link-arrow', href: '/?kind=trades&mint=' + encodeURIComponent(c.wallet) }, doc.createTextNode('Its trades '), icon('arrow-up-right'))),
           h('div', { cls: 'watch-actions' }, del)));
       });
     }
-    if (!r.alerts.length) alerts.appendChild(h('p', { cls: 'empty', text: 'No alerts sent yet. When a rule trips, the alert and the agent’s report appear here.' }));
+    if (!r.alerts.length) alerts.appendChild(h('p', { cls: 'empty', text: 'No alerts sent yet. When a rule trips, the alert and the agent\'s report appear here.' }));
     r.alerts.forEach(function (a) {
       alerts.appendChild(h('div', { cls: 'alert-row' }, icon('triangle-alert'),
         h('div', null, h('span', { text: a.message }), h('span', { cls: 'alert-time', text: ago(a.created_at) }),
-          a.run_id ? h('a', { cls: 'link-arrow', href: '/r/' + a.run_id }, doc.createTextNode('Open the agent’s report '), icon('arrow-up-right')) : null)));
+          a.run_id ? h('a', { cls: 'link-arrow', href: '/r/' + a.run_id }, doc.createTextNode('Open the agent\'s report '), icon('arrow-up-right')) : null)));
     });
   }
   function loadWatch() { api('/api/watch', { headers: watchHeaders() }).then(renderWatch); }
@@ -1004,7 +1103,7 @@
       $('#w-q').removeAttribute('aria-invalid');
       var btn = $('button[type="submit"]', wf);
       btn.setAttribute('aria-busy', 'true'); btn.setAttribute('disabled', '');
-      msg.textContent = 'Looking up ' + q + ' on CoinGecko…';
+      msg.textContent = 'Looking up ' + q + ' on CoinGecko...';
       api('/api/watch', { method: 'POST', headers: watchHeaders(), body: JSON.stringify({ q: q, move_pct: +$('#w-move').value || 12, liq_drop_pct: +$('#w-liq').value || 30 }) }).then(function (r) {
         btn.removeAttribute('aria-busy'); btn.removeAttribute('disabled');
         if (r.ok) { msg.textContent = r.symbol + ' added. The agent checks it on its next round.'; msg.className = 'form-msg ok'; $('#w-q').value = ''; loadWatch(); }
@@ -1159,11 +1258,11 @@
     function go(w) {
       btn.setAttribute('aria-busy', 'true'); btn.setAttribute('disabled', '');
       var done = function () { btn.removeAttribute('aria-busy'); btn.removeAttribute('disabled'); };
-      say('Connecting to ' + w.name + '…');
+      say('Connecting to ' + w.name + '...');
       Promise.resolve(w.features['standard:connect'].connect()).catch(function (e) { throw new Error(walletError(e)); }).then(function (res) {
         var acc = (res && res.accounts && res.accounts[0]) || (w.accounts && w.accounts[0]);
         if (!acc) throw new Error('The wallet did not share an account.');
-        say((wait || 'Checking the buy again for ') + shortAddr(acc.address) + '…');
+        say((wait || 'Checking the buy again for ') + shortAddr(acc.address) + '...');
         loadStart();
         return fetch(url, {
           method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ account: acc.address }),
@@ -1172,7 +1271,7 @@
         });
       }).then(function (x) {
         if (!x.ok || !x.j.transaction) throw new Error(x.j.message || x.j.error || 'The check refused to build this trade.');
-        say((x.j.decision ? ({ ALLOW: 'Looks OK to buy', WARN: 'Be careful', BLOCK: 'Do not buy' }[x.j.decision] || x.j.decision) + '. ' : (x.j.message ? x.j.message + ' ' : '')) + 'Approve it in ' + w.name + '…');
+        say((x.j.decision ? ({ ALLOW: 'Looks OK to buy', WARN: 'Be careful', BLOCK: 'Do not buy' }[x.j.decision] || x.j.decision) + '. ' : (x.j.message ? x.j.message + ' ' : '')) + 'Approve it in ' + w.name + '...');
         return Promise.resolve(w.features['solana:signAndSendTransaction'].signAndSendTransaction({ account: x.acc, chain: 'solana:mainnet', transaction: fromB64(x.j.transaction) }))
           .catch(function (e) { throw new Error(walletError(e)); });
       }).then(function (out) {
@@ -1201,7 +1300,7 @@
     var done = function () { btn.removeAttribute('aria-busy'); btn.removeAttribute('disabled'); loadEnd(); };
     btn.setAttribute('aria-busy', 'true'); btn.setAttribute('disabled', '');
     loadStart();
-    say('Practice account: quoting on Jupiter and checking the token' + '…');
+    say('Practice account: quoting on Jupiter and checking the token' + '...');
     var order = /actions\/exit/.test(url)
       ? acctFetch('/api/account').then(function (j) {
           var it = j.exists ? j.portfolio.items.filter(function (x) { return x.mint === mint; })[0] : null;
@@ -1212,7 +1311,7 @@
     order.then(function (body) { return acctFetch('/api/account/swap', body); }).then(function (j) {
       done();
       if (!j.ok) throw new Error(j.error || 'The swap could not be checked.');
-      say(h('span', null, (j.decision === 'EXECUTE' ? '' : 'Not done. ') + j.summary + ' ', h('a', { href: j.url, text: 'Report' }), doc.createTextNode(' · '), h('a', { href: '/account', text: 'Practice account' }), doc.createTextNode('. Switch to Your own wallet there to sign with a real wallet.')), j.decision !== 'EXECUTE');
+      say(h('span', null, (j.decision === 'EXECUTE' ? '' : 'Not done. ') + j.summary + ' ', h('a', { href: j.url, text: 'Report' }), doc.createTextNode(', '), h('a', { href: '/account', text: 'Practice account' }), doc.createTextNode('. Switch to Your own wallet there to sign with a real wallet.')), j.decision !== 'EXECUTE');
       if (window.PH && PH.acctPill) PH.acctPill(true);
     }).catch(function (err) { done(); say(err.message || 'The swap failed.', true); });
   }
@@ -1236,7 +1335,7 @@
     var ww = e.target.closest && e.target.closest('[data-watch-wallet]');
     if (ww && !ww.hasAttribute('disabled')) {
       ww.setAttribute('aria-busy', 'true'); ww.setAttribute('disabled', '');
-      toast('Taking a first scan of this wallet…');
+      toast('Taking a first scan of this wallet...');
       api('/api/watch-wallet', { method: 'POST', headers: watchHeaders(), body: JSON.stringify({ address: ww.getAttribute('data-watch-wallet') }) }).then(function (r) {
         ww.removeAttribute('aria-busy');
         if (r.ok) { var sp = ww.querySelector('span'); if (sp) sp.textContent = 'Alert set'; toast('Alert set for this wallet. Alerts appear on the Alerts page.'); }
@@ -1250,7 +1349,7 @@
       api('/api/copy-watch', { method: 'POST', headers: watchHeaders(), body: JSON.stringify({ wallet: cw.getAttribute('data-copy-watch') }) }).then(function (r) {
         cw.removeAttribute('aria-busy');
         var spans = cw.querySelectorAll('span'), sp = spans[spans.length - 1];
-        if (r.ok) { if (sp) sp.textContent = 'Following its buys'; toast(r.already ? 'You already follow this wallet’s buys.' : 'Following this wallet’s buys. Each new buy is checked first; alerts appear on the Alerts page.'); }
+        if (r.ok) { if (sp) sp.textContent = 'Following its buys'; toast(r.already ? 'You already follow this wallet\'s buys.' : 'Following this wallet\'s buys. Each new buy is checked first; alerts appear on the Alerts page.'); }
         else { cw.removeAttribute('disabled'); toast(r.error || 'Could not follow this wallet.'); }
       });
     }
@@ -1269,17 +1368,17 @@
     var w = list[0];
     btn.setAttribute('aria-busy', 'true'); btn.setAttribute('disabled', '');
     var done = function () { btn.removeAttribute('aria-busy'); btn.removeAttribute('disabled'); loadEnd(); };
-    say('Connecting to ' + w.name + '\u2026');
+    say('Connecting to ' + w.name + '...');
     Promise.resolve(w.features['standard:connect'].connect()).catch(function (e) { throw new Error(walletError(e)); }).then(function (res) {
       var acc = (res && res.accounts && res.accounts[0]) || (w.accounts && w.accounts[0]);
       if (!acc) throw new Error('The wallet did not share an account.');
-      say('Building the proposal for the vault\u2026');
+      say('Building the proposal for the vault...');
       loadStart();
       return fetch('/api/squads/propose', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ multisig: ms, member: acc.address, report: f.getAttribute('data-report') }) })
         .then(readJson).then(function (j) { loadEnd(); return { j: j, acc: acc }; });
     }).then(function (x) {
       if (!x.j.ok) throw new Error(x.j.error || 'Could not build the proposal.');
-      say('Proposal #' + x.j.index + (x.j.vault_matches ? '' : ' (note: this multisig\'s vault is not the wallet in this report)') + '. Approve it in ' + w.name + '\u2026');
+      say('Proposal #' + x.j.index + (x.j.vault_matches ? '' : ' (note: this multisig\'s vault is not the wallet in this report)') + '. Approve it in ' + w.name + '...');
       return Promise.resolve(w.features['solana:signAndSendTransaction'].signAndSendTransaction({ account: x.acc, chain: 'solana:mainnet', transaction: fromB64(x.j.tx) }))
         .catch(function (e) { throw new Error(walletError(e)); }).then(function (out) { return { out: out, j: x.j }; });
     }).then(function (y) {
@@ -1311,7 +1410,7 @@
       var box = h('div', { cls: 'prose' });
       box.innerHTML = r.html; // server-rendered from escaped Markdown
       a.appendChild(box);
-      a.appendChild(h('p', { cls: 'ask-meta', text: (r.mode === 'llm' ? 'Answered by ' + r.model + ' from the ledger' : 'Matched from the ledger without a language model') + ' · ' + r.grounding.grounded + ' of ' + r.grounding.total + ' figures traced' }));
+      a.appendChild(h('p', { cls: 'ask-meta', text: (r.mode === 'llm' ? 'Answered by ' + r.model + ' from the ledger' : 'Matched from the ledger without a language model') + ', ' + r.grounding.grounded + ' of ' + r.grounding.total + ' figures traced' }));
       input.value = '';
     });
   });
@@ -1377,10 +1476,11 @@
     var w = null;
     try { w = JSON.parse(localStorage.getItem('ph_wallet') || 'null'); } catch (e) { w = null; }
     pill.setAttribute('data-mode', m);
-    $('[data-acct-mode]', pill).textContent = m === 'mainnet' ? 'Wallet' : 'Practice';
-    var bal = $('[data-acct-bal]', pill);
-    if (m === 'mainnet') bal.textContent = w ? shortAddr(w.address) : 'Connect';
-    else bal.textContent = c && c.total_sol != null ? (+c.total_sol).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' SOL' : 'Start';
+    // Plain words: "Practice account" until one is open, then its balance; "Connect a wallet" until one is.
+    var bal = $('[data-acct-bal]', pill), modeEl = $('[data-acct-mode]', pill);
+    if (m === 'mainnet') { modeEl.textContent = w ? 'Wallet' : 'Connect a wallet'; bal.textContent = w ? shortAddr(w.address) : ''; }
+    else if (c && c.total_sol != null) { modeEl.textContent = 'Practice'; bal.textContent = (+c.total_sol).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' SOL'; }
+    else { modeEl.textContent = 'Practice account'; bal.textContent = ''; }
     if (refresh && m === 'demo') {
       acctFetch('/api/account').then(function (j) {
         if (!j.exists) return;
@@ -1455,8 +1555,8 @@
       }
       function render(q, data, more) {
         if (!data.length) {
-          if (more) status('Searching Solana tokens…', true);
-          else status('No Solana token matches “' + q + '”. Paste its address instead.');
+          if (more) status('Searching Solana tokens...', true);
+          else status('No Solana token matches "' + q + '". Paste its address instead.');
           return;
         }
         items = data;
@@ -1475,7 +1575,7 @@
           li.addEventListener('click', function () { pick(i); });
           list.appendChild(li);
         });
-        if (more) list.appendChild(h('li', { cls: 'suggest-status', role: 'presentation' }, icon('loader-circle', 'suggest-spin'), h('span', { text: 'Looking for more Solana tokens…' })));
+        if (more) list.appendChild(h('li', { cls: 'suggest-status', role: 'presentation' }, icon('loader-circle', 'suggest-spin'), h('span', { text: 'Looking for more Solana tokens...' })));
         open();
       }
       function highlight(i) {
@@ -1516,7 +1616,7 @@
         var key = type + '|' + q.toLowerCase();
         if (cache[key + '|full']) { render(q, cache[key + '|full'], false); return; }
         if (cache[key + '|fast']) render(q, cache[key + '|fast'], true);
-        else status('Searching Solana tokens…', true);
+        else status('Searching Solana tokens...', true);
         if (ctrl) ctrl.abort();
         ctrl = window.AbortController ? new AbortController() : null;
         var opts = ctrl ? { signal: ctrl.signal } : {};
@@ -1574,6 +1674,6 @@
   })();
   Suggest.scan();
 
-  window.PH = { $: $, $$: $$, h: h, icon: icon, clear: clear, clientId: clientId, shortAddr: shortAddr, usd: usd, pct: pct, chgEl: chgEl, ago: ago, loadStart: loadStart, loadEnd: loadEnd, toast: toast, WS: WS, b58: b58, fromB64: fromB64, acctPill: acctPill, Suggest: Suggest, initCharts: initCharts, readJson: readJson, walletError: walletError };
+  window.PH = { $: $, $$: $$, h: h, icon: icon, clear: clear, clientId: clientId, shortAddr: shortAddr, usd: usd, pct: pct, chgEl: chgEl, ago: ago, loadStart: loadStart, loadEnd: loadEnd, toast: toast, WS: WS, b58: b58, fromB64: fromB64, acctPill: acctPill, Suggest: Suggest, initCharts: initCharts, readJson: readJson, walletError: walletError, glossary: glossary };
   acctPill(false);
 })();

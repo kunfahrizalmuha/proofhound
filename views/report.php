@@ -26,7 +26,8 @@ $callLink = function ($cid) use ($r) {
       <?php if ($kind === 'scout' || $kind === 'wallet'): ?><span class="rep-icon" aria-hidden="true"><?= icon($kind === 'scout' ? 'radar' : 'wallet') ?></span><?php elseif (empty($S['image']) && ($rgIcon = \Proofhound\Skills\Registry::get($kind))): ?><span class="rep-icon rep-emoji" aria-hidden="true"><?= e($rgIcon['emoji']) ?></span><?php else: ?><?= token_img(isset($S['image']) ? $S['image'] : null, '', 48) ?><?php endif; ?>
       <div class="rep-id-text">
         <p class="rep-kind"><?= e(kind_label($kind)) ?> &middot; <?= e(source_label(isset($r['source']) ? $r['source'] : 'web')) ?> &middot; <time datetime="<?= e(iso_time($r['created_at'])) ?>"><?= e(gmdate('M j, Y H:i', $r['created_at'])) ?> UTC</time> &middot; <?= number_format($r['ms'] / 1000, 1) ?> s</p>
-        <h1 class="rep-title"><?= e($r['title']) ?></h1>
+        <?php // One h1 per page: a report shown inside another page (the latest New tokens run) uses h2. ?>
+        <?= empty($embedded) ? '<h1 class="rep-title">' : '<h2 class="rep-title">' ?><?= e($r['title']) ?><?= empty($embedded) ? '</h1>' : '</h2>' ?>
         <?php if ($addr): ?>
         <p class="rep-addr">
           <?php if (!empty($S['name']) && $kind !== 'wallet'): ?><span><?= e($S['name']) ?></span><?php endif; ?>
@@ -37,7 +38,22 @@ $callLink = function ($cid) use ($r) {
         <?php endif; ?>
       </div>
     </div>
-    <div class="rep-actions">
+  </header>
+
+  <div class="rep-grid">
+    <div class="rep-main">
+      <section class="verdict" aria-labelledby="verdict-h-<?= e($r['id']) ?>">
+        <h2 class="sr" id="verdict-h-<?= e($r['id']) ?>">Verdict</h2>
+        <div class="verdict-badges">
+          <?php if ($kind === 'guard'): $dec = $d['decision']; ?><span class="decision decision-<?= e(strtolower($dec)) ?>"><?= icon($dec === 'ALLOW' ? 'circle-check' : ($dec === 'WARN' ? 'triangle-alert' : 'circle-x')) ?><span><?= e($dec === 'ALLOW' ? 'Looks OK to buy' : ($dec === 'WARN' ? 'Be careful' : 'Do not buy')) ?></span></span><?php endif; ?>
+          <?php if (!empty($r['risk']['level'])): ?><?= level_badge($r['risk']['level'], $r['risk']['score']) ?><?php endif; ?>
+          <span class="pill <?= $g['ok'] ? 'pill-ok' : 'pill-warn' ?>"><?= icon($g['ok'] ? 'shield-check' : 'triangle-alert') ?><span><?= (int) $g['grounded'] ?> of <?= (int) $g['total'] ?> figures traced</span></span>
+          <?php if ($anchor['status'] === 'sent'): ?>
+            <a class="pill pill-ok" href="/receipt/<?= e($anchor['signature']) ?>"><?= icon('receipt') ?><span>Signed on Solana</span></a>
+          <?php endif; ?>
+        </div>
+        <div class="prose prose-lead"><?= md($r['summary']) ?></div>
+    <?php ob_start(); ?>
       <?php if ($kind === 'token' && $addr): ?>
         <a class="btn btn-secondary" href="/?q=<?= e(rawurlencode('why did ' . $addr . ' move')) ?>" data-run-link data-kind="move" data-mint="<?= e($addr) ?>"><?= icon('activity') ?><span>Why did it move?</span></a>
       <?php elseif ($kind === 'move' && $addr): ?>
@@ -55,21 +71,8 @@ $callLink = function ($cid) use ($r) {
       <?php if ($kind === 'wallet' && $addr): ?>
         <button type="button" class="btn btn-secondary" data-watch-wallet="<?= e($addr) ?>"><?= icon('eye') ?><span>Alert me</span></button>
       <?php endif; ?>
-      <a class="btn btn-ghost" href="<?= e(\Proofhound\Telegram::link('r_' . $r['id'])) ?>" target="_blank" rel="noopener"><?= icon('send') ?><span>Telegram</span></a>
-      <button type="button" class="btn btn-ghost" data-copy="<?= e(base_url() . '/r/' . $r['id']) ?>" data-copy-label="Link copied"><?= icon('link') ?><span>Copy link</span></button>
-      <?php if (\Proofhound\Post::offered($r)): ?>
-      <button type="button" class="btn btn-ghost" data-post="<?= e($r['id']) ?>" aria-controls="post-panel-<?= e($r['id']) ?>" aria-expanded="false"><?= icon('file-text') ?><span>Write a post</span></button>
-      <?php endif; ?>
-    </div>
-    <?php if (\Proofhound\Post::offered($r)): ?>
-    <section class="post-panel" id="post-panel-<?= e($r['id']) ?>" data-post-panel hidden aria-label="A post with its sources">
-      <div class="post-head">
-        <h2 class="post-title">A post with its sources</h2>
-        <button type="button" class="icon-btn sm" data-post-close aria-label="Close the post"><?= icon('x') ?></button>
-      </div>
-      <div class="post-body" data-post-body aria-live="polite"></div>
-    </section>
-    <?php endif; ?>
+    <?php $nextBtns = trim(ob_get_clean()); ?>
+    <?php if ($nextBtns !== ''): ?><div class="rep-actions" aria-label="Next steps"><?= $nextBtns ?></div><?php endif; ?>
     <?php
     // More checks on the same token or wallet: the other agents that take this subject, one tap each.
     $more = [];
@@ -102,29 +105,32 @@ $callLink = function ($cid) use ($r) {
       <?= implode('', $moreBtns) ?>
     </nav>
     <?php endif; ?>
-  </header>
-  <p class="rm-hint"><span>Simple view: the source tags and the evidence ledger are hidden.</span><button type="button" class="link-btn small" data-research-toggle>Turn Research mode on</button></p>
-
-  <div class="rep-grid">
-    <div class="rep-main">
-      <section class="verdict" aria-labelledby="verdict-h-<?= e($r['id']) ?>">
-        <h2 class="sr" id="verdict-h-<?= e($r['id']) ?>">Verdict</h2>
-        <div class="verdict-badges">
-          <?php if ($kind === 'guard'): $dec = $d['decision']; ?><span class="decision decision-<?= e(strtolower($dec)) ?>"><?= icon($dec === 'ALLOW' ? 'circle-check' : ($dec === 'WARN' ? 'triangle-alert' : 'circle-x')) ?><span><?= e($dec === 'ALLOW' ? 'Looks OK to buy' : ($dec === 'WARN' ? 'Be careful' : 'Do not buy')) ?></span></span><?php endif; ?>
-          <?php if (!empty($r['risk']['level'])): ?><?= level_badge($r['risk']['level'], $r['risk']['score']) ?><?php endif; ?>
-          <span class="pill <?= $g['ok'] ? 'pill-ok' : 'pill-warn' ?>"><?= icon($g['ok'] ? 'shield-check' : 'triangle-alert') ?><span><?= (int) $g['grounded'] ?> of <?= (int) $g['total'] ?> figures traced</span></span>
-          <?php if ($anchor['status'] === 'sent'): ?>
-            <a class="pill pill-ok" href="/receipt/<?= e($anchor['signature']) ?>"><?= icon('receipt') ?><span>Signed on Solana</span></a>
-          <?php endif; ?>
-        </div>
-        <div class="prose prose-lead"><?= md($r['summary']) ?></div>
+    <div class="rep-share" aria-label="Share this report">
+      <span class="rep-share-h">Share</span>
+      <a class="btn btn-ghost" href="<?= e(\Proofhound\Telegram::link('r_' . $r['id'])) ?>" target="_blank" rel="noopener"><?= icon('send') ?><span>Telegram</span></a>
+      <button type="button" class="btn btn-ghost" data-copy="<?= e(base_url() . '/r/' . $r['id']) ?>" data-copy-label="Link copied"><?= icon('link') ?><span>Copy link</span></button>
+      <?php if (\Proofhound\Post::offered($r)): ?>
+      <button type="button" class="btn btn-ghost" data-post="<?= e($r['id']) ?>" aria-controls="post-panel-<?= e($r['id']) ?>" aria-expanded="false"><?= icon('file-text') ?><span>Write a post</span></button>
+      <?php endif; ?>
+    </div>
+    <?php if (\Proofhound\Post::offered($r)): ?>
+    <section class="post-panel" id="post-panel-<?= e($r['id']) ?>" data-post-panel hidden aria-label="A post with its sources">
+      <div class="post-head">
+        <h2 class="post-title">A post with its sources</h2>
+        <button type="button" class="icon-btn sm" data-post-close aria-label="Close the post"><?= icon('x') ?></button>
+      </div>
+      <div class="post-body" data-post-body aria-live="polite"></div>
+    </section>
+    <?php endif; ?>
+    <p class="rm-hint"><span>Simple view: the source tags and the evidence ledger are hidden.</span><button type="button" class="link-btn small" data-research-toggle>Turn Research mode on</button></p>
+    <div data-toc-slot></div>
         <?php if ($kind === 'ask'): ?>
           <p class="note-meta"><?php if ($d['answer_mode'] === 'llm'): ?>Answered by <?= e($d['model']) ?>, which chose <?= count($d['tools']) ?> tool call<?= count($d['tools']) === 1 ? '' : 's' ?> (<?= e(implode(', ', array_map(function ($t) { return $t['name']; }, $d['tools']))) ?>). Every figure was checked against the ledger before it was shown.<?php else: ?>The language model's answer was rejected by the verifier (<?= e($d['reject_reason'] ?: 'no usable answer') ?>), so this is the tools' own verified memo.<?php endif; ?></p>
         <?php endif; ?>
         <?php if ($kind === 'trade' && !empty($d['thesis'])): ?>
           <div class="note">
             <h3 class="note-title"><?= e(isset($d['action']) && $d['action'] === 'sell' ? 'Why the AI robot sold' : 'Why the AI robot proposed this buy') ?></h3>
-            <p class="prose">“<?= e($d['thesis']) ?>”</p>
+            <p class="prose">"<?= e($d['thesis']) ?>"</p>
             <p class="note-meta">The language model's thesis, checked figure by figure against the evidence<?php if (!empty($d['ai_run'])): ?> in the <a href="/r/<?= e($d['ai_run']) ?>">AI decision report</a><?php endif; ?>. <?= isset($d['action']) && $d['action'] === 'sell' ? 'The sell was priced on Jupiter here.' : 'The buy rules below made the final call.' ?></p>
           </div>
         <?php endif; ?>
@@ -140,7 +146,7 @@ $callLink = function ($cid) use ($r) {
         <?php if ($g['flagged']): ?>
           <div class="flagged" role="note">
             <p><strong>Figures the verifier could not trace:</strong></p>
-            <ul><?php foreach (array_slice($g['flagged'], 0, 5) as $fl): ?><li><code><?= e($fl['figure']) ?></code> in “<?= e($fl['sentence']) ?>”</li><?php endforeach; ?></ul>
+            <ul><?php foreach (array_slice($g['flagged'], 0, 5) as $fl): ?><li><code><?= e($fl['figure']) ?></code> in "<?= e($fl['sentence']) ?>"</li><?php endforeach; ?></ul>
           </div>
         <?php endif; ?>
       </section>
