@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Data-CoinGecko_Pro_API-8DC63F?style=flat-square" alt="Data: CoinGecko Pro API">
   <img src="https://img.shields.io/badge/Track-AI_Agents_with_CoinGecko_Data-2F6FDE?style=flat-square" alt="Track: AI Agents with CoinGecko Data">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
-  <img src="https://img.shields.io/badge/version-1.5.11-535861?style=flat-square" alt="Version 1.5.11">
+  <img src="https://img.shields.io/badge/version-1.5.12-535861?style=flat-square" alt="Version 1.5.12">
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-5ecd97?style=flat-square" alt="Audit: every claim tested"></a>
   <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-22_findings_fixed-5ecd97?style=flat-square" alt="Security review: 22 findings fixed"></a>
 </p>
@@ -34,7 +34,7 @@
 | **Agents** | 64 entries in the A to Z catalog, each with a guide. Twenty-one of them are extra agents plugged into one registry (Rug pull watch, Top traders, Money trail, Chart check, About to graduate, Just graduated and more), so each one is on the website, in the bot, in the chat and over MCP at once. 232 risk checks across the agents, each written as a sentence. |
 | **Agentic** | It works with nobody watching: two paper-trading robots (one on fixed rules, one a language model with tools), the New tokens scan, About to graduate, Just graduated, Busiest DEXes, Market mood, alerts, rug alarms on the wallets you follow, alerts when a followed wallet buys, weekly wallet report cards and more schedules. Every past decision is re-priced so the agent is judged, and calibrates itself, on what happened next. |
 | **Proof** | Every figure in a report opens the API response, JSON path and fetch time behind it, and a verifier refuses any figure it cannot trace. Each report's hash is signed onto Solana by the agent. [AUDIT.md](AUDIT.md) lists every claim with its evidence and the command to check it again. |
-| **Solana** | Mint accounts read on chain (the chain wins over any flag), Jupiter quotes as a trade test, receipts and saved verdicts (Solana Attestation Service) sent on devnet, Blinks, Squads proposals, wallets connected or created in the browser and signed by the user, pay per report over x402. |
+| **Solana** | Mint accounts read on chain (the chain wins over any flag), Jupiter quotes as a trade test, receipts and saved verdicts (Solana Attestation Service) written to Solana mainnet by the agent's own key, Blinks, Squads proposals, wallets connected or created in the browser and signed by the user, pay per report over x402. |
 | **Built with** | PHP, SQLite and plain JavaScript, no framework and no build step. One Docker container on Railway runs the site, the agent loop and the Telegram webhook. |
 | **Code** | https://github.com/kunfahrizalmuha/proofhound |
 
@@ -76,7 +76,7 @@
 | 2 | Tap any small tag such as `E3` in that report | The CoinGecko call behind the number: the endpoint, the JSON path and when it was read. |
 | 3 | In [the chat](https://proofhound.up.railway.app/chat), ask "Show the chart of PAXG" | A written answer and a card from each agent it ran (Chart check, Price swings, Token check) with charts, checks and buttons for the next question. |
 | 4 | [Check a buy](https://proofhound.up.railway.app/guard) of 1 SOL of any token | Looks OK to buy, Be careful or Do not buy, priced on a real Jupiter quote. Buy from the report and the Practice account settles it with pretend money. |
-| 5 | Copy the receipt signature at the end of any report into [Receipts](https://proofhound.up.railway.app/receipts) | The report's hash matches the one the agent wrote to Solana devnet, so the report was not edited afterwards. |
+| 5 | Copy the receipt signature at the end of any report into [Receipts](https://proofhound.up.railway.app/receipts) | The report's hash matches the one the agent wrote to Solana mainnet, so the report was not edited afterwards. You can also check it without trusting the site: each report's exact hashed content is at `/r/<id>/canonical`, so `curl -s https://proofhound.up.railway.app/r/<id>/canonical \| sha256sum` must print the hash in the memo. |
 | 6 | Send `BONK` to [@proofhoundbot](https://t.me/proofhoundbot) on Telegram | The same check, in plain words, with buttons for the next question. |
 | 7 | Ask the MCP server for its tools from a terminal: `curl -s https://proofhound.up.railway.app/mcp -H "Content-Type: application/json" -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}"` | The 39 tools another agent can call. |
 
@@ -268,8 +268,8 @@ Ways to check the agent instead of trusting it.
 | **Evidence ledger** | Every report lists every evidence item and every API call, each linked to the stored raw response and the endpoint's documentation. |
 | **Ask about a report** | Follow-up questions on any report, answered only from that report's ledger, with a language model when one is configured and a ledger search when not. |
 | **Post with its sources** | Any report becomes a post for X (at most 280 characters, or a short thread) with its key figures and a link where every number shows its source. Every figure in the post is checked against the report's ledger before it is offered. Reports about one wallet and chat answers never get a post. |
-| **Receipt on Solana** | Every report's SHA-256 is written to Solana in a Memo transaction signed by the agent, sent for real on devnet. Anyone can check whether a report was changed against its receipt on `/receipts`. |
-| **Verdict saved on Solana** (Solana Attestation Service) | Each Token check verdict (level, score, figures traced, report ID, hash) is written as an SAS attestation that any program can read, one per token per day. Sent for real on devnet. |
+| **Receipt on Solana** | Every report's SHA-256 is written to Solana mainnet in a Memo transaction signed by the agent (since December 15, 2026; earlier receipts are on devnet and still check out). Anyone can check whether a report was changed on `/receipts`, or independently: `/r/<id>/canonical` serves the exact bytes that were hashed. |
+| **Verdict saved on Solana** (Solana Attestation Service) | Each Token check verdict (level, score, figures traced, report ID, hash) is written as an SAS attestation that any program can read, one per token per day. Written to Solana mainnet; account rent is real SOL there, so the agent writes at most 3 a day and keeps a reserve for receipts. |
 | **Track record and calibration** | How the calls turned out: every new-token keep or drop, Check before you buy answer, Rule robot buy or skip and risk level is re-priced from CoinGecko after 1 hour, 24 hours and 7 days. Rules whose flags do not predict crashes lose weight and rules that do gain it, in small logged steps. |
 | **Honesty test** (grounding benchmark) | `/eval`: the verifier attacked daily with altered, miscited, unit-swapped and invented figures built from a real report, plus trap questions for the language model. Failures and known gaps are shown. |
 | **Agent log** | What the agent did: every run and who started it (a person, the schedule, the alert loops, a Blink, the API, Telegram or another AI agent over MCP). |
@@ -279,7 +279,7 @@ Ways to check the agent instead of trusting it.
 | Feature | What happens |
 | --- | --- |
 | **MCP server** | 37 tools for any MCP client (Claude, Cursor and others): Token checks, Check before you buy, Wallet scans, testing the robot's rules, Why it crashed, Hot themes, the Stablecoin check, news, both robots' books with the AI robot's view and theses, smart money, the twenty extra agents, saved verdicts and receipts, every answer with its evidence list. |
-| **Pay per report (x402)** | Other agents buy a report per request: HTTP 402 with x402-style requirements and a Solana Pay reference, the transfer found and checked on Solana, the report returned with `X-PAYMENT-RESPONSE`. Bought end to end on devnet with a devnet payer. A dependency-free client is in `integrations/x402-client`. |
+| **Pay per report (x402)** | Other agents buy a report per request: HTTP 402 with x402-style requirements and a Solana Pay reference, the transfer found and checked on Solana, the report returned with `X-PAYMENT-RESPONSE`. Payments now settle on mainnet; the purchase was proven end to end on devnet with a devnet payer. A dependency-free client is in `integrations/x402-client`. |
 | **Signed prices for other agents** (`/oracle`) | A CoinGecko price signed by the agent's Solana key, valid for five minutes, with a ready instruction for Solana's Ed25519 signature program, so another agent or an onchain program can prove where the price came from and when. The oracle signs only statements it builds from CoinGecko data, under its own domain prefix. A tampered statement was refused by the Ed25519 program in a devnet simulation. |
 | **Solana Agent Kit plugin** | `integrations/solana-agent-kit`: Check before you buy and Token check actions, and a `guardedTrade` that refuses a Do not buy answer. |
 | **Dry run** | `php bin/proofhound.php dryrun`: every feature that moves funds, simulated on mainnet with no funds and nothing sent. See [Dry run](#dry-run-every-feature-that-moves-funds-with-no-funds). |
@@ -353,7 +353,7 @@ Every block that shows CoinGecko data says **Data by CoinGecko API** with a link
 - **Squads v4.** For a treasury that is a Squads vault, the rebalance becomes `vault_transaction_create` (the Jupiter swap compiled into Squads' message format with address lookup tables), `proposal_create` and `proposal_approve`, signed by a member. Validated by simulation against a real mainnet multisig.
 - **Wallets.** Users connect Phantom, Solflare or Backpack through the Wallet Standard (no SDK) to buy after Check before you buy or to scan their own wallet. On a phone, the site opens inside the Phantom or Solflare app. Native SOL balances come from `getBalance`.
 - **Wallets created in the browser.** A new wallet is an Ed25519 key made by WebCrypto, encrypted with the user's passcode (PBKDF2 and AES-GCM) and kept only in that browser. Proofhound has Jupiter build the swap for its address, the page signs the versioned transaction in the slot of its own key, and the server only relays the signed bytes to `sendTransaction`. The practice account never touches the chain: it settles real Jupiter quotes in a simulated balance.
-- **Devnet for real, mainnet by simulation.** The agent wallet holds devnet SOL, so receipts and saved verdicts (attestations) are sent for real on devnet, and the x402 purchase was verified end to end with a devnet payer: the transfer was found on Solana by its reference, checked, marked spent, and the report was returned. Nothing has been sent on mainnet with real funds. Every mainnet path (practice-page swaps in mainnet mode, Blinks, orders, Squads proposals, the Rule robot's signer) is proven by simulation in the dry run below.
+- **Receipts on mainnet, trades by simulation.** Since December 15, 2026 the agent's mainnet wallet (`54SQLiCogfV2NAD6s7H72HtfJHjvxGTdxQkLJsYc9GAP`) pays for every receipt (one signature fee, 0.000005 SOL) and for saved verdicts (account rent, capped at 3 a day). Earlier receipts were written on devnet and still verify. The x402 purchase was verified end to end with a devnet payer: the transfer was found on Solana by its reference, checked, marked spent, and the report was returned. No user trade has been sent with real funds: every path that moves a person's money (swaps in your own wallet, Blinks, orders, Squads proposals, the Rule robot's live signer) is proven by simulation in the dry run below, and a transaction for a wallet is tested on Solana before the wallet sees it.
 
 ### Dry run: every feature that moves funds, with no funds
 
@@ -415,7 +415,7 @@ flowchart TB
   subgraph Chain["5. Solana"]
     direction LR
     MAIN["Mainnet<br/>trades you sign"]
-    DEV["Devnet<br/>receipts, saved verdicts,<br/>x402 payments"]
+    DEV["Receipts and saved verdicts<br/>signed by the agent key"]
   end
 
   WALLET["Your wallet<br/>Phantom, Solflare, Backpack"]
@@ -460,7 +460,7 @@ php bin/proofhound.php dryrun    # every feature that moves funds, simulated on 
 
 ## Setup
 
-**Receipts on Solana:** run `php bin/proofhound.php agent` to see the agent's address, then send it a little devnet SOL from https://faucet.solana.com. One receipt costs about 0.000005 SOL.
+**Receipts on Solana:** run `php bin/proofhound.php agent` to see the agent's address and fund it with a little SOL on the network you choose (`ANCHOR_CLUSTER`, devnet by default for a local copy; free devnet SOL from https://faucet.solana.com). One receipt costs about 0.000005 SOL. The live site uses mainnet.
 
 **Keep the agent working with no visitors:** `php bin/proofhound.php loop` (or POST to `/api/cron` with the header `X-Cron-Secret: <CRON_SECRET>` from any cron service).
 
@@ -497,7 +497,7 @@ php bin/proofhound.php prune [days]             # drop raw API responses of auto
 |---|---|---|
 | `CG_API_KEY`, `CG_API_PLAN` | yes | CoinGecko key and plan (`pro` or `demo`) |
 | `SOLANA_RPC_URL` or `HELIUS_API_KEY` | no | Mainnet RPC for reads (public endpoint by default) |
-| `ANCHOR_CLUSTER`, `AGENT_SOLANA_SECRET` | no | Where receipts and saved verdicts go (`devnet` default) and an optional fixed agent key |
+| `ANCHOR_CLUSTER`, `AGENT_SOLANA_SECRET` | no | Where receipts and saved verdicts go (`devnet` default, `mainnet-beta` on the live site) and an optional fixed agent key |
 | `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL` | no | Any OpenAI-compatible API (Groq, OpenRouter, Gemini) for the analyst note, Ask a question, Ask about a report, the AI robot and the Autopilot |
 | `LLM_FALLBACK_BASE_URL`, `LLM_FALLBACK_API_KEY`, `LLM_FALLBACK_MODEL` | no | A second model, tried when the first one fails or stays rate-limited |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `DISCORD_WEBHOOK_URL` | no | Where the New tokens scan, Today's summary and the alerts post |
@@ -630,6 +630,7 @@ No framework and no build step: PHP with SQLite on the server, one CSS file and 
 | 1.0 | December 6, 2026 | Token check, Check before you buy, Wallet scan, alerts, receipts and saved verdicts on Solana, Blinks, the MCP server, the Rule robot and the AI robot, the practice account and Autopilot, the first ten extra agents and the A to Z catalog. |
 | 1.1 | December 7, 2026 | One set of plain names everywhere (`docs/VOCABULARY.md`), risk checks written as sentences, a Telegram bot made for people new to crypto. |
 | 1.2 | December 7, 2026 | The chat with wallet approval and trade cards, token suggestions while you type, token logos that load gracefully, motion. |
+| 1.5.12 | December 15, 2026 | Receipts and saved verdicts are written to Solana mainnet, signed by the agent's mainnet wallet. Earlier devnet receipts still verify and show as signed by an earlier agent key (the agent remembers every key it signed with). Each report's exact hashed content is served at `/r/<id>/canonical`, so anyone can check a receipt with `sha256sum` instead of trusting the verify page. On mainnet, saved verdicts are capped at 3 a day and never spend below a reserve kept for receipts. |
 | 1.5.11 | December 14, 2026 | In the simple view, a long report (a Token check has about 20 sections) shows the answer, the first three sections, what would change the verdict, the scorecard and the question box; the market tables, pools, holders, peers and receipts sit behind one Show all the details button, and the contents list follows. Research mode still shows everything, and short reports never fold. Architecture diagrams added: docs/ARCHITECTURE.md. |
 | 1.5.10 | December 13, 2026 | The website draws every agent and feature with one SVG icon set instead of emoji: the menu, the A to Z index, the guide pages, the More checks buttons, report marks and the chat cards. 49 icons were added from Lucide (ISC license), each mapped to what the agent does, such as droplets for Rug pull watch and fish for Whale watch. The Telegram bot keeps its emoji, as chat apps do. |
 | 1.5.9 | December 13, 2026 | The live volume (0.5 GB) filled up overnight and every write failed: rate limits, caches, receipts and new reports, so several pages answered with an error. The hourly cleanup deleted old raw responses but SQLite never gave the space back to the disk. Now reports older than two days are stored compressed (their content, and so their receipt hash, is unchanged), the database releases freed space at every cleanup (incremental vacuum), and a container that starts on a nearly full volume first writes a compact copy of the database on its own disk, checks it and puts it in place. On a copy of the development database this took 113 MB down to 43 MB with every receipt hash unchanged. The real-time worker writes its log to the container's own disk, so a full volume can no longer stop it. |
@@ -654,7 +655,7 @@ Proofhound is a new project. Everything in this repository was written from 1 De
 - The honeypot flag and trust score come from CoinGecko's models; the Jupiter sell-back is a quote, not an executed trade.
 - Paper trades fill at Jupiter's quote and do not model network fees. Testing the robot's rules replays only the price rules, with today's trading cost. A small track record moves a lot; calibration waits for enough samples.
 - The language model runs on a free tier, and its daily token limit is a real limit (scheduled reports no longer use it). Proofhound waits out short per-minute limits and then tries the second model, but once the daily budget is spent on both, the AI robot and the Autopilot cannot finish a run, Ask a question shows the tools' own memos or says it could not answer, and reports go out without the analyst note, until the limit resets. The checks, scores, receipts and the other agents do not use the model.
-- Nothing has been sent on mainnet with real funds. Receipts, saved verdicts and a paid report are real on devnet; the mainnet paths (swaps built for wallets, Blinks, limit and DCA orders, Squads proposals, the Rule robot's live mode) are proven by simulation, not by real trades.
+- Receipts and saved verdicts are real on mainnet since December 15, 2026, paid by the agent's wallet; a paid report was bought end to end on devnet. No user trade has been sent with real funds: swaps built for wallets, Blinks, limit and DCA orders, Squads proposals and the Rule robot's live mode are proven by simulation, not by real trades. The agent wallet holds about 0.07 SOL, enough for weeks of receipts; saved verdicts stop on their own before the reserve kept for receipts.
 - The live site runs on Railway's trial: about 5 dollars of usage shared with two other services and a 0.5 GB volume. Automatic reports give up their raw API responses after five days to keep the volume small; their figures, formulas and call URLs stay.
 - CoinGecko records liquidity events only on some DEXes (PumpSwap and Meteora DAMM v2), and its top trader data is in Beta; Rug pull watch and Top traders say so when a token is not covered.
 - The group guard sees pasted addresses only when the bot is a group admin or its privacy mode is off in BotFather; Telegram has no API to change that.

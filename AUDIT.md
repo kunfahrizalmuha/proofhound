@@ -1,6 +1,6 @@
 # Proofhound audit
 
-**Version 1.5.11 · December 14, 2026 · live site https://proofhound.up.railway.app**
+**Version 1.5.12 · December 15, 2026 · live site https://proofhound.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/). Nothing here asks you to take our word for it.
 
@@ -10,7 +10,7 @@ This page lists every claim that matters, the evidence for it, and the command t
 | --- | --- |
 | It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 175 offline tests pass. |
 | The numbers are real | Every figure in a report is tied to a stored API response and a JSON path, or to a formula over other figures, and a verifier refuses any figure it cannot trace before a report is saved. An independent script that shares no code with the app reads CoinGecko directly and gets the same SOL price (0.10% apart). |
-| The Solana side is safe | The server never holds a user's key and never signs for a user: swaps come back unsigned, and `/api/tx/send` only relays what the user's wallet signed. The agent's own key signs only receipts and saved verdicts on devnet, and price statements it builds itself under their own prefix (see [Signed prices](#signed-prices)). Receipts of the newest live reports match their reports on Solana (3 of 3). |
+| The Solana side is safe | The server never holds a user's key and never signs for a user: swaps come back unsigned, and `/api/tx/send` only relays what the user's wallet signed. The agent's own key signs only receipts and saved verdicts (on mainnet since December 15, 2026), and price statements it builds itself under their own prefix (see [Signed prices](#signed-prices)). Receipts of the newest live reports match their reports on Solana (3 of 3). |
 | Secrets stay secret | No key, token or private key is in the code or in any commit. On Railway the secrets are service variables sent through stdin, never typed on a command line or printed. Private files sit outside the web root and are never served (13 paths checked on the live site). |
 | It is safe to use | Our own checks and two independent reviews found 22 issues. The first review of the whole app found 13 (2 high, each only when a setting is left empty, 1 medium-high, 4 medium, 2 low-medium, 3 low, 1 informational); the second review of the ten 1.4 features found 9 (1 high, 2 medium, 1 medium-low, 3 low, 2 informational). All are fixed and live, and 20 of the 22 fixes are proved by a test. Details in [Security review](#security-review), and what is still open in [Known limits](#known-limits). |
 
@@ -41,14 +41,24 @@ What each script checks, and its last result, is in [tests/README.md](tests/READ
 | The agents work, not just the pages | Eleven agents started through the live job API, the same one the browser uses: Token check (BONK, 109 of 109 figures traced), Chart check (43 of 43), Price swings (28 of 28), Supply check (27 of 27), Top traders (33 of 33), Rug pull watch (13 of 13), Network check (37 of 37), Busiest DEXes (70 of 70), About to graduate (87 of 87), Wallet trades (73 of 73) and Money trail (57 of 57). | the reports on the live site |
 | Every figure is traced | The newest reports on the live site that carry figures trace all of them (11 of 11). The verifier is attacked daily on `/eval` with altered, miscited, unit-swapped and invented figures. | `tests/verify_live.py`, `/eval` |
 | The numbers come from CoinGecko | SOL on the live site against CoinGecko read directly by a script that shares no code with the app: 0.10% apart (the site caches for seconds to minutes). Every report links each figure to the stored response of the call it came from. | `tests/verify_live.py` |
-| Reports cannot be changed silently | Each report's SHA-256 is written to Solana devnet in a Memo transaction signed by the agent. The receipts of the three newest anchored reports on the live site match. | `tests/verify_live.py`, `/receipts` |
+| Reports cannot be changed silently | Each report's SHA-256 is written to Solana mainnet in a Memo transaction signed by the agent (devnet before December 15, 2026). The receipts of the three newest anchored reports on the live site match. | `tests/verify_live.py`, `/receipts` |
 | The bot works on the server | Telegram's `getWebhookInfo` points at `https://proofhound.up.railway.app/api/telegram` with no pending update and no error; the webhook refuses any request without its secret header. | `tests/verify_live.py` |
 | The MCP server is real | It lists 37 tools on the live site and refuses a batch over 20 messages. | `tests/verify_live.py` |
 | The 1.4 features work | The Telegram group guard answered `$BONK`, a pasted mint and `/check@proofhoundbot JUP` against a mock Telegram server, stayed silent for wallets, `$100`, bots and other bots' commands, and only admins could turn it off. A copy-trade follow on a real active trader caught two new buys and ran Check before you buy on each; a rug alarm fired once on a token whose pool money was pulled out. Just graduated checked four real graduations (38 of 38 figures traced each run). Two new Token check rules ran on eight tokens (every figure traced). | `tests/run.php`, the reports |
 | Signed prices can be checked on Solana | A price statement signed by the agent key, with the instruction for Solana's Ed25519 signature program, was accepted by that program in a devnet simulation, and a copy with one bit changed was refused. The live oracle's statement verifies and a doubled price does not. | `tests/verify_live.py`, `tests/run.php` |
 | Payments work end to end | A paid report over x402 was bought on devnet: the payer sent 1,000,000 lamports with the Solana Pay reference, Proofhound found and checked the transfer and returned the report. | transaction below |
 
-### On Solana devnet
+### On Solana mainnet (since December 15, 2026)
+
+Checked from outside Proofhound: the transaction was read from the public mainnet RPC (`api.mainnet-beta.solana.com`), and the SHA-256 of `/r/48wr2s3qve/canonical`, computed with an ordinary hashing tool, equals the hash in its memo.
+
+| What | Proof |
+|---|---|
+| Receipt of a live JUP Token check (report `48wr2s3qve`), signed by the agent's mainnet key `54SQLiCogfV2NAD6s7H72HtfJHjvxGTdxQkLJsYc9GAP`, fee 5,000 lamports | [4JKMr1TR...](https://explorer.solana.com/tx/4JKMr1TRkFnr11R8DScJqgQhMEHxbacJqveGs8UHfYUYYfoBqoZF59AGnd49BLStL4tqWjfgMJmdjozGhAQUcj6u) |
+| The same Token check's verdict saved with the Solana Attestation Service | [HtxMuWr9...](https://explorer.solana.com/address/HtxMuWr9WrSoYyDcwVnCLjVBXzfwrxvupzmTCLxU6APQ) |
+| Command to check any receipt yourself | `curl -s https://proofhound.up.railway.app/r/<report id>/canonical \| sha256sum` must print the hash in the receipt's memo |
+
+### On Solana devnet (before December 15, 2026)
 
 | What | Transaction |
 | --- | --- |
@@ -177,7 +187,7 @@ Last results (December 13, 2026): 22 of 22 and 21 of 21 passed; the live checks 
 - The site runs on Railway's trial: about 5 dollars of usage shared with two other services, a 0.5 GB volume and 30 trial days. At the current rate the credit lasts past judging, into early January.
 - The language model runs on a free tier with a daily token budget per model. When both models have spent it, the chat and Ask a question say they could not answer and the AI robot skips its run until the budget frees up; the checks, scores, receipts and the other agents do not use the model.
 - Unsigned limit and DCA order records can be created for any account address and are listed on `/orders?account=`. They move nothing: an order exists on Jupiter only after the account's owner signs it.
-- Receipts and saved verdicts are sent on devnet. With `ANCHOR_CLUSTER=mainnet-beta`, every report a visitor starts would cost the agent wallet a fee; that setting is not used.
+- Receipts and saved verdicts are sent on mainnet since December 15, 2026, so every report costs the agent wallet one signature fee (0.000005 SOL) and each saved verdict some account rent. Saved verdicts are capped at 3 a day and stop before a reserve of 0.03 SOL kept for receipts; when the wallet runs dry, reports are still saved with their hash and get no receipt until it is funded again.
 - CoinGecko records liquidity events only on some DEXes (PumpSwap and Meteora DAMM v2), and its top trader data is in Beta; the reports say so when a token is not covered.
 - Rate limits are per visitor address, with a hard hourly stop for everyone. They stop one visitor from spending the API keys; a large flood from many addresses still meets only Railway's edge.
 - The group guard sees pasted addresses only when the bot is a group admin (or its privacy mode is off); its limits are proved by code review, since testing them needs a live bot in a live group.

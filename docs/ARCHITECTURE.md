@@ -52,7 +52,7 @@ flowchart TB
   subgraph Chain["5. Solana"]
     direction LR
     MAIN["Mainnet<br/>trades you sign"]
-    DEV["Devnet<br/>receipts, saved verdicts,<br/>x402 payments"]
+    DEV["Receipts and saved verdicts<br/>signed by the agent key"]
   end
 
   WALLET["Your wallet<br/>Phantom, Solflare, Backpack"]
@@ -90,7 +90,7 @@ flowchart TD
   VERIFY -->|a figure does not trace| REJECT["Note rejected,<br/>memo kept"]
   VERIFY -->|all traced| SAVE[("Saved report")]
   REJECT --> SAVE
-  SAVE --> RECEIPT["Receipt<br/>SHA-256 of the report in a Memo transaction,<br/>signed by the agent on Solana devnet"]
+  SAVE --> RECEIPT["Receipt<br/>SHA-256 of the report in a Memo transaction,<br/>signed by the agent on Solana mainnet"]
   SAVE --> ATTEST["Saved verdict<br/>Solana Attestation Service record"]
   SAVE --> SHOW["Shown on the website, in the bot,<br/>in the chat and over MCP"]
 ```
