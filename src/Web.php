@@ -411,8 +411,8 @@ class Web
         $latest = $lr ? Store::report($lr['id']) : null;
         $auto = self::autoData();
         View::page('home', ['recent' => $recent, 'latest' => $latest, 'stats' => Store::stats(), 'auto' => $auto, 'q' => isset($_GET['q']) ? mb_substr((string) $_GET['q'], 0, 200) : ''], [
-            'title' => 'Proofhound: check a Solana token before you buy, with a source for every number',
-            'description' => 'Check any Solana token or wallet before you put money in: live CoinGecko and Solana data, the risks in plain words, and a source for every number.',
+            'title' => 'Proofhound: Solana research agents with a receipt for every number',
+            'description' => 'AI research agents for Solana: they check tokens and wallets, keep watch on new launches, rug pull signs and the wallets you follow on their own, and trace every number to live CoinGecko and Solana data.',
             'path' => '/',
         ]);
     }

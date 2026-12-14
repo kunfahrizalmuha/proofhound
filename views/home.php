@@ -3,8 +3,8 @@ use Proofhound\Markdown;
 ?>
 <section class="hero wrap">
   <div class="hero-main">
-    <h1 class="display">Check any Solana token before you buy, with a receipt for every number</h1>
-    <p class="lead">Type a token's name or paste its address. In a few seconds you get a plain answer: is it safe, what could go wrong, and where every number came from.</p>
+    <h1 class="display">Solana research agents with a receipt for every number</h1>
+    <p class="lead">Ask about any token or wallet, or let the agents keep watch on their own: new tokens, rug pull signs and the wallets you follow. Every figure in an answer shows where it came from, and every report is signed onto Solana.</p>
     <form class="ask" action="/" method="get" data-run-form>
       <label class="ask-label" for="ask-q">What do you want to check?</label>
       <div class="ask-row">

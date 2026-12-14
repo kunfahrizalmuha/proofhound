@@ -5,8 +5,8 @@
 <h1 align="center">Proofhound</h1>
 
 <p align="center">
-  <b>Check a Solana token or wallet before you put money in, with a receipt for every number.</b><br>
-  Research and trading agents on live CoinGecko and Solana data, in plain words, on the website, in Telegram, in a chat and over MCP.
+  <b>Solana research agents that work on their own, with a receipt for every number.</b><br>
+  They check any token or wallet before you put money in, keep watch on new launches, rug pull signs and the wallets you follow, and trade on paper to be judged, all on live CoinGecko and Solana data: on the website, in Telegram, in a chat and over MCP.
 </p>
 
 <p align="center">
@@ -29,7 +29,7 @@
 
 | | |
 | --- | --- |
-| **Try it** | [Live site](https://proofhound.up.railway.app) · [Check BONK](https://proofhound.up.railway.app/?q=BONK) · [Chat](https://proofhound.up.railway.app/chat) · [Every agent, A to Z](https://proofhound.up.railway.app/skills) · [Telegram bot](https://t.me/proofhoundbot) · [Receipts on Solana](https://proofhound.up.railway.app/receipts) |
+| **Try it** | [Live site](https://proofhound.up.railway.app), [Check BONK](https://proofhound.up.railway.app/?q=BONK), [Chat](https://proofhound.up.railway.app/chat), [Every agent, A to Z](https://proofhound.up.railway.app/skills), [Telegram bot](https://t.me/proofhoundbot), [Receipts on Solana](https://proofhound.up.railway.app/receipts) |
 | **Answers** | "Is this token safe?" as Low, Moderate, High or Critical risk with the warning signs in plain words; "Should I buy this?" as Looks OK to buy, Be careful or Do not buy, priced on a real Jupiter quote and a sale simulated from a real holder's wallet; what a wallet holds, where its money came from and what it has been buying. Paste a token in a Telegram group and the bot answers there too. |
 | **Agents** | 64 entries in the A to Z catalog, each with a guide. Twenty-one of them are extra agents plugged into one registry (Rug pull watch, Top traders, Money trail, Chart check, About to graduate, Just graduated and more), so each one is on the website, in the bot, in the chat and over MCP at once. 232 risk checks across the agents, each written as a sentence. |
 | **Agentic** | It works with nobody watching: two paper-trading robots (one on fixed rules, one a language model with tools), the New tokens scan, About to graduate, Just graduated, Busiest DEXes, Market mood, alerts, rug alarms on the wallets you follow, alerts when a followed wallet buys, weekly wallet report cards and more schedules. Every past decision is re-priced so the agent is judged, and calibrates itself, on what happened next. |

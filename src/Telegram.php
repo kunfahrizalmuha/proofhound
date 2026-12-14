@@ -2596,7 +2596,7 @@ class Telegram
             return $n . ' open trade' . ($n === 1 ? '' : 's');
         };
         $tr = Trader::stats('rules');
-        $L = ["\u{1F436} <b>Proofhound</b>", '<i>Check a Solana token before you put money in.</i>', ''];
+        $L = ["\u{1F436} <b>Proofhound</b>", '<i>Solana research agents with a receipt for every number.</i>', ''];
         $L[] = 'Send me a token name like <code>BONK</code>, or paste its address. In a few seconds you get a safety score from ' . self::LEVEL['Low'] . ' low to ' . self::LEVEL['Critical'] . ' critical risk, the warning signs in plain words, and the source of every number (CoinGecko and Solana).';
         $L[] = '';
         $L[] = "\u{1F916} <b>Two practice robots</b> trade with pretend money at real prices. Each started with " . self::h($sol($tr['bankroll'] ?: 10)) . ':';
