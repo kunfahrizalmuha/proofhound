@@ -46,7 +46,7 @@ What each script checks, and its last result, is in [tests/README.md](tests/READ
 | The MCP server is real | It lists 37 tools on the live site and refuses a batch over 20 messages. | `tests/verify_live.py` |
 | The 1.4 features work | The Telegram group guard answered `$BONK`, a pasted mint and `/check@proofhoundbot JUP` against a mock Telegram server, stayed silent for wallets, `$100`, bots and other bots' commands, and only admins could turn it off. A copy-trade follow on a real active trader caught two new buys and ran Check before you buy on each; a rug alarm fired once on a token whose pool money was pulled out. Just graduated checked four real graduations (38 of 38 figures traced each run). Two new Token check rules ran on eight tokens (every figure traced). | `tests/run.php`, the reports |
 | Signed prices can be checked on Solana | A price statement signed by the agent key, with the instruction for Solana's Ed25519 signature program, was accepted by that program in a devnet simulation, and a copy with one bit changed was refused. The live oracle's statement verifies and a doubled price does not. | `tests/verify_live.py`, `tests/run.php` |
-| Payments work end to end | A paid report over x402 was bought on devnet: the payer sent 1,000,000 lamports with the Solana Pay reference, Proofhound found and checked the transfer and returned the report. | transaction below |
+| Payments work end to end | A paid report over x402 was bought on mainnet on December 15, 2026 (see below) and earlier on devnet: the payer sent 1,000,000 lamports with the Solana Pay reference, Proofhound found and checked the transfer and returned the report. | transaction below |
 
 ### On Solana mainnet (since December 15, 2026)
 
@@ -56,6 +56,7 @@ Checked from outside Proofhound: the transaction was read from the public mainne
 |---|---|
 | Receipt of a live JUP Token check (report `48wr2s3qve`), signed by the agent's mainnet key `54SQLiCogfV2NAD6s7H72HtfJHjvxGTdxQkLJsYc9GAP`, fee 5,000 lamports | [4JKMr1TR...](https://explorer.solana.com/tx/4JKMr1TRkFnr11R8DScJqgQhMEHxbacJqveGs8UHfYUYYfoBqoZF59AGnd49BLStL4tqWjfgMJmdjozGhAQUcj6u) |
 | The same Token check's verdict saved with the Solana Attestation Service | [HtxMuWr9...](https://explorer.solana.com/address/HtxMuWr9WrSoYyDcwVnCLjVBXzfwrxvupzmTCLxU6APQ) |
+| A report bought over x402 on mainnet: a throwaway payer sent 1,000,000 lamports with the Solana Pay reference, Proofhound found and checked the transfer and returned report `gyt8rfzcyn`; the same payment used again was refused | [4WqD6o3G...](https://explorer.solana.com/tx/4WqD6o3GFfCCX6czQTFDTpDgDWpoDC7Sdo58GqxJzt9J7SKXgwE6LvgpmfHBKJamrauJWaL3WGg23UkvH2oZNbgd) |
 | Command to check any receipt yourself | `curl -s https://proofhound.up.railway.app/r/<report id>/canonical \| sha256sum` must print the hash in the receipt's memo |
 
 ### On Solana devnet (before December 15, 2026)

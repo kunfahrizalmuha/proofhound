@@ -1,8 +1,8 @@
 // Pay for a Proofhound report like an agent would: no SDK, no dependencies.
 //   node pay.mjs "https://<host>/api/paid/report?q=BONK" ./payer.json [rpc]
-// payer.json is a solana-keygen file (a JSON array of 64 bytes) holding devnet SOL.
-// The flow has been run end to end on devnet with a devnet payer: 402 with the terms, a transfer
-// carrying the reference, then the report with X-PAYMENT-RESPONSE. It has not been used on mainnet.
+// payer.json is a solana-keygen file (a JSON array of 64 bytes) holding SOL on the network the 402 names.
+// The flow has been run end to end on devnet and on mainnet: 402 with the terms, a transfer carrying the
+// reference, then the report with X-PAYMENT-RESPONSE.
 import { readFileSync } from 'node:fs';
 import { createPrivateKey, sign } from 'node:crypto';
 
@@ -54,7 +54,9 @@ const msg = Buffer.concat([
 ]);
 const sig = sign(null, msg, key);
 const tx = Buffer.concat([Buffer.from([1]), sig, msg]).toString('base64');
-const signature = await rpc(rpcUrl, 'sendTransaction', [tx, { encoding: 'base64' }]);
+// The blockhash is at 'confirmed', so the preflight check must be too (the default, 'finalized', can reject
+// a fresh blockhash as not found on mainnet).
+const signature = await rpc(rpcUrl, 'sendTransaction', [tx, { encoding: 'base64', preflightCommitment: 'confirmed', maxRetries: 5 }]);
 console.log('sent', signature);
 for (let i = 0; i < 30; i++) {
   await new Promise((r) => setTimeout(r, 1500));
