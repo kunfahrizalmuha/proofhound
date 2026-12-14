@@ -26,6 +26,8 @@ class Web
                 self::home();
             } elseif (preg_match('#^/r/([a-z0-9]{6,16})$#', $path, $m)) {
                 self::report($m[1]);
+            } elseif (preg_match('#^/r/([a-z0-9]{6,16})/canonical$#', $path, $m)) {
+                self::canonical($m[1]);
             } elseif (preg_match('#^/r/([a-z0-9]{6,16})/raw/(C\d{1,4})$#', $path, $m)) {
                 self::raw($m[1], $m[2]);
             } elseif (preg_match('#^/t/([A-Za-z0-9$._-]{1,64})$#', $path, $m)) {
@@ -436,6 +438,23 @@ class Web
             'peg' => ($pg = Db::one("SELECT id, report FROM runs WHERE kind = 'depeg' ORDER BY created_at DESC LIMIT 1")) ? ['id' => $pg['id'], 'summary' => ['pass' => 'every peg holds', 'warn' => 'an asset is drifting', 'fail' => 'an asset is off its peg'][Store::decode($pg['report'])['data']['worst']]] : null,
             'stream' => ($beat = json_decode((string) Db::kvGet('stream_beat', ''), true)) && $beat['at'] > time() - 120 && $beat['connected'] ? $beat : null,
         ];
+    }
+
+    // The exact bytes a receipt commits to: their SHA-256 is the hash in the report's memo on Solana, so anyone can
+    // check a receipt without trusting this server's verify page (curl -s .../canonical | sha256sum).
+    private static function canonical(string $id): void
+    {
+        $rep = Store::report($id);
+        if (!$rep) {
+            self::json(['ok' => false, 'error' => 'No such report.'], 404);
+            return;
+        }
+        $body = Anchor::canonical($rep);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: public, max-age=86400');
+        header('X-Content-SHA256: ' . hash('sha256', $body));
+        header('Content-Disposition: inline; filename="proofhound-' . $id . '-canonical.json"');
+        echo $body;
     }
 
     private static function report(string $id): void

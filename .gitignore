@@ -33,3 +33,6 @@ superteam-subs/
 
 # Railway workspace token for deploy/railway/deploy.sh: local only, never committed or uploaded.
 deploy/railway/railway-token
+
+# A wallet secret kept locally by the owner: never committed or uploaded.
+test.txt

@@ -133,6 +133,18 @@ class Attest
         if (!empty($have[2])) {
             return ['ok' => true, 'status' => 'exists', 'attestation' => $att, 'cluster' => Solana::anchorCluster()];
         }
+        // On mainnet each new attestation account costs rent in real SOL. A daily cap and a reserve keep the
+        // agent wallet able to pay for receipts, which cost far less (one signature fee each).
+        if (Solana::anchorCluster() === 'mainnet-beta') {
+            $bal = $sol->rpc('getBalance', [$auth, ['commitment' => 'confirmed']], 'balance', 0);
+            $reserve = (float) env('ANCHOR_RESERVE_SOL', 0.03);
+            if (!$bal['ok'] || (int) dig($bal, 'result.value', 0) < ($reserve + 0.01) * 1e9) {
+                return ['ok' => false, 'status' => 'skipped', 'error' => 'The agent wallet keeps ' . $reserve . ' SOL for receipts; no attestation today.'];
+            }
+            if (!Db::allowKey('attest-mainnet', (int) env('ATTEST_MAX_PER_DAY', 3), 86400)) {
+                return ['ok' => false, 'status' => 'skipped', 'error' => 'Today\'s attestations on mainnet are done; the next one tomorrow.'];
+            }
+        }
         $ixs = [];
         if (empty($have[0])) {
             $ixs[] = self::ixCredential($auth, $auth);

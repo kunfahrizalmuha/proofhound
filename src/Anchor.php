@@ -29,7 +29,39 @@ class Anchor
         if (!$secret || strlen($secret) !== 64) {
             return null;
         }
-        return ['secret' => $secret, 'pubkey' => b58_encode(substr($secret, 32, 32))];
+        $pub = b58_encode(substr($secret, 32, 32));
+        self::remember($pub);
+        return ['secret' => $secret, 'pubkey' => $pub];
+    }
+
+    private static $remembered = null;
+
+    // Every key the agent has signed with, oldest first (public addresses only). A receipt signed by an earlier
+    // agent key, such as the devnet key used before receipts moved to mainnet, is still the agent's own.
+    public static function knownSigners(): array
+    {
+        $l = json_decode((string) Db::kvGet('agent_signers', '[]'), true);
+        return is_array($l) ? $l : [];
+    }
+
+    private static function remember(string $pub): void
+    {
+        if (self::$remembered === $pub) {
+            return;
+        }
+        self::$remembered = $pub;
+        try {
+            $l = self::knownSigners();
+            foreach ($l as $x) {
+                if (isset($x['pubkey']) && $x['pubkey'] === $pub) {
+                    return;
+                }
+            }
+            $l[] = ['pubkey' => $pub, 'cluster' => Solana::anchorCluster(), 'since' => time()];
+            Db::kvSet('agent_signers', json_enc($l));
+        } catch (\Throwable $e) {
+            // The list is a convenience for old receipts; signing never waits on it.
+        }
     }
 
     public static function client(): Solana
@@ -52,6 +84,7 @@ class Anchor
             'sol' => $lamports / 1e9,
             'funded' => $lamports >= 10000,
             'rpc_ok' => $r['ok'],
+            'signers' => self::knownSigners(),
             'explorer' => Solana::explorerAddr($kp['pubkey'], Solana::anchorCluster()),
         ];
     }
@@ -179,7 +212,9 @@ class Anchor
         $out['computed_hash'] = self::hash($rep);
         $out['match'] = hash_equals($out['computed_hash'], $out['memo_hash']);
         $kp = self::keypair();
-        $out['agent_signer'] = $kp && $signer === $kp['pubkey'];
+        $out['agent_signer_current'] = $kp && $signer === $kp['pubkey'];
+        $out['agent_signer'] = $out['agent_signer_current'] || in_array($signer, array_column(self::knownSigners(), 'pubkey'), true);
+        $out['canonical'] = '/r/' . $parts[0] . '/canonical';
         $out['reason'] = $out['match'] ? 'The stored report hashes to the value written on chain. It has not been edited since.' : 'The stored report does not match the hash on chain. It changed after it was anchored.';
         return $out;
     }

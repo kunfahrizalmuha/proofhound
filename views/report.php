@@ -596,7 +596,7 @@ $callLink = function ($cid) use ($r) {
       <section class="panel receipt-panel" aria-labelledby="rc-h-<?= e($r['id']) ?>">
         <h2 class="panel-title" id="rc-h-<?= e($r['id']) ?>">Receipt on Solana</h2>
         <?php if ($anchor['status'] === 'sent'): ?>
-          <p>The agent wrote this report's SHA-256 to Solana <?= e($anchor['cluster']) ?> in a Memo transaction.</p>
+          <p>The agent wrote this report's SHA-256 to Solana <?= e($anchor['cluster'] === 'mainnet-beta' ? 'mainnet' : $anchor['cluster']) ?> in a Memo transaction.</p>
           <dl class="kv">
             <dt>Signature</dt><dd><code class="mono"><?= e(short_addr($anchor['signature'], 8, 8)) ?></code> <button type="button" class="icon-btn sm" data-copy="<?= e($anchor['signature']) ?>" aria-label="Copy signature"><?= icon('copy') ?></button></dd>
             <dt>Report hash</dt><dd><code class="mono"><?= e(short_addr($r['hash'], 10, 8)) ?></code> <button type="button" class="icon-btn sm" data-copy="<?= e($r['hash']) ?>" aria-label="Copy hash"><?= icon('copy') ?></button></dd>
@@ -605,6 +605,7 @@ $callLink = function ($cid) use ($r) {
             <a class="btn btn-secondary sm" href="/receipt/<?= e($anchor['signature']) ?>"><?= icon('shield-check') ?><span>Check the receipt</span></a>
             <a class="btn btn-ghost sm" href="<?= e(Solana::explorerTx($anchor['signature'], $anchor['cluster'] ?: 'devnet')) ?>" target="_blank" rel="noopener"><?= icon('external-link') ?><span>Explorer</span></a>
           </div>
+          <p class="small check-yourself">Check it yourself: <a href="/r/<?= e($r['id']) ?>/canonical">download the exact content that was hashed</a>, then compare its SHA-256 with the hash in the memo, for example <code class="mono">curl -s <?= e(base_url()) ?>/r/<?= e($r['id']) ?>/canonical | sha256sum</code>.</p>
         <?php else: ?>
           <p><?= $anchor['status'] === 'unfunded' ? 'Not signed yet: the agent wallet has no SOL to pay the network fee on ' . e(Solana::anchorCluster()) . '.' : ($anchor['status'] ? 'Not signed: the Solana transaction failed.' : 'This report was saved without a receipt.') ?></p>
           <dl class="kv"><dt>Report hash</dt><dd><code class="mono"><?= e(short_addr($r['hash'], 10, 8)) ?></code> <button type="button" class="icon-btn sm" data-copy="<?= e($r['hash']) ?>" aria-label="Copy hash"><?= icon('copy') ?></button></dd></dl>

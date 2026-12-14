@@ -21,3 +21,5 @@ docs/screenshots/
 node_modules/
 
 deploy/railway/railway-token
+
+test.txt
