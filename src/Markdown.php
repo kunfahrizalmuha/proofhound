@@ -42,7 +42,7 @@ class Markdown
     {
         // Reports written before 1.5.13 can hold an ellipsis character or curly quotes (older short addresses,
         // model notes). They show as keyboard characters; the stored report, and so its receipt hash, is unchanged.
-        $s = e(str_replace(["\u{2026}", "\u{2018}", "\u{2019}", "\u{201C}", "\u{201D}"], ['...', "'", "'", '"', '"'], $s));
+        $s = e(str_replace(["\u{2026}", "\u{2018}", "\u{2019}", "\u{201C}", "\u{201D}", "\u{2212}"], ['...', "'", "'", '"', '"', '-'], $s));
         $s = preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</strong>', $s);
         // Internal links only: [text](/path). "//host" or "/\host" would leave the site, so a second slash or a
         // backslash right after the first is refused and the text stays plain.

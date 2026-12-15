@@ -217,7 +217,7 @@ function title_plain($title): string
     ];
     // Titles written before 1.5.8 shortened addresses with an ellipsis character ("9xTJ\u{2026}e6MC"); they read
     // with three dots like new ones. Only the display changes: the stored report and its receipt hash stay as they are.
-    return str_replace("\u{2026}", '...', (string) preg_replace(array_keys($map), array_values($map), (string) $title));
+    return str_replace(["\u{2026}", "\u{2212}"], ['...', '-'], (string) preg_replace(array_keys($map), array_values($map), (string) $title));
 }
 
 // A report title without its feature prefix, for short lists. Older reports use the older names.
