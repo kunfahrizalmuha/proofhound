@@ -39,8 +39,8 @@ use Proofhound\Markdown;
         <div class="excerpt-head">
           <?= token_img(isset($latest['subject']['image']) ? $latest['subject']['image'] : null, '', 36) ?>
           <div>
-            <p class="excerpt-kicker"><?= e(kind_label($latest['kind'])) ?> &middot; <time datetime="<?= e(iso_time($latest['created_at'])) ?>"><?= e(ago($latest['created_at'])) ?></time></p>
-            <h2 class="excerpt-title"><a href="/r/<?= e($latest['id']) ?>"><?= e($latest['title']) ?></a></h2>
+            <p class="excerpt-kicker"><?= e(kind_label($latest['kind'])) ?>, <time datetime="<?= e(iso_time($latest['created_at'])) ?>"><?= e(ago($latest['created_at'])) ?></time></p>
+            <h2 class="excerpt-title"><a href="/r/<?= e($latest['id']) ?>"><?= e(title_plain($latest['title'])) ?></a></h2>
           </div>
           <?php if (!empty($latest['risk']['level'])): ?><?= level_badge($latest['risk']['level'], $latest['risk']['score']) ?><?php endif; ?>
         </div>
@@ -104,8 +104,8 @@ use Proofhound\Markdown;
       <a class="rrow" href="/r/<?= e($r['id']) ?>">
         <?= report_icon($r, 28) ?>
         <span class="rrow-main">
-          <span class="rrow-title"><?= e($r['title']) ?></span>
-          <span class="rrow-meta"><?= e(kind_label($r['kind'])) ?><?= in_array($r['source'], ['cron', 'watch'], true) ? ' &middot; ' . e(source_label($r['source'])) : '' ?> &middot; <?= (int) $r['grounded'] ?> of <?= (int) $r['figures'] ?> figures traced &middot; <time datetime="<?= e(iso_time($r['created_at'])) ?>"><?= e(ago($r['created_at'])) ?></time></span>
+          <span class="rrow-title"><?= e(title_plain($r['title'])) ?></span>
+          <span class="rrow-meta"><?= e(kind_label($r['kind'])) ?><?= in_array($r['source'], ['cron', 'watch'], true) ? ', ' . e(lcfirst(source_label($r['source']))) : '' ?>, <?= (int) $r['grounded'] ?> of <?= (int) $r['figures'] ?> figures traced, <time datetime="<?= e(iso_time($r['created_at'])) ?>"><?= e(ago($r['created_at'])) ?></time></span>
         </span>
         <?= $r['risk_level'] ? level_badge($r['risk_level']) : '' ?>
       </a>

@@ -30,7 +30,6 @@ class Network
             'kind' => 'network',
             'label' => 'Network check',
             'cmd' => 'network',
-            'emoji' => "\u{1F310}",
             'mcp' => 'solana_network',
             'needs' => 'none',
             'optional' => true,

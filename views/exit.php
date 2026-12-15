@@ -21,7 +21,7 @@ $sym = $tok ? (string) $tok['symbol'] : '';
       <h2 class="panel-title"><span class="cell-tok"><?= token_img($tok && strpos((string) $tok['image_url'], 'missing') === false ? $tok['image_url'] : null, '', 28) ?><span>Sell <?= e($sym ?: short_addr($mint)) ?></span></span></h2>
       <?php if ($tok): ?><p class="small">Price <?= usd($tok['price_usd']) ?>, DEX liquidity <?= usd($tok['total_reserve_in_usd'], true) ?> (CoinGecko).</p><?php endif; ?>
       <?php if ($verdict): ?>
-        <p class="small">Latest Proofhound report, <?= e(ago($verdict['created_at'])) ?>: <a href="/r/<?= e($verdict['id']) ?>"><?= e($verdict['title']) ?></a><?= $verdict['risk_level'] ? ' ' . level_badge($verdict['risk_level'], $verdict['risk_score']) : '' ?></p>
+        <p class="small">Latest Proofhound report, <?= e(ago($verdict['created_at'])) ?>: <a href="/r/<?= e($verdict['id']) ?>"><?= e(title_plain($verdict['title'])) ?></a><?= $verdict['risk_level'] ? ' ' . level_badge($verdict['risk_level'], $verdict['risk_score']) : '' ?></p>
       <?php else: ?>
         <p class="small">No Proofhound report on this token yet. <a href="/?q=<?= e(rawurlencode($mint)) ?>">Check it first</a>.</p>
       <?php endif; ?>

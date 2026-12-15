@@ -39,9 +39,9 @@ $llm = \Proofhound\Llm::available();
       <h2><?= $llm ? 'Ask an open question' : 'Ask about a report' ?></h2>
       <?php if ($llm): ?>
         <p>The language model picks which tools to call and answers from their tagged facts. The verifier rejects any figure it cannot trace.</p>
-        <button type="button" class="btn btn-secondary" data-run-params='{"kind":"ask","q":"Should I buy JUP or BONK with 1 SOL today?"}'><?= icon('search') ?><span>Ask “JUP or BONK with 1 SOL?”</span></button>
+        <button type="button" class="btn btn-secondary" data-run-params='{"kind":"ask","q":"Should I buy JUP or BONK with 1 SOL today?"}'><?= icon('search') ?><span>Ask "JUP or BONK with 1 SOL?"</span></button>
       <?php else: ?>
-        <p>Every report has an “Ask about this report” box. Answers come only from that report's ledger, with tags.</p>
+        <p>Every report has an "Ask about this report" box. Answers come only from that report's ledger, with tags.</p>
       <?php endif; ?>
     </li>
     <li class="tour-step">

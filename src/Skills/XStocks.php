@@ -34,7 +34,6 @@ class XStocks
             'kind' => 'xstocks',
             'label' => 'Stocks on Solana',
             'cmd' => 'xstocks',
-            'emoji' => "\u{1F4C8}",
             'mcp' => 'tokenized_stocks',
             'needs' => 'query',
             'optional' => true,

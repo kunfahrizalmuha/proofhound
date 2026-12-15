@@ -33,7 +33,6 @@ class Listings
             'kind' => 'listings',
             'label' => 'New coins',
             'cmd' => 'listings',
-            'emoji' => "\u{1F4E1}",
             'mcp' => 'listing_radar',
             'needs' => 'none',
             'optional' => true,

@@ -38,7 +38,6 @@ class Launchpad
             'kind' => 'launchpad',
             'label' => 'About to graduate',
             'cmd' => 'graduate',
-            'emoji' => "\u{1F393}",
             'mcp' => 'launchpad_radar',
             'needs' => 'none',
             'optional' => true,

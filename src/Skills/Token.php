@@ -719,7 +719,7 @@ class Token
         if (preg_match('/^(.{20,260}?[.!?])(\s|$)/u', $s, $m)) {
             return $m[1];
         }
-        return mb_substr($s, 0, 220) . "\u{2026}";
+        return rtrim(preg_replace('/\s+\S*$/u', '', mb_substr($s, 0, 220)), ' ,;:') . '...';
     }
 
     private static function g(array $f, string $k)

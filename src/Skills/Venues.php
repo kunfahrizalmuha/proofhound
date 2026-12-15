@@ -37,7 +37,6 @@ class Venues
             'kind' => 'venues',
             'label' => 'Best place to sell',
             'cmd' => 'venues',
-            'emoji' => "\u{1F3F7}\u{FE0F}",
             'mcp' => 'where_to_trade',
             'needs' => 'coin',
             'optional' => false,

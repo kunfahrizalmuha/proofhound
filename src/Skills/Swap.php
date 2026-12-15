@@ -26,7 +26,7 @@ class Swap
         return [
             'kind' => 'swap', 'label' => 'Swap', 'hidden' => true, 'needs' => 'none', 'optional' => true,
             'plan' => 'Plan: price both tokens on CoinGecko, quote the exact order on Jupiter, check the token being bought, then settle the dry run or build the transaction for your wallet.',
-            'blurb' => 'A guarded swap for your practice account or your own wallet.', 'cmd' => 'swap', 'mcp' => 'swap', 'emoji' => "\u{1F501}", 'every' => null,
+            'blurb' => 'A guarded swap for your practice account or your own wallet.', 'cmd' => 'swap', 'mcp' => 'swap', 'every' => null,
         ];
     }
 

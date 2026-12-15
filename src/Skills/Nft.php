@@ -29,7 +29,6 @@ class Nft
             'kind' => 'nft',
             'label' => 'NFT check',
             'cmd' => 'nft',
-            'emoji' => "\u{1F5BC}",
             'mcp' => 'nft_due_diligence',
             'needs' => 'query',
             'optional' => true,

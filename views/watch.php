@@ -11,7 +11,7 @@
     <h2 class="panel-title">Add a token</h2>
     <div class="field">
       <label for="w-q">Ticker or mint address</label>
-      <input id="w-q" name="q" type="text" data-suggest="token" data-suggest-pick="fill" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="BONK or DezX…B263" required aria-describedby="w-msg">
+      <input id="w-q" name="q" type="text" data-suggest="token" data-suggest-pick="fill" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" placeholder="BONK or DezX...B263" required aria-describedby="w-msg">
     </div>
     <div class="field-row">
       <div class="field">
@@ -47,7 +47,7 @@
     <div data-watch-wallets>
       <div class="sk-row"><span class="sk-line w70"></span></div>
     </div>
-    <p class="muted small">Add one from any <a href="/wallet">wallet scan</a> with “Alert me”. The agent scans the wallet again on schedule and alerts you when it drifts outside its safety rules, or when money is pulled out of the trading pools of something it holds (a rug alarm).</p>
+    <p class="muted small">Add one from any <a href="/wallet">wallet scan</a> with "Alert me". The agent scans the wallet again on schedule and alerts you when it drifts outside its safety rules, or when money is pulled out of the trading pools of something it holds (a rug alarm).</p>
   </section>
 
   <section class="panel" aria-labelledby="w-copy-h">
@@ -58,7 +58,7 @@
     <div data-copy-wallets>
       <div class="sk-row"><span class="sk-line w70"></span></div>
     </div>
-    <p class="muted small">Tap “Follow its buys” on a wallet scan, Wallet trades or Money trail report. When that wallet buys a token, the agent runs Check before you buy on it first and tells you the answer, so you never copy a trade blind. Nothing is bought for you.</p>
+    <p class="muted small">Tap "Follow its buys" on a wallet scan, Wallet trades or Money trail report. When that wallet buys a token, the agent runs Check before you buy on it first and tells you the answer, so you never copy a trade blind. Nothing is bought for you.</p>
   </section>
 
   <section class="panel" aria-labelledby="w-alerts-h">

@@ -19,8 +19,7 @@ class Telegram
         'TRUMP' => '6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN',
     ];
     const PAIRS = ['BONK|WIF', 'PENGU|POPCAT', 'WIF|POPCAT', 'JUP|TRUMP', 'BONK|WIF|PENGU'];
-    const LEVEL = ['Low' => "\u{1F7E2}", 'Moderate' => "\u{1F7E1}", 'High' => "\u{1F7E0}", 'Critical' => "\u{1F534}"];
-    const MENU = ["\u{1F3E0} Menu", 'm'];
+        const MENU = ["Menu", 'm'];
     // Report titles with today's names come from title_plain() in src/helpers.php, shared with the website.
 
     private static function rgName(array $rg): string
@@ -112,7 +111,7 @@ class Telegram
         if (mb_strlen($visible) <= 4000) {
             return $html;
         }
-        return self::h(mb_substr($visible, 0, 3990)) . "\u{2026}";
+        return self::h(mb_substr($visible, 0, 3990)) . '...';
     }
 
     // A screen is [html, rows of buttons]. Buttons: [label, callback] or [label, 'url' => link].
@@ -183,14 +182,14 @@ class Telegram
     {
         $rows = [];
         if ($mint) {
-            $rows[] = [["\u{1F9D0} Why it moved", 'y:' . $mint], ["\u{1F50E} Is it safe?", 'k:' . $mint]];
-            $rows[] = [["\u{1F6AA} Sell in one tap", 'url' => Agent::publicUrl('/exit?mint=' . $mint)]];
+            $rows[] = [["Why it moved", 'y:' . $mint], ["Is it safe?", 'k:' . $mint]];
+            $rows[] = [["Sell in one tap", 'url' => Agent::publicUrl('/exit?mint=' . $mint)]];
         }
         if ($runId) {
-            $rows[] = [["\u{1F4C4} See the report", 'r:' . $runId]];
+            $rows[] = [["See the report", 'r:' . $runId]];
         }
         $rows[] = [self::MENU];
-        self::show($chatId, ["\u{1F6A8} <b>" . self::h($title) . "</b>\n\n" . self::h($body), $rows]);
+        self::show($chatId, ["<b>" . self::h($title) . "</b>\n\n" . self::h($body), $rows]);
     }
 
     // The weekly report card of a followed wallet, from its Portfolio coach and Money trail reports. Every number is an
@@ -219,12 +218,12 @@ class Telegram
             return null;
         };
         $addr = (string) (isset($coach['subject']['address']) ? $coach['subject']['address'] : (isset($coach['subject']['mint']) ? $coach['subject']['mint'] : ''));
-        $L = ["\u{1F4D2} <b>Weekly report card</b> for wallet <code>" . self::h(short_addr($addr)) . '</code>', ''];
+        $L = ["<b>Weekly report card</b> for wallet <code>" . self::h(short_addr($addr)) . '</code>', ''];
         $valueLabels = ['Portfolio value', 'Wallet value reported by CoinGecko'];
         $now = $byLabel($coach, $valueLabels);
         $was = $byLabel($prev, $valueLabels);
         if ($now) {
-            $line = "\u{1F4B0} Worth <b>" . self::h($now['display']) . '</b> now';
+            $line = "Worth <b>" . self::h($now['display']) . '</b> now';
             if ($was && is_array($prev)) {
                 $a = num($now['value']);
                 $b = num($was['value']);
@@ -240,29 +239,29 @@ class Telegram
             $v = !empty($h['e_value']) ? $byId($coach, $h['e_value']) : null;
             $s = !empty($h['e_share']) ? $byId($coach, $h['e_share']) : null;
             if ($v) {
-                $top[] = "\u{2022} " . self::h(isset($h['q']) ? $h['q'] : $h['symbol']) . ' ' . self::h($v['display']) . ($s ? ' (' . self::h($s['display']) . ')' : '');
+                $top[] = "- " . self::h(isset($h['q']) ? $h['q'] : $h['symbol']) . ' ' . self::h($v['display']) . ($s ? ' (' . self::h($s['display']) . ')' : '');
             }
         }
         if ($top) {
             $L[] = '';
-            $L[] = "\u{1F3C6} <b>Largest holdings</b>";
+            $L[] = "<b>Largest holdings</b>";
             $L = array_merge($L, $top);
         }
         $att = [];
         foreach (isset($coach['data']['flagged']) ? (array) $coach['data']['flagged'] : [] as $x) {
-            $att[] = "\u{2022} " . self::h(isset($x['q']) ? $x['q'] : $x['symbol']) . ': ' . self::h($x['risk_level']) . ' risk in a recent Token check';
+            $att[] = "- " . self::h(isset($x['q']) ? $x['q'] : $x['symbol']) . ': ' . self::h($x['risk_level']) . ' risk in a recent Token check';
         }
         foreach ($coach['checks'] as $c) {
             if (in_array($c['status'], ['warn', 'fail'], true) && $c['key'] !== 'coach_verdicts') {
-                $att[] = "\u{2022} " . self::h($c['label']) . ($c['status'] === 'fail' ? ': failed' : ': needs caution');
+                $att[] = "- " . self::h($c['label']) . ($c['status'] === 'fail' ? ': failed' : ': needs caution');
             }
         }
         $L[] = '';
         if ($att) {
-            $L[] = "\u{26A0}\u{FE0F} <b>Needs attention</b>";
+            $L[] = "<b>Needs attention</b>";
             $L = array_merge($L, array_slice($att, 0, 5));
         } else {
-            $L[] = "\u{2705} Nothing needs attention this week.";
+            $L[] = "Nothing needs attention this week.";
         }
         if (is_array($trail)) {
             $in = $byLabel($trail, ['Money received']);
@@ -270,16 +269,16 @@ class Telegram
             $span = $byLabel($trail, ['Time covered by the transfers read']);
             $L[] = '';
             if (!empty($trail['data']['empty'])) {
-                $L[] = "\u{1F4B8} No token transfers in the last 30 days.";
+                $L[] = "No token transfers in the last 30 days.";
             } elseif ($in && $out) {
-                $L[] = "\u{1F4B8} Money in and out" . ($span ? ' over ' . self::h($span['display']) : '') . ': received <b>' . self::h($in['display']) . '</b>, sent <b>' . self::h($out['display']) . '</b>, at today\'s CoinGecko prices.';
+                $L[] = "Money in and out" . ($span ? ' over ' . self::h($span['display']) : '') . ': received <b>' . self::h($in['display']) . '</b>, sent <b>' . self::h($out['display']) . '</b>, at today\'s CoinGecko prices.';
             }
         }
         $L[] = '';
         $L[] = '<i>Every number comes from the two reports below. Research, not financial advice.</i>';
-        $rows = [[["\u{1F9ED} Portfolio coach", 'r:' . $coach['id']]]];
+        $rows = [[["Portfolio coach", 'r:' . $coach['id']]]];
         if (is_array($trail)) {
-            $rows[0][] = ["\u{1F4B8} Money trail", 'r:' . $trail['id']];
+            $rows[0][] = ["Money trail", 'r:' . $trail['id']];
         }
         $rows[] = [self::MENU];
         return [implode("\n", $L), $rows];
@@ -466,7 +465,7 @@ class Telegram
 
     private static function groupHelp(): string
     {
-        return "\u{1F436} <b>Proofhound guards this group</b>\n"
+        return "<b>Proofhound guards this group</b>\n"
             . 'Paste a Solana token address or a $TICKER and I reply with its risk level, the checks it failed and the money in its trading pools, with a link to the full report.' . "\n\n"
             . "<b>Commands</b>\n"
             . "/check BONK  check one token\n"
@@ -485,9 +484,9 @@ class Telegram
         $new = (string) dig($cm, 'new_chat_member.status', 'left');
         $in = ['member', 'administrator', 'restricted'];
         if (in_array($new, $in, true) && !in_array($old, $in, true)) {
-            self::groupReply($chat, null, self::groupHelp() . ($new === 'administrator' ? '' : "\n\n\u{1F449} <b>Make me an admin</b> so I can see pasted addresses. Until then I answer /check."));
+            self::groupReply($chat, null, self::groupHelp() . ($new === 'administrator' ? '' : "\n\n<b>Make me an admin</b> so I can see pasted addresses. Until then I answer /check."));
         } elseif ($new === 'administrator' && $old === 'member') {
-            self::groupReply($chat, null, "\u{2705} Thanks. I can see pasted token addresses now and will check them. Send /guard off to stop.");
+            self::groupReply($chat, null, "Thanks. I can see pasted token addresses now and will check them. Send /guard off to stop.");
         }
     }
 
@@ -555,7 +554,7 @@ class Telegram
     {
         $s = self::groupSettings($chat);
         if (!in_array($arg, ['on', 'off'], true)) {
-            self::groupReply($chat, $msgId, $s['on'] ? "\u{1F6E1}\u{FE0F} The guard is <b>on</b>: I check every token address or \$TICKER posted here. Admins can send /guard off." : "\u{23F8}\u{FE0F} The guard is <b>off</b>: I only answer /check. Admins can send /guard on.");
+            self::groupReply($chat, $msgId, $s['on'] ? "The guard is <b>on</b>: I check every token address or \$TICKER posted here. Admins can send /guard off." : "The guard is <b>off</b>: I only answer /check. Admins can send /guard on.");
             return;
         }
         $mem = $userId !== null ? self::api('getChatMember', ['chat_id' => $chat, 'user_id' => $userId]) : ['ok' => false];
@@ -566,7 +565,7 @@ class Telegram
         }
         $s['on'] = $arg === 'on';
         Db::kvSet('tg_group:' . $chat, json_enc($s));
-        self::groupReply($chat, $msgId, $s['on'] ? "\u{1F6E1}\u{FE0F} Guard on. I check every token address or \$TICKER posted here." : "\u{23F8}\u{FE0F} Guard off. I only answer /check now.");
+        self::groupReply($chat, $msgId, $s['on'] ? "Guard on. I check every token address or \$TICKER posted here." : "Guard off. I only answer /check now.");
     }
 
     // The newest token report for a mint, if it is recent enough to reuse.
@@ -598,7 +597,7 @@ class Telegram
                     $isMint = $acc['ok'] && !empty(Solana::analyzeMint(dig($acc['result'], 'value'))['is_mint']);
                     if (!$isMint) {
                         if ($explicit) {
-                            self::groupReply($chat, $msgId, "\u{1F914} <code>" . self::h(short_addr($t[1])) . '</code> is not a token address. In groups I only check tokens; wallets are scanned in a private chat with @' . self::h(self::username()) . '.');
+                            self::groupReply($chat, $msgId, "<code>" . self::h(short_addr($t[1])) . '</code> is not a token address. In groups I only check tokens; wallets are scanned in a private chat with @' . self::h(self::username()) . '.');
                         }
                         continue;
                     }
@@ -614,7 +613,7 @@ class Telegram
                 }
                 if ($mint === null || !is_sol_address($mint)) {
                     if ($explicit) {
-                        self::groupReply($chat, $msgId, "\u{1F914} No Solana token matches <b>" . self::h($label) . '</b>. Try its token address.');
+                        self::groupReply($chat, $msgId, "No Solana token matches <b>" . self::h($label) . '</b>. Try its token address.');
                     }
                     continue;
                 }
@@ -625,11 +624,11 @@ class Telegram
                 if (!Db::allowKey('tg-group-global', self::GROUP_NEW_PER_HOUR, 3600)) {
                     return; // the shared hourly budget for new checks is used up
                 }
-                $wait = self::groupReply($chat, $msgId, "\u{1F50E} Checking <b>" . self::h($label) . "</b>\u{2026}");
+                $wait = self::groupReply($chat, $msgId, "Checking <b>" . self::h($label) . "</b>...");
                 $res = Agent::run($mint, null, ['kind' => 'token', 'mint' => $mint, 'source' => 'telegram', 'no_llm' => true]);
                 $rep = $res['ok'] ? $res['report'] : null;
                 if (!$rep) {
-                    $err = "\u{1F615} I could not check <b>" . self::h($label) . '</b>: ' . self::h(isset($res['error']) ? $res['error'] : 'no data') . '.';
+                    $err = "I could not check <b>" . self::h($label) . '</b>: ' . self::h(isset($res['error']) ? $res['error'] : 'no data') . '.';
                     $wait ? self::edit($chat, $wait, [$err, []]) : self::groupReply($chat, $msgId, $err);
                     continue;
                 }
@@ -652,7 +651,7 @@ class Telegram
         $name = trim((string) (isset($S['name']) ? $S['name'] : ''));
         $risk = !empty($rep['risk']['level']) ? $rep['risk'] : null;
         $L = [];
-        $head = ($risk ? self::LEVEL[$risk['level']] . ' ' : "\u{1F50E} ") . '<b>$' . self::h($sym !== '' ? $sym : short_addr($mint)) . '</b>' . ($name !== '' && strcasecmp($name, $sym) !== 0 ? ' (' . self::h(mb_strimwidth($name, 0, 32, "\u{2026}")) . ')' : '');
+        $head = '<b>$' . self::h($sym !== '' ? $sym : short_addr($mint)) . '</b>' . ($name !== '' && strcasecmp($name, $sym) !== 0 ? ' (' . self::h(mb_strimwidth($name, 0, 32, '...')) . ')' : '');
         $L[] = $risk ? $head . ': <b>' . self::h($risk['level']) . ' risk</b>, score ' . (int) $risk['score'] . ' of 100.' : $head . ': no risk score in this report.';
         $bad = [];
         foreach ($rep['checks'] as $c) {
@@ -660,25 +659,25 @@ class Telegram
                 $bad[] = $c['label'];
             }
         }
-        $L[] = $bad ? "\u{274C} Failed: " . self::h(implode(', ', array_slice($bad, 0, 4))) . (count($bad) > 4 ? ' and ' . (count($bad) - 4) . ' more' : '') . '.' : "\u{2705} No check failed.";
+        $L[] = $bad ? "Failed: " . self::h(implode(', ', array_slice($bad, 0, 4))) . (count($bad) > 4 ? ' and ' . (count($bad) - 4) . ' more' : '') . '.' : "No check failed.";
         $bits = [];
         $liq = self::ev($rep, 'DEX liquidity across all pools');
         if ($liq !== null) {
-            $bits[] = "\u{1F4A7} " . self::h($liq) . ' in its trading pools';
+            $bits[] = self::h($liq) . ' in its trading pools';
         }
         $px = self::ev($rep, 'Price');
         if ($px !== null) {
-            $bits[] = "\u{1F4B5} " . self::h($px);
+            $bits[] = 'price ' . self::h($px);
         }
         if ($bits) {
-            $L[] = implode('  ', $bits);
+            $L[] = ucfirst(implode(', ', $bits)) . '.';
         }
         if ($note !== '') {
-            $L[] = "\u{2139}\u{FE0F} " . self::h($note);
+            $L[] = self::h($note);
         }
         $g = isset($rep['grounding']) ? $rep['grounding'] : ['grounded' => 0, 'total' => 0];
         $L[] = '<i>' . ((int) $g['total'] > 0 ? (int) $g['grounded'] . ' of ' . (int) $g['total'] . ' numbers come with their source. ' : '') . 'Checked ' . self::h(ago((int) $rep['created_at'])) . '. Research, not financial advice.</i>';
-        $rows = [[["\u{1F4C4} Full report", 'url' => Agent::publicUrl('/r/' . $rep['id'])], ["\u{1F50E} Open in the bot", 'url' => self::link('k_' . $mint)]]];
+        $rows = [[["Full report", 'url' => Agent::publicUrl('/r/' . $rep['id'])], ["Open in the bot", 'url' => self::link('k_' . $mint)]]];
         return [implode("\n", $L), $rows];
     }
 
@@ -726,7 +725,7 @@ class Telegram
             return;
         }
         if ($cmd === 'swap' && $arg !== '') {
-            $msgId = self::show($chat, ["\u{1F501} Checking the trade\u{2026}", []]);
+            $msgId = self::show($chat, ["Checking the trade...", []]);
             self::accountSwap($chat, $msgId, $client, $arg);
             return;
         }
@@ -743,7 +742,7 @@ class Telegram
         }
         $map = ['check' => 'token', 'dd' => 'token', 'why' => 'move', 'move' => 'move', 'guard' => 'guard', 'brief' => 'brief', 'scout' => 'scout', 'backtest' => 'backtest', 'postmortem' => 'postmortem', 'narratives' => 'narrative', 'narrative' => 'narrative', 'peg' => 'depeg', 'depeg' => 'depeg', 'news' => 'news', 'headlines' => 'news'];
         if (!isset($map[$cmd])) {
-            self::show($chat, ["\u{1F914} I don't know <code>/" . self::h($cmd) . "</code>. Here is everything I can do:", self::screen('help', $client)[1]]);
+            self::show($chat, ["I don't know <code>/" . self::h($cmd) . "</code>. Here is everything I can do:", self::screen('help', $client)[1]]);
             return;
         }
         $kind = $map[$cmd];
@@ -766,7 +765,7 @@ class Telegram
             return;
         }
         if ($op === 'acs') {
-            $msgId = self::show($chat, ["\u{1F501} Checking the trade\u{2026}", []]);
+            $msgId = self::show($chat, ["Checking the trade...", []]);
             self::accountSwap($chat, $msgId, $client, $text);
             return;
         }
@@ -780,7 +779,7 @@ class Telegram
             case 'xr':
                 if (!is_sol_address($text)) {
                     self::setState($chat, 'xr');
-                    self::show($chat, ["\u{1F914} That is not a Solana address. Send a wallet address, for example one you hold.", [[["\u{274C} Cancel", 'cx']]]]);
+                    self::show($chat, ["That is not a Solana address. Send a wallet address, for example one you hold.", [[["Cancel", 'cx']]]]);
                     return;
                 }
                 $msgId = self::show($chat, self::working('wallet', short_addr($text)));
@@ -831,9 +830,9 @@ class Telegram
         if (preg_match('/^h_([a-z0-9]{6,16})_(\d{1,2})$/', $arg, $m) && ($rep = Store::report($m[1])) && !empty($rep['data']['holders'][(int) $m[2]]['address'])) {
             $hd = $rep['data']['holders'][(int) $m[2]];
             $sym = strtoupper((string) $rep['subject']['symbol']);
-            $who = "\u{1F433} Top holder #" . ((int) $m[2] + 1) . ' of <b>$' . self::h($sym) . '</b>' . ($hd['pct'] !== null ? ', holding ' . self::h(Format::pct($hd['pct'], false)) . ' of all ' . self::h($sym) : '') . (!empty($hd['label']) ? ' (' . self::h($hd['label']) . ' on CoinGecko)' : '') . '.';
+            $who = "Top holder #" . ((int) $m[2] + 1) . ' of <b>$' . self::h($sym) . '</b>' . ($hd['pct'] !== null ? ', holding ' . self::h(Format::pct($hd['pct'], false)) . ' of all ' . self::h($sym) : '') . (!empty($hd['label']) ? ' (' . self::h($hd['label']) . ' on CoinGecko)' : '') . '.';
             $msgId = self::show($chat, [$who . "\n\n" . self::working('wallet', short_addr($hd['address']))[0], []]);
-            self::runInto($chat, $msgId, 'wallet', $hd['address'], null, false, ["\u{2B05}\u{FE0F} Back to \$" . $sym, 'r:' . $rep['id']], $who);
+            self::runInto($chat, $msgId, 'wallet', $hd['address'], null, false, ["Back to \$" . $sym, 'r:' . $rep['id']], $who);
             return;
         }
         if (preg_match('/^k_([1-9A-HJ-NP-Za-km-z]{32,44})$/', $arg, $m)) {
@@ -843,12 +842,12 @@ class Telegram
         }
         if (preg_match('/^l_([a-f0-9]{32})$/', $arg, $m)) {
             if (!self::linkWebClient($m[1], $chat)) {
-                self::show($chat, ["\u{1F6AB} <b>These website alerts are already linked to another Telegram chat.</b>\nAlerts go to the chat that linked them first. You can still set alerts right here in the bot.", [[self::MENU]]]);
+                self::show($chat, ["<b>These website alerts are already linked to another Telegram chat.</b>\nAlerts go to the chat that linked them first. You can still set alerts right here in the bot.", [[self::MENU]]]);
                 return;
             }
             $n = (int) Db::one('SELECT COUNT(*) AS n FROM watch WHERE client = ?', [$m[1]])['n'];
             $w = (int) Db::one('SELECT COUNT(*) AS n FROM wallet_watch WHERE client = ?', [$m[1]])['n'];
-            self::show($chat, ["\u{1F517} <b>Linked to your alerts on the website</b>\nAlerts for the " . $n . ' token' . ($n === 1 ? '' : 's') . ' and ' . $w . ' wallet' . ($w === 1 ? '' : 's') . " you follow there now arrive in this chat, each with a button to sell in one tap.\n\nAlerts you set in this bot are a separate list: /list", [[["\u{1F514} My alerts in the bot", 'wl'], self::MENU]]]);
+            self::show($chat, ["<b>Linked to your alerts on the website</b>\nAlerts for the " . $n . ' token' . ($n === 1 ? '' : 's') . ' and ' . $w . ' wallet' . ($w === 1 ? '' : 's') . " you follow there now arrive in this chat, each with a button to sell in one tap.\n\nAlerts you set in this bot are a separate list: /list", [[["My alerts in the bot", 'wl'], self::MENU]]]);
             return;
         }
         $screens = ['trader' => 'trader', 'aitrader' => 'aitrader', 'watch' => 'watchlist', 'smart' => 'smart', 'track' => 'track', 'pulse' => 'pulse', 'peg' => 'menu'];
@@ -872,9 +871,9 @@ class Telegram
         };
         $screens = ['m' => 'menu', 'h' => 'help', 'tr' => 'trader', 'sm' => 'smart', 'wl' => 'watchlist', 'mk' => 'market', 'rt' => 'research', 'ag' => 'agent', 'pu' => 'pulse', 'tk' => 'track', 'al' => 'log', 'ev' => 'eval', 'rc' => 'recent', 'ai' => 'agents', 'gd' => 'guard', 'ta' => 'aitrader', 'ac' => 'account', 'sk' => 'skills', 'gl' => 'guides'];
         if (isset($screens[$op])) {
-            $ack(in_array($op, ['tr', 'ta', 'sm', 'pu', 'wl'], true) ? "\u{1F504} Updated" : '');
+            $ack(in_array($op, ['tr', 'ta', 'sm', 'pu', 'wl'], true) ? "Updated" : '');
             if ($op === 'pu') {
-                self::edit($chat, $msgId, ["\u{1F4CA} Loading prices from CoinGecko\u{2026}", []]);
+                self::edit($chat, $msgId, ["Loading prices from CoinGecko...", []]);
             }
             self::clearState($chat);
             self::edit($chat, $msgId, self::screen($screens[$op], $client));
@@ -904,7 +903,7 @@ class Telegram
                 return;
             case 'w':
                 $rep = Store::report($a1);
-                $ack("\u{1F514} Alert set");
+                $ack("Alert set");
                 self::edit($chat, $msgId, $rep ? self::watchAdd($client, $rep['subject']['mint'], $rep['id']) : self::screen('watchlist', $client));
                 return;
             case 'u':
@@ -927,11 +926,11 @@ class Telegram
                     $ack('Too many changes. Wait a few minutes.', true);
                     return;
                 }
-                $ack("\u{23F3} On it");
+                $ack("On it");
                 $r = CopyWatch::add($client, $a1);
                 self::edit($chat, $msgId, [$r['ok']
-                    ? "\u{1F6CE}\u{FE0F} <b>Following the buys of " . self::h(short_addr($a1)) . "</b>\n" . (!empty($r['already']) ? 'You already follow this wallet.' : 'When this wallet buys a token, I first run Check before you buy on it, then tell you here what it bought and whether it looks OK, needs care, or should not be bought. Nothing is bought for you.') . "\n\nI read its trades every " . (int) env('WATCH_INTERVAL_MIN', 10) . ' minutes.'
-                    : "\u{1F615} " . self::h($r['error']), [[["\u{1F514} My alerts", 'wl'], ["\u{1F45B} Scan this wallet", 'xw:' . $a1]], [self::MENU]]]);
+                    ? "<b>Following the buys of " . self::h(short_addr($a1)) . "</b>\n" . (!empty($r['already']) ? 'You already follow this wallet.' : 'When this wallet buys a token, I first run Check before you buy on it, then tell you here what it bought and whether it looks OK, needs care, or should not be bought. Nothing is bought for you.') . "\n\nI read its trades every " . (int) env('WATCH_INTERVAL_MIN', 10) . ' minutes.'
+                    : self::h($r['error']), [[["My alerts", 'wl'], ["Scan this wallet", 'xw:' . $a1]], [self::MENU]]]);
                 return;
             case 'cwd':
                 CopyWatch::remove($client, (int) $a1);
@@ -940,10 +939,10 @@ class Telegram
                 return;
             case 'ww':
                 $rep = Store::report($a1);
-                $ack("\u{23F3} Setting the alert");
-                self::edit($chat, $msgId, ["\u{1F514} Scanning the wallet once now, so I can tell you later what changed\u{2026}", []]);
+                $ack("Setting the alert");
+                self::edit($chat, $msgId, ["Scanning the wallet once now, so I can tell you later what changed...", []]);
                 $r = $rep ? Watcher::addWallet($client, $rep['subject']['address'], isset($rep['data']['policy']) ? (array) $rep['data']['policy'] : []) : ['ok' => false, 'error' => 'I could not find that report.'];
-                self::edit($chat, $msgId, [$r['ok'] ? "\u{1F514} <b>Alert set for wallet " . self::h(short_addr($r['address'])) . "</b>\nEvery " . (int) env('WALLET_WATCH_INTERVAL_MIN', 60) . " minutes I scan it again and message you here if its risk goes up, one of the safety rules starts failing, or its value moves 20% or more." : "\u{1F615} " . self::h($r['error']), [[["\u{2B05}\u{FE0F} Back to the report", 'r:' . $a1]], [["\u{1F514} My alerts", 'wl'], self::MENU]]]);
+                self::edit($chat, $msgId, [$r['ok'] ? "<b>Alert set for wallet " . self::h(short_addr($r['address'])) . "</b>\nEvery " . (int) env('WALLET_WATCH_INTERVAL_MIN', 60) . " minutes I scan it again and message you here if its risk goes up, one of the safety rules starts failing, or its value moves 20% or more." : self::h($r['error']), [[["Back to the report", 'r:' . $a1]], [["My alerts", 'wl'], self::MENU]]]);
                 return;
             case 'ds':
                 $ack();
@@ -960,7 +959,7 @@ class Telegram
                 self::edit($chat, $msgId, $rep ? self::postScreen($rep) : self::screen('menu', $client));
                 return;
             case 'av':
-                $ack("\u{1F50F} Reading Solana");
+                $ack("Reading Solana");
                 self::edit($chat, $msgId, self::verdictScreen($a1));
                 return;
             case 'aq':
@@ -978,7 +977,7 @@ class Telegram
                     $ack();
                     return;
                 }
-                $ack("\u{23F3} On it");
+                $ack("On it");
                 self::edit($chat, $msgId, self::working('wallet', short_addr($a1)));
                 self::runInto($chat, $msgId, 'wallet', $a1, null, false);
                 return;
@@ -1004,7 +1003,7 @@ class Telegram
                     self::edit($chat, $msgId, self::registryPrompt($chat, $rg));
                     return;
                 }
-                $ack("\u{23F3} On it");
+                $ack("On it");
                 self::clearState($chat);
                 self::edit($chat, $msgId, self::working($rg['kind'], $arg));
                 self::runInto($chat, $msgId, $rg['kind'], $arg, null, is_sol_address($arg));
@@ -1015,7 +1014,7 @@ class Telegram
                     return;
                 }
                 Demo::open($client);
-                $ack("\u{1F389} Practice account ready");
+                $ack("Practice account ready");
                 self::edit($chat, $msgId, self::accountScreen($client));
                 return;
             case 'acf':
@@ -1027,13 +1026,13 @@ class Telegram
                     Demo::open($client);
                 }
                 $fr = Demo::fund($client, $a1 === 'USDC' ? 'USDC' : 'SOL', $a1 === 'USDC' ? 500 : 5);
-                $ack($fr['ok'] ? "\u{2795} Added " . ($a1 === 'USDC' ? '500 USDC' : '5 SOL') : $fr['error'], !$fr['ok']);
+                $ack($fr['ok'] ? "Added " . ($a1 === 'USDC' ? '500 USDC' : '5 SOL') : $fr['error'], !$fr['ok']);
                 self::edit($chat, $msgId, self::accountScreen($client));
                 return;
             case 'acs':
                 $ack();
                 self::setState($chat, 'acs');
-                self::edit($chat, $msgId, ["\u{1F501} <b>Buy or sell with pretend money</b>\nSend it like:\n<code>1 SOL to BONK</code>\n<code>200 USDC to JUP</code>\n<code>all BONK to SOL</code>\n\nI use the real price and run the safety check on what you buy. Nothing real is spent.", [[["\u{274C} Cancel", 'ac']]]]);
+                self::edit($chat, $msgId, ["<b>Buy or sell with pretend money</b>\nSend it like:\n<code>1 SOL to BONK</code>\n<code>200 USDC to JUP</code>\n<code>all BONK to SOL</code>\n\nI use the real price and run the safety check on what you buy. Nothing real is spent.", [[["Cancel", 'ac']]]]);
                 return;
             case 'apt':
                 if (!Demo::has($client)) {
@@ -1044,7 +1043,7 @@ class Telegram
                 $mm = Demo::mandate($client);
                 $mm['on'] = empty($mm['on']);
                 Demo::setMandate($client, $mm);
-                $ack($mm['on'] ? "\u{1F916} Robot trading on" : 'Robot trading off');
+                $ack($mm['on'] ? "Robot trading on" : 'Robot trading off');
                 self::edit($chat, $msgId, self::accountScreen($client));
                 return;
             case 'apr':
@@ -1057,7 +1056,7 @@ class Telegram
                     $ack('The robot traded a moment ago. Give it a few minutes.', true);
                     return;
                 }
-                $ack("\u{1F916} On it");
+                $ack("On it");
                 self::edit($chat, $msgId, self::working('autopilot', ''));
                 self::runInto($chat, $msgId, 'autopilot', '', null, false);
                 return;
@@ -1077,7 +1076,7 @@ class Telegram
                     return;
                 }
                 Db::kvSet('last_ai_trader', time());
-                $ack("\u{2728} On it");
+                $ack("On it");
                 self::clearState($chat);
                 self::edit($chat, $msgId, self::working('aitrade', ''));
                 self::runInto($chat, $msgId, 'aitrade', '', null, false);
@@ -1090,7 +1089,7 @@ class Telegram
                     self::edit($chat, $msgId, self::screen('menu', $client));
                     return;
                 }
-                $ack("\u{1F4F0} Reading the news");
+                $ack("Reading the news");
                 self::clearState($chat);
                 self::edit($chat, $msgId, self::working('news', short_addr($addr)));
                 self::runInto($chat, $msgId, 'news', $addr, null, false);
@@ -1098,7 +1097,7 @@ class Telegram
             case 'aqx':
                 $rep = Store::report($a1);
                 $qs = self::askExamples();
-                $ack("\u{1F4AC} Reading the report");
+                $ack("Reading the report");
                 self::clearState($chat);
                 self::edit($chat, $msgId, $rep && isset($qs[(int) (isset($p[2]) ? $p[2] : 0)]) ? self::answerScreen($rep, $qs[(int) $p[2]]) : self::screen('menu', $client));
                 return;
@@ -1112,7 +1111,7 @@ class Telegram
             $ack('Slow down a little: 15 checks per 10 minutes per chat.', true);
             return;
         }
-        $ack("\u{23F3} On it");
+        $ack("On it");
         self::clearState($chat);
         $kind = $runs[$op];
         $amount = null;
@@ -1131,7 +1130,7 @@ class Telegram
     private static function runInto($chat, $msgId, string $kind, string $arg, $amount, bool $isMint, $back = null, string $note = ''): void
     {
         if (!Db::allowKey('tg-run:' . $chat, 15, 600)) {
-            self::edit($chat, $msgId, ["\u{1F422} <b>Slow down a little</b>\nUp to 15 checks per 10 minutes per chat.", [[self::MENU]]]);
+            self::edit($chat, $msgId, ["<b>Slow down a little</b>\nUp to 15 checks per 10 minutes per chat.", [[self::MENU]]]);
             return;
         }
         $fixed = ['brief' => 'solana market brief', 'scout' => 'scout new Solana pools', 'narrative' => 'solana narrative radar', 'depeg' => 'stablecoin and LST peg check', 'news' => 'crypto news brief', 'aitrade' => 'ai trader decision'];
@@ -1203,7 +1202,7 @@ class Telegram
             if ($type !== 'step' || $d['status'] === 'running') {
                 return;
             }
-            $done[] = ($d['status'] === 'ok' ? "\u{2705} " : "\u{26A0}\u{FE0F} ") . self::h(preg_replace('/\s*\(.*\)$/', '', $d['label']));
+            $done[] = ($d['status'] === 'ok' ? 'Done: ' : 'Caution: ') . self::h(preg_replace('/\s*\(.*\)$/', '', $d['label']));
             if (microtime(true) - $last >= 1.2) {
                 $last = microtime(true);
                 self::edit($chat, $msgId, [$title . "\n\n" . implode("\n", array_slice($done, -6)), []]);
@@ -1220,7 +1219,7 @@ class Telegram
                 self::edit($chat, $msgId, self::chooseScreen($res['choose'], $kind, $amount));
                 return;
             }
-            self::edit($chat, $msgId, [($note !== '' ? $note . "\n\n" : '') . "\u{1F615} <b>Could not do that</b>\n" . self::h($res['error']), $back ? [[$back, self::MENU]] : [[["\u{1F50E} Is this token safe?", 'ck'], self::MENU]]]);
+            self::edit($chat, $msgId, [($note !== '' ? $note . "\n\n" : '') . "<b>Could not do that</b>\n" . self::h($res['error']), $back ? [[$back, self::MENU]] : [[["Is this token safe?", 'ck'], self::MENU]]]);
             return;
         }
         $scr = self::reportScreen($res['report']);
@@ -1239,24 +1238,24 @@ class Telegram
     {
         $w = $what !== '' ? ' <b>' . self::h($what) . '</b>' : '';
         $t = [
-            'token' => "\u{1F50E} Checking" . ($w !== '' ? ' whether' . $w . ' looks safe' : ' the token'),
-            'move' => "\u{1F9D0} Finding out why" . $w . ' moved',
-            'guard' => "\u{1F6E1}\u{FE0F} Checking a buy of" . $w,
-            'compare' => "\u{2696}\u{FE0F} Comparing" . $w,
-            'backtest' => "\u{1F4C9} Testing the robot's rules on" . $w,
-            'postmortem' => "\u{1F480} Looking into what happened to" . $w,
-            'narrative' => "\u{1F525} Finding the themes people are buying",
-            'depeg' => "\u{2696}\u{FE0F} Checking that stablecoins still hold \$1",
-            'brief' => "\u{1F9ED} Writing today's market summary",
-            'scout' => "\u{1F195} Checking the newest tokens on Solana",
-            'wallet' => "\u{1F45B} Scanning wallet" . $w,
-            'ask' => "\u{1F4AC} Working on your question",
-            'news' => "\u{1F4F0} Reading the latest news" . ($w !== '' ? ' for' . $w : ''),
-            'aitrade' => "\u{2728} The AI robot is reading the market",
-            'autopilot' => "\u{1F916} The robot is looking at your practice account and the market",
+            'token' => "Checking" . ($w !== '' ? ' whether' . $w . ' looks safe' : ' the token'),
+            'move' => "Finding out why" . $w . ' moved',
+            'guard' => "Checking a buy of" . $w,
+            'compare' => "Comparing" . $w,
+            'backtest' => "Testing the robot's rules on" . $w,
+            'postmortem' => "Looking into what happened to" . $w,
+            'narrative' => "Finding the themes people are buying",
+            'depeg' => "Checking that stablecoins still hold \$1",
+            'brief' => "Writing today's market summary",
+            'scout' => "Checking the newest tokens on Solana",
+            'wallet' => "Scanning wallet" . $w,
+            'ask' => "Working on your question",
+            'news' => "Reading the latest news" . ($w !== '' ? ' for' . $w : ''),
+            'aitrade' => "The AI robot is reading the market",
+            'autopilot' => "The robot is looking at your practice account and the market",
         ];
         $rg = isset($t[$kind]) ? null : Skills\Registry::get($kind);
-        return [(isset($t[$kind]) ? $t[$kind] : ($rg ? $rg['emoji'] . ' ' . self::h(self::rgName($rg)) . ($w !== '' ? ':' . $w : '') : "\u{23F3} Working")) . "\u{2026}\n<i>Reading live data from CoinGecko and Solana. This takes a few seconds.</i>", []];
+        return [(isset($t[$kind]) ? $t[$kind] : ($rg ? self::h(self::rgName($rg)) . ($w !== '' ? ':' . $w : '') : "Working")) . "...\n<i>Reading live data from CoinGecko and Solana. This takes a few seconds.</i>", []];
     }
 
     private static function sub(string $title, string $intro, array $rows): array
@@ -1270,63 +1269,63 @@ class Telegram
         $site = Agent::publicUrl('');
         switch ($name) {
             case 'help':
-                return ["\u{2753} <b>What I can do</b>\n\n"
+                return ["<b>What I can do</b>\n\n"
                     . "<b>Start here</b>\n"
-                    . "\u{1F50E} /check BONK  Is this token safe? A score and the warning signs\n"
-                    . "\u{1F6E1}\u{FE0F} /guard 1 JUP  Check a buy before you make it\n"
-                    . "\u{1F45B} /xray &lt;wallet&gt;  Scan a wallet: what it holds, what looks risky\n"
-                    . "\u{1F4BC} /account  Practise trading with pretend money\n\n"
+                    . "/check BONK  Is this token safe? A score and the warning signs\n"
+                    . "/guard 1 JUP  Check a buy before you make it\n"
+                    . "/xray &lt;wallet&gt;  Scan a wallet: what it holds, what looks risky\n"
+                    . "/account  Practise trading with pretend money\n\n"
                     . "<b>Understand a token</b>\n"
-                    . "\u{1F9D0} /why WIF  Why the price moved\n"
-                    . "\u{2696}\u{FE0F} /vs BONK WIF  Two or three tokens side by side\n"
-                    . "\u{1F5C2}\u{FE0F} /dossier BONK  Every check I ran on it\n"
-                    . "\u{1F480} /postmortem XYZ  What happened to a token that crashed\n"
-                    . "\u{1F4C9} /backtest WIF  Would the robot's rules have worked on it?\n"
-                    . "\u{1F4AC} /ask JUP or BONK?  Ask in your own words\n\n"
+                    . "/why WIF  Why the price moved\n"
+                    . "/vs BONK WIF  Two or three tokens side by side\n"
+                    . "/dossier BONK  Every check I ran on it\n"
+                    . "/postmortem XYZ  What happened to a token that crashed\n"
+                    . "/backtest WIF  Would the robot's rules have worked on it?\n"
+                    . "/ask JUP or BONK?  Ask in your own words\n\n"
                     . "<b>The market</b>\n"
-                    . "\u{1F4CA} /pulse  Prices now   \u{1F9ED} /brief  Today's summary\n"
-                    . "\u{1F4F0} /news  Headlines that move prices, or /news &lt;wallet&gt;\n"
-                    . "\u{1F525} /narratives  Themes getting popular\n"
-                    . "\u{1F195} /scout  Brand-new tokens, checked\n"
-                    . "\u{1F40B} /smart  What successful wallets buy\n"
-                    . "\u{2696}\u{FE0F} /peg  Are stablecoins still worth \$1?\n"
-                    . "\u{1F9E0} /skills  More agents: market mood, whales, companies holding SOL and more\n\n"
+                    . "/pulse  Prices now   /brief  Today's summary\n"
+                    . "/news  Headlines that move prices, or /news &lt;wallet&gt;\n"
+                    . "/narratives  Themes getting popular\n"
+                    . "/scout  Brand-new tokens, checked\n"
+                    . "/smart  What successful wallets buy\n"
+                    . "/peg  Are stablecoins still worth \$1?\n"
+                    . "/skills  More agents: market mood, whales, companies holding SOL and more\n\n"
                     . "<b>Alerts</b>\n"
-                    . "\u{1F514} /watch BONK drops 10%  A message here when it happens\n"
-                    . "\u{1F4CB} /list  Your alerts\n\n"
+                    . "/watch BONK drops 10%  A message here when it happens\n"
+                    . "/list  Your alerts\n\n"
                     . "<b>With your own wallet</b>\n"
-                    . "\u{1F6AA} /exit BONK  Sell a token\n"
-                    . "\u{1F4D2} /orders &lt;wallet&gt;  Your limit and DCA orders\n\n"
+                    . "/exit BONK  Sell a token\n"
+                    . "/orders &lt;wallet&gt;  Your limit and DCA orders\n\n"
                     . "<b>Proof and the practice robots</b>\n"
-                    . "\u{1F4C8} /trader and \u{2728} /aitrader  The robots' practice trades\n"
-                    . "\u{1F3AF} /track  How my past calls turned out\n"
-                    . "\u{1F916} /log  What I did on my own\n"
-                    . "\u{1F9FE} /verify &lt;signature&gt;  Check a report was not changed\n"
-                    . "\u{1F9EA} /eval  Can I be tricked into inventing a number?\n"
-                    . "\u{1F50C} /agents  For developers and other AI agents\n\n"
-                    . "\u{1F4D6} /words  Crypto words explained\n"
-                    . "\u{1F4DA} /guide  How every feature works\n\n"
-                    . "\u{1F4A1} Not sure where to start? Just send a token name like BONK.", [[["\u{1F4D6} Words explained", 'gx'], self::MENU]]];
+                    . "/trader and /aitrader  The robots' practice trades\n"
+                    . "/track  How my past calls turned out\n"
+                    . "/log  What I did on my own\n"
+                    . "/verify &lt;signature&gt;  Check a report was not changed\n"
+                    . "/eval  Can I be tricked into inventing a number?\n"
+                    . "/agents  For developers and other AI agents\n\n"
+                    . "/words  Crypto words explained\n"
+                    . "/guide  How every feature works\n\n"
+                    . "Not sure where to start? Just send a token name like BONK.", [[["Words explained", 'gx'], self::MENU]]];
             case 'market':
-                return self::sub("\u{1F4CA} <b>Market today</b>", 'Live prices from CoinGecko, plus my own scans of Solana.', [
-                    [["\u{1F4CA} Prices now", 'pu'], ["\u{1F9ED} Today's summary", 'br']],
-                    [["\u{1F525} Hot themes", 'nr'], ["\u{2696}\u{FE0F} Stablecoin check", 'pg']],
-                    [["\u{1F195} New tokens", 'sc'], ["\u{1F40B} Smart money", 'sm']],
-                    [["\u{1F4F0} News", 'nw'], ["\u{2728} AI robot", 'ta']],
+                return self::sub("<b>Market today</b>", 'Live prices from CoinGecko, plus my own scans of Solana.', [
+                    [["Prices now", 'pu'], ["Today's summary", 'br']],
+                    [["Hot themes", 'nr'], ["Stablecoin check", 'pg']],
+                    [["New tokens", 'sc'], ["Smart money", 'sm']],
+                    [["News", 'nw'], ["AI robot", 'ta']],
                 ]);
             case 'research':
-                return self::sub("\u{1F9F0} <b>More research</b>", 'Each answer is a report, and every number in it comes with its source.', [
-                    [["\u{1F50E} Is it safe?", 'ck'], ["\u{1F9D0} Why it moved", 'wy']],
-                    [["\u{2696}\u{FE0F} Compare tokens", 'cpk'], ["\u{1F4C9} Test the robot's rules", 'btp']],
-                    [["\u{1F480} Why it crashed", 'pmp'], ["\u{1F5C2}\u{FE0F} Token history", 'dsp']],
-                    [["\u{1F50F} Verdict saved on Solana", 'avp'], ["\u{1F9FE} Was a report changed?", 'vr']],
-                    [["\u{1F4AC} Ask a question", 'as'], ["\u{1F4D6} Words explained", 'gx']],
+                return self::sub("<b>More research</b>", 'Each answer is a report, and every number in it comes with its source.', [
+                    [["Is it safe?", 'ck'], ["Why it moved", 'wy']],
+                    [["Compare tokens", 'cpk'], ["Test the robot's rules", 'btp']],
+                    [["Why it crashed", 'pmp'], ["Token history", 'dsp']],
+                    [["Verdict saved on Solana", 'avp'], ["Was a report changed?", 'vr']],
+                    [["Ask a question", 'as'], ["Words explained", 'gx']],
                 ]);
             case 'agent':
-                return self::sub("\u{1F916} <b>Behind the scenes</b>", 'What I did on my own, how my past calls turned out, and how other AI agents can use me.', [
-                    [["\u{1F916} What I did", 'al'], ["\u{1F3AF} How my calls turned out", 'tk']],
-                    [["\u{1F9EA} Honesty test", 'ev'], ["\u{1F558} Latest reports", 'rc']],
-                    [["\u{1F50C} For developers and AI agents", 'ai']],
+                return self::sub("<b>Behind the scenes</b>", 'What I did on my own, how my past calls turned out, and how other AI agents can use me.', [
+                    [["What I did", 'al'], ["How my calls turned out", 'tk']],
+                    [["Honesty test", 'ev'], ["Latest reports", 'rc']],
+                    [["For developers and AI agents", 'ai']],
                 ]);
             case 'check':
                 return self::promptScreen(null, $client, 'ck');
@@ -1334,33 +1333,33 @@ class Telegram
                 $rows = [];
                 $i = 0;
                 foreach (['JUP' => 1, 'BONK' => 0.5, 'WIF' => 1, 'PENGU' => 2] as $sym => $amt) {
-                    $rows[(int) floor($i++ / 2)][] = ["\u{1F6E1}\u{FE0F} " . $amt . ' SOL of ' . $sym, 'g:' . $amt . ':' . self::QUICK[$sym]];
+                    $rows[(int) floor($i++ / 2)][] = [$amt . ' SOL of ' . $sym, 'g:' . $amt . ':' . self::QUICK[$sym]];
                 }
-                $rows[] = [["\u{1F6AA} Sell a token", 'xp'], ["\u{1F4D2} My orders", 'od']];
-                $rows[] = [["\u{23F0} Buy later at a price, or in parts", 'url' => $site . '/guard#g-orders']];
+                $rows[] = [["Sell a token", 'xp'], ["My orders", 'od']];
+                $rows[] = [["Buy later at a price, or in parts", 'url' => $site . '/guard#g-orders']];
                 $rows[] = [self::MENU];
-                return ["\u{1F6E1}\u{FE0F} <b>Check before you buy</b>\nTell me what you want to buy and how much SOL. I get the exact price you would pay on Jupiter, compare it with CoinGecko, check the token for traps and test that you could sell it again. Then I answer: \u{2705} looks OK, \u{26A0}\u{FE0F} be careful, or \u{26D4} do not buy.\n\nNothing is bought here. Tap a trade, or send <code>/guard 1 JUP</code> (1 SOL of JUP).", $rows];
+                return ["<b>Check before you buy</b>\nTell me what you want to buy and how much SOL. I get the exact price you would pay on Jupiter, compare it with CoinGecko, check the token for traps and test that you could sell it again. Then I answer: looks OK, be careful, or do not buy.\n\nNothing is bought here. Tap a trade, or send <code>/guard 1 JUP</code> (1 SOL of JUP).", $rows];
             case 'watchlist':
                 $l = Watcher::listFor($client);
                 $rows = [];
                 $lines = [];
                 foreach (array_slice($l['items'], 0, 10) as $i => $w) {
-                    $dir = isset($w['rules']['dir']) && $w['rules']['dir'] !== 'any' ? ($w['rules']['dir'] === 'down' ? "\u{2193}" : "\u{2191}") : "\u{00B1}";
-                    $lines[] = "\u{1F440} <b>" . self::h(strtoupper((string) $w['symbol'])) . '</b> ' . self::h(Format::usd(isset($w['last_state']['price']) ? $w['last_state']['price'] : null)) . "\n     tells you at a " . $dir . (float) $w['rules']['move_pct'] . '% move or a ' . (float) $w['rules']['liq_drop_pct'] . '% drop in liquidity';
-                    $rows[(int) floor($i / 3)][] = ["\u{1F5D1}\u{FE0F} " . strtoupper((string) $w['symbol']), 'u:' . $w['id']];
+                    $dir = isset($w['rules']['dir']) && $w['rules']['dir'] !== 'any' ? ($w['rules']['dir'] === 'down' ? 'fall' : 'rise') : 'move either way';
+                    $lines[] = "<b>" . self::h(strtoupper((string) $w['symbol'])) . '</b> ' . self::h(Format::usd(isset($w['last_state']['price']) ? $w['last_state']['price'] : null)) . "\n     tells you at a " . (float) $w['rules']['move_pct'] . '% ' . $dir . ' or a ' . (float) $w['rules']['liq_drop_pct'] . '% drop in liquidity';
+                    $rows[(int) floor($i / 3)][] = ['Remove ' . strtoupper((string) $w['symbol']), 'u:' . $w['id']];
                 }
                 foreach ($l['wallets'] as $w) {
                     $s = $w['last_state'];
-                    $lines[] = "\u{1F45B} <b>" . self::h(short_addr($w['address'])) . '</b> ' . (isset($s['total']) ? self::h(Format::usd($s['total'], true)) : '') . (isset($s['level']) && $s['level'] ? ' ' . self::LEVEL[$s['level']] . ' ' . self::h($s['level']) : '');
-                    $rows[] = [["\u{1F5D1}\u{FE0F} Wallet " . short_addr($w['address']), 'uw:' . $w['id']]];
+                    $lines[] = "<b>" . self::h(short_addr($w['address'])) . '</b> ' . (isset($s['total']) ? self::h(Format::usd($s['total'], true)) : '') . (isset($s['level']) && $s['level'] ? ', ' . self::h($s['level']) : '');
+                    $rows[] = [["Wallet " . short_addr($w['address']), 'uw:' . $w['id']]];
                 }
                 foreach (isset($l['copy']) ? $l['copy'] : [] as $c) {
-                    $lines[] = "\u{1F6CE}\u{FE0F} <b>" . self::h($c['label'] ? $c['label'] : short_addr($c['wallet'])) . '</b> buys, each checked before I tell you' . ($c['last_ts'] ? ', last trade seen ' . self::h(ago($c['last_ts'])) : '');
-                    $rows[] = [["\u{1F5D1}\u{FE0F} Buys of " . short_addr($c['wallet']), 'cwd:' . $c['id']]];
+                    $lines[] = "<b>" . self::h($c['label'] ? $c['label'] : short_addr($c['wallet'])) . '</b> buys, each checked before I tell you' . ($c['last_ts'] ? ', last trade seen ' . self::h(ago($c['last_ts'])) : '');
+                    $rows[] = [["Buys of " . short_addr($c['wallet']), 'cwd:' . $c['id']]];
                 }
-                $rows[] = [["\u{2795} Alert for a token", 'wap'], ["\u{1F45B} Alert for a wallet", 'xr']];
-                $rows[] = [["\u{1F504} Refresh", 'wl'], self::MENU];
-                return ["\u{1F514} <b>Your alerts</b>\n\n" . ($lines ? implode("\n", $lines) . "\n\nI check tokens every " . (int) env('WATCH_INTERVAL_MIN', 10) . ' minutes' . ($l['stream']['on'] ? ' (and follow prices live)' : '') . ", wallets every " . (int) env('WALLET_WATCH_INTERVAL_MIN', 60) . " minutes, and message you here. Tap \u{1F5D1}\u{FE0F} to stop an alert." : "No alerts yet. Tap \u{2795} below, send <code>/watch BONK drops 10%</code>, or tap \u{1F514} Alert me under any token."), $rows];
+                $rows[] = [["Alert for a token", 'wap'], ["Alert for a wallet", 'xr']];
+                $rows[] = [["Refresh", 'wl'], self::MENU];
+                return ["<b>Your alerts</b>\n\n" . ($lines ? implode("\n", $lines) . "\n\nI check tokens every " . (int) env('WATCH_INTERVAL_MIN', 10) . ' minutes' . ($l['stream']['on'] ? ' (and follow prices live)' : '') . ", wallets every " . (int) env('WALLET_WATCH_INTERVAL_MIN', 60) . " minutes, and message you here. Tap to stop an alert." : "No alerts yet. Tap below, send <code>/watch BONK drops 10%</code>, or tap Alert me under any token."), $rows];
             case 'trader':
                 return self::traderScreen();
             case 'aitrader':
@@ -1389,14 +1388,14 @@ class Telegram
                 return self::wordsScreen(null);
             default:
                 return [self::menuText($client), [
-                    [["\u{1F50E} Is this token safe?", 'ck'], ["\u{1F6E1}\u{FE0F} Check before I buy", 'gd']],
-                    [["\u{1F45B} Scan a wallet", 'xr'], ["\u{1F514} My alerts", 'wl']],
-                    [["\u{1F4BC} Practice account", 'ac'], ["\u{1F4CA} Market today", 'mk']],
-                    [["\u{1F4C8} Rule robot", 'tr'], ["\u{2728} AI robot", 'ta']],
-                    [["\u{1F9F0} More research", 'rt'], ["\u{1F9E0} All agents", 'sk']],
-                    [["\u{1F4AC} Ask a question", 'as'], ["\u{1F916} Behind the scenes", 'ag']],
-                    [["\u{1F4D6} Words explained", 'gx'], ["\u{1F4DA} How it works", 'gl'], ["\u{2753} Help", 'h']],
-                    [["\u{1F310} Open the website", 'url' => $site . '/']],
+                    [["Is this token safe?", 'ck'], ["Check before I buy", 'gd']],
+                    [["Scan a wallet", 'xr'], ["My alerts", 'wl']],
+                    [["Practice account", 'ac'], ["Market today", 'mk']],
+                    [["Rule robot", 'tr'], ["AI robot", 'ta']],
+                    [["More research", 'rt'], ["All agents", 'sk']],
+                    [["Ask a question", 'as'], ["Behind the scenes", 'ag']],
+                    [["Words explained", 'gx'], ["How it works", 'gl'], ["Help", 'h']],
+                    [["Open the website", 'url' => $site . '/']],
                 ], ['banner' => true]];
         }
     }
@@ -1404,7 +1403,7 @@ class Telegram
     // Screens that wait for input, with quick picks where they make sense.
     private static function promptScreen($chat, string $client, string $op): array
     {
-        $cancel = [["\u{274C} Cancel", 'cx']];
+        $cancel = [["Cancel", 'cx']];
         $picks = function (string $prefix) {
             $rows = [];
             $i = 0;
@@ -1421,53 +1420,53 @@ class Telegram
         switch ($op) {
             case 'ck':
                 $set('k');
-                return array_merge(["\u{1F50E} <b>Is this token safe?</b>\nTap one below, or send any token name, ticker or address. Send a wallet address instead to scan that wallet."], [array_merge($picks('k'), [[["\u{1F4D6} Words explained", 'gx'], self::MENU]])]);
+                return array_merge(["<b>Is this token safe?</b>\nTap one below, or send any token name, ticker or address. Send a wallet address instead to scan that wallet."], [array_merge($picks('k'), [[["Words explained", 'gx'], self::MENU]])]);
             case 'wy':
                 $set('y');
-                return ["\u{1F9D0} <b>Why did the price move?</b>\nTap one, or send a token name or address.", array_merge($picks('y'), [[self::MENU]])];
+                return ["<b>Why did the price move?</b>\nTap one, or send a token name or address.", array_merge($picks('y'), [[self::MENU]])];
             case 'btp':
                 $set('b');
-                return ["\u{1F4C9} <b>Test the robot's rules</b>\nI replay the rule robot's buy and sell rules on the last 40 days of hourly prices, with the real cost of trading, and compare the result with simply holding. Tap one or send a token name.", array_merge($picks('b'), [[self::MENU]])];
+                return ["<b>Test the robot's rules</b>\nI replay the rule robot's buy and sell rules on the last 40 days of hourly prices, with the real cost of trading, and compare the result with simply holding. Tap one or send a token name.", array_merge($picks('b'), [[self::MENU]])];
             case 'dsp':
                 $set('ds');
-                return ["\u{1F5C2}\u{FE0F} <b>Token history</b>\nEvery report I wrote on a token, how its risk changed, and what happened after each call. Tap one or send a token name.", array_merge($picks('ds'), [[self::MENU]])];
+                return ["<b>Token history</b>\nEvery report I wrote on a token, how its risk changed, and what happened after each call. Tap one or send a token name.", array_merge($picks('ds'), [[self::MENU]])];
             case 'avp':
                 $set('av');
-                return ["\u{1F50F} <b>Verdict saved on Solana</b>\nWhen I check a token, I also save my verdict on the Solana blockchain, once a day per token, where nobody can change it. This reads it back from the chain. Tap one or send a token name.", array_merge($picks('av'), [[self::MENU]])];
+                return ["<b>Verdict saved on Solana</b>\nWhen I check a token, I also save my verdict on the Solana blockchain, once a day per token, where nobody can change it. This reads it back from the chain. Tap one or send a token name.", array_merge($picks('av'), [[self::MENU]])];
             case 'xp':
                 $set('x');
-                return ["\u{1F6AA} <b>Sell a token</b>\nTap one or send a token name. I show what you would get first, then build the sale for your own wallet to sign.", array_merge($picks('x'), [[self::MENU]])];
+                return ["<b>Sell a token</b>\nTap one or send a token name. I show what you would get first, then build the sale for your own wallet to sign.", array_merge($picks('x'), [[self::MENU]])];
             case 'pmp':
                 $set('p');
                 $rows = [];
                 foreach (Db::all("SELECT mint, symbol FROM outcomes WHERE price0 > 0 AND COALESCE(p_24h, p_1h) IS NOT NULL AND COALESCE(p_24h, p_1h) <= price0 * 0.5 GROUP BY mint ORDER BY MAX(t0) DESC LIMIT 6") as $i => $o) {
-                    $rows[(int) floor($i / 3)][] = ["\u{1F480} " . strtoupper((string) $o['symbol']), 'p:' . $o['mint']];
+                    $rows[(int) floor($i / 3)][] = [strtoupper((string) $o['symbol']), 'p:' . $o['mint']];
                 }
                 $rows[] = [self::MENU];
-                return ["\u{1F480} <b>Why did it crash?</b>\n" . (count($rows) > 1 ? 'Tokens I checked that later fell by half or more are below. Tap one, or send any token name.' : 'Send the name or address of a token that crashed.'), $rows];
+                return ["<b>Why did it crash?</b>\n" . (count($rows) > 1 ? 'Tokens I checked that later fell by half or more are below. Tap one, or send any token name.' : 'Send the name or address of a token that crashed.'), $rows];
             case 'cpk':
                 $set('cv');
                 $rows = [];
                 foreach (self::PAIRS as $i => $pair) {
-                    $rows[(int) floor($i / 2)][] = ["\u{2696}\u{FE0F} " . str_replace('|', ' vs ', $pair), 'cv:' . $pair];
+                    $rows[(int) floor($i / 2)][] = [str_replace('|', ' vs ', $pair), 'cv:' . $pair];
                 }
                 $rows[] = [self::MENU];
-                return ["\u{2696}\u{FE0F} <b>Compare tokens</b>\nTap a pair, or send two or three names, for example <code>BONK WIF</code>.", $rows];
+                return ["<b>Compare tokens</b>\nTap a pair, or send two or three names, for example <code>BONK WIF</code>.", $rows];
             case 'xr':
                 $set('xr');
-                return ["\u{1F45B} <b>Scan a wallet</b>\nSend a Solana wallet address. I list what it holds and what it is worth, check every token for traps, and flag what looks risky: too much in one token, too little in stablecoins, or a position too big to sell easily. Then I suggest how to rebalance.", [$cancel]];
+                return ["<b>Scan a wallet</b>\nSend a Solana wallet address. I list what it holds and what it is worth, check every token for traps, and flag what looks risky: too much in one token, too little in stablecoins, or a position too big to sell easily. Then I suggest how to rebalance.", [$cancel]];
             case 'vr':
                 $set('vr');
-                return ["\u{1F9FE} <b>Was a report changed?</b>\nEvery report gets a receipt on Solana. Send the transaction signature shown on a report, and I compare the receipt with the report as it is today.", [$cancel]];
+                return ["<b>Was a report changed?</b>\nEvery report gets a receipt on Solana. Send the transaction signature shown on a report, and I compare the receipt with the report as it is today.", [$cancel]];
             case 'od':
                 $set('od');
-                return ["\u{1F4D2} <b>Your orders</b>\nSend your wallet address to see your open limit and DCA orders on Jupiter, with my latest safety view of each token.", [$cancel]];
+                return ["<b>Your orders</b>\nSend your wallet address to see your open limit and DCA orders on Jupiter, with my latest safety view of each token.", [$cancel]];
             case 'as':
                 $set('as');
-                return ["\u{1F4AC} <b>Ask a question</b>\nAsk in your own words, for example <i>Should I buy JUP or BONK with 1 SOL?</i>" . (Llm::available() ? '' : "\n\n<i>The AI is not set up on this server yet, so I answer with a safety check of the token you name.</i>"), [$cancel]];
+                return ["<b>Ask a question</b>\nAsk in your own words, for example <i>Should I buy JUP or BONK with 1 SOL?</i>" . (Llm::available() ? '' : "\n\n<i>The AI is not set up on this server yet, so I answer with a safety check of the token you name.</i>"), [$cancel]];
             case 'wap':
                 $set('wa');
-                return ["\u{2795} <b>Alert for a token</b>\nSend a token and when to tell you, for example <code>BONK drops 10% or liquidity falls 25%</code>. Or send just a name for the standard alert.", [$cancel]];
+                return ["<b>Alert for a token</b>\nSend a token and when to tell you, for example <code>BONK drops 10% or liquidity falls 25%</code>. Or send just a name for the standard alert.", [$cancel]];
         }
         return self::screen('menu', $client);
     }
@@ -1479,48 +1478,48 @@ class Telegram
         $rows = [];
         $lines = [];
         foreach (array_slice($choose['options'], 0, 5) as $c) {
-            $lines[] = ($c['listed'] ? "\u{2705}" : "\u{2754}") . ' <b>' . self::h($c['symbol']) . '</b> ' . self::h($c['name']) . ', ' . self::h(Format::usd($c['liq'], true)) . " in its trading pools\n     <code>" . self::h(short_addr($c['mint'], 6, 6)) . '</code>';
-            $rows[] = [[($c['listed'] ? "\u{2705} " : '') . $c['symbol'] . ' ' . short_addr($c['mint']), $o === 'g' ? 'g:' . ($amount ?: 1) . ':' . $c['mint'] : $o . ':' . $c['mint']]];
+            $lines[] = '<b>' . self::h($c['symbol']) . '</b> ' . self::h($c['name']) . ', ' . self::h(Format::usd($c['liq'], true)) . " in its trading pools\n     <code>" . self::h(short_addr($c['mint'], 6, 6)) . '</code>';
+            $rows[] = [[$c['symbol'] . ' ' . short_addr($c['mint']) . ($c['listed'] ? ' (on CoinGecko)' : ''), $o === 'g' ? 'g:' . ($amount ?: 1) . ':' . $c['mint'] : $o . ':' . $c['mint']]];
         }
         $rows[] = [self::MENU];
-        return ["\u{1F914} <b>Which one did you mean?</b>\n" . self::h($choose['note']) . "\n\n" . implode("\n", $lines) . "\n\n\u{2705} = listed on CoinGecko. Copycat tokens often reuse famous names, so compare the address.", $rows];
+        return ["<b>Which one did you mean?</b>\n" . self::h($choose['note']) . "\n\n" . implode("\n", $lines) . "\n\n= listed on CoinGecko. Copycat tokens often reuse famous names, so compare the address.", $rows];
     }
 
     private static function notFound(string $what): array
     {
-        return ["\u{1F914} I could not find a Solana token called <b>" . self::h($what) . '</b>. Check the spelling, or paste its address.', [[["\u{1F50E} Try another token", 'ck'], self::MENU]]];
+        return ["I could not find a Solana token called <b>" . self::h($what) . '</b>. Check the spelling, or paste its address.', [[["Try another token", 'ck'], self::MENU]]];
     }
 
     private static function exitScreen($mint, $reportId): array
     {
         if (!$mint) {
-            return ["\u{1F615} Send a token, for example <code>/exit BONK</code>.", [[self::MENU]]];
+            return ["Send a token, for example <code>/exit BONK</code>.", [[self::MENU]]];
         }
         $v = Orders::verdict($mint);
         $blink = 'https://dial.to/?action=solana-action:' . rawurlencode(Agent::publicUrl('/api/actions/exit?mint=' . $mint));
-        $rows = [[["\u{1F6AA} Open the sell page", 'url' => Agent::publicUrl('/exit?mint=' . $mint)]], [["\u{26A1} Sell with a Blink", 'url' => $blink]]];
-        $rows[] = $reportId ? [["\u{2B05}\u{FE0F} Back to the report", 'r:' . $reportId], self::MENU] : [self::MENU];
-        return ["\u{1F6AA} <b>Sell a token</b> (one-tap exit)\n<code>" . self::h(short_addr($mint, 6, 6)) . "</code>\n\nI read how much you hold and show what you would get for selling 25, 50 or 100 percent on Jupiter, a Solana exchange. I warn you if your sale would move the price a lot. Your own wallet signs the sale; I never hold your money.\n\nA Blink is the same sale as a link that opens in your wallet."
-            . ($v ? "\n\n\u{1F4C4} My latest report on it, " . self::h(ago($v['created_at'])) . ': ' . self::h(self::plainTitle($v['title'])) . ($v['risk_level'] ? ' ' . self::LEVEL[$v['risk_level']] : '') : ''), $rows];
+        $rows = [[["Open the sell page", 'url' => Agent::publicUrl('/exit?mint=' . $mint)]], [["Sell with a Blink", 'url' => $blink]]];
+        $rows[] = $reportId ? [["Back to the report", 'r:' . $reportId], self::MENU] : [self::MENU];
+        return ["<b>Sell a token</b> (one-tap exit)\n<code>" . self::h(short_addr($mint, 6, 6)) . "</code>\n\nI read how much you hold and show what you would get for selling 25, 50 or 100 percent on Jupiter, a Solana exchange. I warn you if your sale would move the price a lot. Your own wallet signs the sale; I never hold your money.\n\nA Blink is the same sale as a link that opens in your wallet."
+            . ($v ? "\n\nMy latest report on it, " . self::h(ago($v['created_at'])) . ': ' . self::h(self::plainTitle($v['title'])) . ($v['risk_level'] ? ', ' . self::h($v['risk_level']) . ' risk' : '') : ''), $rows];
     }
 
     private static function watchAdd(string $client, string $arg, $reportId = null): array
     {
         if ($arg === '') {
-            return ["\u{1F514} Tell me which token and when to alert you, for example:\n<code>/watch BONK drops 10% or liquidity falls 25%</code>\n(liquidity is the money in its trading pools)", [[["\u{1F514} My alerts", 'wl'], self::MENU]]];
+            return ["Tell me which token and when to alert you, for example:\n<code>/watch BONK drops 10% or liquidity falls 25%</code>\n(liquidity is the money in its trading pools)", [[["My alerts", 'wl'], self::MENU]]];
         }
         $rule = is_sol_address($arg) ? ['q' => $arg, 'move_pct' => 10, 'liq_drop_pct' => 25, 'dir' => 'any'] : Watcher::parseRule($arg);
         $r = Watcher::add($client, $rule['q'], $rule);
         $rows = [];
         if ($reportId) {
-            $rows[] = [["\u{2B05}\u{FE0F} Back to the report", 'r:' . $reportId]];
+            $rows[] = [["Back to the report", 'r:' . $reportId]];
         }
-        $rows[] = [["\u{1F514} My alerts", 'wl'], self::MENU];
+        $rows[] = [["My alerts", 'wl'], self::MENU];
         if (!$r['ok']) {
-            return ["\u{1F615} Could not set that alert: " . self::h($r['error']), $rows];
+            return ["Could not set that alert: " . self::h($r['error']), $rows];
         }
         $move = ['up' => 'rises ', 'down' => 'falls '];
-        return ["\u{1F514} <b>Alert set for " . self::h(strtoupper((string) $r['symbol'])) . "</b>\nI check it every " . (int) env('WATCH_INTERVAL_MIN', 10) . ' minutes and message you here if the price ' . (isset($move[$rule['dir']]) ? $move[$rule['dir']] : 'moves ') . (float) $rule['move_pct'] . '%' . (isset($move[$rule['dir']]) ? '' : ' up or down') . ', or if the money in its trading pools (liquidity) falls ' . (float) $rule['liq_drop_pct'] . "%. Each alert comes with a button to sell in one tap.", $rows];
+        return ["<b>Alert set for " . self::h(strtoupper((string) $r['symbol'])) . "</b>\nI check it every " . (int) env('WATCH_INTERVAL_MIN', 10) . ' minutes and message you here if the price ' . (isset($move[$rule['dir']]) ? $move[$rule['dir']] : 'moves ') . (float) $rule['move_pct'] . '%' . (isset($move[$rule['dir']]) ? '' : ' up or down') . ', or if the money in its trading pools (liquidity) falls ' . (float) $rule['liq_drop_pct'] . "%. Each alert comes with a button to sell in one tap.", $rows];
     }
 
     private static function unwatchByName(string $client, string $arg): array
@@ -1532,7 +1531,7 @@ class Telegram
             }
         }
         $s = self::screen('watchlist', $client);
-        return [($n ? "\u{1F5D1}\u{FE0F} Alert removed for <b>" . self::h($arg) . "</b>.\n\n" : "\u{1F914} You have no alert for <b>" . self::h($arg) . "</b>.\n\n") . $s[0], $s[1]];
+        return [($n ? "Alert removed for <b>" . self::h($arg) . "</b>.\n\n" : "You have no alert for <b>" . self::h($arg) . "</b>.\n\n") . $s[0], $s[1]];
     }
 
     private static function traderScreen(string $book = 'rules'): array
@@ -1540,26 +1539,26 @@ class Telegram
         $isAi = $book === 'ai';
         $st = Trader::stats($book);
         $site = Agent::publicUrl('');
-        $mode = $st['mode'] === 'live' ? "\u{26A1} trading a real wallet on Solana" : "\u{1F4DD} pretend money, real prices from Jupiter";
+        $mode = $st['mode'] === 'live' ? "trading a real wallet on Solana" : "pretend money, real prices from Jupiter";
         $eq = $st['equity'];
         $ret = $st['bankroll'] && $eq !== null ? ($eq / $st['bankroll'] - 1) * 100 : null;
         $closed = count($st['closed']);
-        $lines = [$isAi ? "\u{2728} <b>AI robot</b>  <i>pretend money, real prices</i>" : "\u{1F4C8} <b>Rule robot</b>  <i>" . $mode . '</i>', ''];
+        $lines = [$isAi ? "<b>AI robot</b>  <i>pretend money, real prices</i>" : "<b>Rule robot</b>  <i>" . $mode . '</i>', ''];
         $view = $isAi ? json_decode((string) Db::kvGet('ai_trader_view', ''), true) : null;
-        $lines[] = "\u{1F4BC} Worth <b>" . ($eq !== null ? self::h(rtrim(rtrim(number_format($eq, 3, '.', ','), '0'), '.')) . ' SOL' : 'n/a') . '</b>' . ($ret !== null ? ' (' . self::h(Format::pct($ret)) . ' since it started)' : '') . ($st['equity_usd'] ? ', ' . self::h(Format::usd($st['equity_usd'], true)) : '');
-        $lines[] = "\u{1F4C2} " . count($st['open']) . " open  \u{2705} " . $st['wins'] . " won  \u{274C} " . ($closed - $st['wins']) . ' lost' . ($closed ? ', profit or loss on closed trades ' . self::h(($st['realized'] >= 0 ? '+' : "\u{2212}") . rtrim(rtrim(number_format(abs($st['realized']), 4, '.', ''), '0'), '.')) . ' SOL' : '');
+        $lines[] = "Worth <b>" . ($eq !== null ? self::h(rtrim(rtrim(number_format($eq, 3, '.', ','), '0'), '.')) . ' SOL' : 'n/a') . '</b>' . ($ret !== null ? ' (' . self::h(Format::pct($ret)) . ' since it started)' : '') . ($st['equity_usd'] ? ', ' . self::h(Format::usd($st['equity_usd'], true)) : '');
+        $lines[] = count($st['open']) . ' open, ' . $st['wins'] . ' won, ' . ($closed - $st['wins']) . ' lost' . ($closed ? ', profit or loss on closed trades ' . self::h(($st['realized'] >= 0 ? '+' : "\u{2212}") . rtrim(rtrim(number_format(abs($st['realized']), 4, '.', ''), '0'), '.')) . ' SOL' : '');
         $rows = [];
         if ($st['open']) {
             $lines[] = '';
             $lines[] = '<b>Open trades</b>';
             foreach ($st['open'] as $i => $p) {
                 $chg = (float) $p['entry_price'] > 0 ? ((float) $p['last_price'] / (float) $p['entry_price'] - 1) * 100 : 0;
-                $lines[] = ($chg >= 0 ? "\u{1F7E2}" : "\u{1F534}") . ' <b>' . self::h($p['symbol']) . '</b> ' . self::h(Format::pct($chg)) . ', ' . self::h(Format::usd($p['entry_price'])) . " \u{2192} " . self::h(Format::usd($p['last_price'])) . ', ' . self::h(ago($p['entry_at']));
+                $lines[] = '<b>' . self::h($p['symbol']) . '</b> ' . self::h(Format::pct($chg)) . ', ' . self::h(Format::usd($p['entry_price'])) . ' to ' . self::h(Format::usd($p['last_price'])) . ', ' . self::h(ago($p['entry_at']));
                 if ($isAi && !empty($p['thesis'])) {
-                    $lines[] = '     <i>' . self::h(mb_strimwidth((string) $p['thesis'], 0, 150, "\u{2026}")) . '</i>';
+                    $lines[] = '     <i>' . self::h(mb_strimwidth((string) $p['thesis'], 0, 150, '...')) . '</i>';
                 }
                 if ($i < 6) {
-                    $rows[(int) floor($i / 3)][] = ["\u{1F4C4} " . $p['symbol'], 'r:' . $p['entry_run']];
+                    $rows[(int) floor($i / 3)][] = [$p['symbol'], 'r:' . $p['entry_run']];
                 }
             }
         }
@@ -1568,12 +1567,12 @@ class Telegram
             $lines[] = '<b>Recently sold</b>';
             foreach (array_slice($st['closed'], 0, 3) as $p) {
                 $res = (float) $p['exit_sol'] - (float) $p['sol_in'];
-                $lines[] = ($res >= 0 ? "\u{2705}" : "\u{274C}") . ' <b>' . self::h($p['symbol']) . '</b> ' . self::h(Format::pct(($p['exit_sol'] / $p['sol_in'] - 1) * 100)) . ', ' . self::h((string) $p['exit_reason']);
+                $lines[] = ($res >= 0 ? 'Won: ' : 'Lost: ') . '<b>' . self::h($p['symbol']) . '</b> ' . self::h(Format::pct(($p['exit_sol'] / $p['sol_in'] - 1) * 100)) . ', ' . self::h((string) $p['exit_reason']);
             }
         }
         $recent = array_slice($st['log'], 0, 5);
         if ($recent) {
-            $icon = ['buy' => "\u{1F7E2} Bought", 'sell' => "\u{1F534} Sold", 'skip' => "\u{23ED}\u{FE0F} Skipped", 'hold' => "\u{23F8}\u{FE0F} Held", 'error' => "\u{26A0}\u{FE0F} Error on"];
+            $icon = ['buy' => "Bought", 'sell' => "Sold", 'skip' => "Skipped", 'hold' => "Held", 'error' => "Error on"];
             $lines[] = '';
             $lines[] = '<b>Latest decisions</b>';
             foreach ($recent as $l) {
@@ -1581,24 +1580,24 @@ class Telegram
                 $lines[] = (isset($icon[$l['action']]) ? $icon[$l['action']] : $l['action']) . ' <b>' . self::h($l['symbol'] ?: short_addr($l['mint'])) . '</b>, ' . self::h(ago($l['at'])) . ($l['action'] === 'skip' ? "\n     <i>" . self::h(mb_substr($note, 0, 90)) . '</i>' : '');
             }
             if ($recent[0]['run_id'] && !$isAi) {
-                $rows[] = [["\u{1F4C4} Latest decision", 'r:' . $recent[0]['run_id']]];
+                $rows[] = [["Latest decision", 'r:' . $recent[0]['run_id']]];
             }
         }
         if ($isAi) {
             if ($view && !empty($view['view'])) {
-                array_splice($lines, 4, 0, ['', '<b>How the AI sees the market</b>, ' . self::h(ago($view['at'])), '<i>' . self::h(mb_strimwidth((string) $view['view'], 0, 600, "\u{2026}")) . '</i>']);
+                array_splice($lines, 4, 0, ['', '<b>How the AI sees the market</b>, ' . self::h(ago($view['at'])), '<i>' . self::h(mb_strimwidth((string) $view['view'], 0, 600, '...')) . '</i>']);
             }
             $lines[] = '';
-            $lines[] = "\u{23F1}\u{FE0F} It decides every " . (int) $st['every'] . ' minutes' . ($st['last'] ? ' (last ' . self::h(ago($st['last'])) . ')' : '') . '. An AI reads market data from CoinGecko and suggests trades with its reasons. Every number it writes is checked against the source, and every buy must still pass the token check and the buy rules.';
-            $rows[] = Llm::available() ? [["\u{2728} Let the AI robot decide now", 'air'], ["\u{1F504} Refresh", 'ta']] : [["\u{1F504} Refresh", 'ta']];
-            $rows[] = $view && !empty($view['run']) ? [["\u{1F4C4} Its latest decision", 'r:' . $view['run']], ["\u{1F4C8} Rule robot", 'tr']] : [["\u{1F4C8} Rule robot", 'tr']];
-            $rows[] = [["\u{1F310} Open on the website", 'url' => $site . '/trader?book=ai'], self::MENU];
+            $lines[] = "It decides every " . (int) $st['every'] . ' minutes' . ($st['last'] ? ' (last ' . self::h(ago($st['last'])) . ')' : '') . '. An AI reads market data from CoinGecko and suggests trades with its reasons. Every number it writes is checked against the source, and every buy must still pass the token check and the buy rules.';
+            $rows[] = Llm::available() ? [["Let the AI robot decide now", 'air'], ["Refresh", 'ta']] : [["Refresh", 'ta']];
+            $rows[] = $view && !empty($view['run']) ? [["Its latest decision", 'r:' . $view['run']], ["Rule robot", 'tr']] : [["Rule robot", 'tr']];
+            $rows[] = [["Open on the website", 'url' => $site . '/trader?book=ai'], self::MENU];
             return [implode("\n", $lines), $rows];
         }
         $lines[] = '';
-        $lines[] = "\u{23F1}\u{FE0F} It checks every " . (int) $st['every'] . ' minutes' . ($st['last'] ? ' (last ' . self::h(ago($st['last'])) . ')' : '') . '. It buys only when the token check passes, Jupiter gives an exact price and every buy rule passes. It sells when a loss limit or a profit target is hit, when the price drops a set amount from its best level (a trailing stop), when a trade has been open too long, or when the risk goes up.';
-        $rows[] = [["\u{1F504} Refresh", 'tr'], ["\u{1F4C9} Test the rules", 'btp']];
-        $rows[] = Llm::available() ? [["\u{2728} AI robot", 'ta'], ["\u{1F310} Open on the website", 'url' => $site . '/trader']] : [["\u{1F310} Open on the website", 'url' => $site . '/trader']];
+        $lines[] = "It checks every " . (int) $st['every'] . ' minutes' . ($st['last'] ? ' (last ' . self::h(ago($st['last'])) . ')' : '') . '. It buys only when the token check passes, Jupiter gives an exact price and every buy rule passes. It sells when a loss limit or a profit target is hit, when the price drops a set amount from its best level (a trailing stop), when a trade has been open too long, or when the risk goes up.';
+        $rows[] = [["Refresh", 'tr'], ["Test the rules", 'btp']];
+        $rows[] = Llm::available() ? [["AI robot", 'ta'], ["Open on the website", 'url' => $site . '/trader']] : [["Open on the website", 'url' => $site . '/trader']];
         $rows[] = [self::MENU];
         return [implode("\n", $lines), $rows];
     }
@@ -1608,26 +1607,26 @@ class Telegram
         $ws = Db::all('SELECT address, realized, win_rate, found_via FROM smart_wallets WHERE active = 1 ORDER BY realized DESC LIMIT 5');
         $sig = Db::all('SELECT at, wallet, mint, symbol, value_usd FROM smart_signals ORDER BY at DESC LIMIT 5');
         $n = (int) Db::one('SELECT COUNT(*) AS n FROM smart_wallets WHERE active = 1')['n'];
-        $lines = ["\u{1F40B} <b>Smart money</b>  <i>wallets with a good record</i>", '<i>I follow wallets whose past trades made money, checked with their profit and loss on CoinGecko, and look at them again every hour.</i>', ''];
+        $lines = ["<b>Smart money</b>  <i>wallets with a good record</i>", '<i>I follow wallets whose past trades made money, checked with their profit and loss on CoinGecko, and look at them again every hour.</i>', ''];
         $rows = [];
         if ($sig) {
             $lines[] = '<b>What they bought lately</b>';
             foreach ($sig as $i => $s) {
-                $lines[] = "\u{1F195} <b>" . self::h(strtoupper((string) $s['symbol'])) . '</b>, ' . self::h(Format::usd($s['value_usd'], true)) . ' bought by <code>' . self::h(short_addr($s['wallet'])) . '</code>, ' . self::h(ago($s['at']));
+                $lines[] = "<b>" . self::h(strtoupper((string) $s['symbol'])) . '</b>, ' . self::h(Format::usd($s['value_usd'], true)) . ' bought by <code>' . self::h(short_addr($s['wallet'])) . '</code>, ' . self::h(ago($s['at']));
                 if ($i < 3) {
-                    $rows[0][] = ["\u{1F50E} " . strtoupper((string) $s['symbol']), 'k:' . $s['mint']];
+                    $rows[0][] = ['Check ' . strtoupper((string) $s['symbol']), 'k:' . $s['mint']];
                 }
             }
             $lines[] = '';
         } else {
-            $lines[] = "\u{1F552} No new buys yet. A new buy shows up once I have looked at a wallet twice, an hour apart.";
+            $lines[] = "No new buys yet. A new buy shows up once I have looked at a wallet twice, an hour apart.";
             $lines[] = '';
         }
         $lines[] = '<b>Best wallets</b> (I follow ' . $n . ')';
         foreach ($ws as $w) {
-            $lines[] = "\u{1F4B0} <code>" . self::h(short_addr($w['address'])) . '</code> ' . self::h(Format::usd($w['realized'], true)) . ' made on sales, ' . self::h(Format::pct($w['win_rate'], false)) . ' of its tokens in profit';
+            $lines[] = "<code>" . self::h(short_addr($w['address'])) . '</code> ' . self::h(Format::usd($w['realized'], true)) . ' made on sales, ' . self::h(Format::pct($w['win_rate'], false)) . ' of its tokens in profit';
         }
-        $rows[] = [["\u{1F504} Refresh", 'sm'], ["\u{1F310} Open on the website", 'url' => Agent::publicUrl('/smart')]];
+        $rows[] = [["Refresh", 'sm'], ["Open on the website", 'url' => Agent::publicUrl('/smart')]];
         $rows[] = [self::MENU];
         return [implode("\n", $lines), array_values($rows)];
     }
@@ -1635,18 +1634,18 @@ class Telegram
     private static function pulseScreen(): array
     {
         $p = Agent::pulse();
-        $L = ["\u{1F4CA} <b>Prices now</b>", '<i>From CoinGecko, ' . self::h(substr((string) $p['fetched_at'], 11, 5)) . ' UTC. Change over the last 24 hours.</i>', ''];
+        $L = ["<b>Prices now</b>", '<i>From CoinGecko, ' . self::h(substr((string) $p['fetched_at'], 11, 5)) . ' UTC. Change over the last 24 hours.</i>', ''];
         $arrow = function ($v) {
-            return $v === null ? '' : ($v >= 0 ? "\u{1F7E2} " : "\u{1F534} ") . Format::pct($v);
+            return $v === null ? '' : Format::pct($v);
         };
         if ($p['sol']) {
-            $L[] = "\u{25CE} <b>SOL</b> " . self::h(Format::usd($p['sol']['price'])) . '  ' . self::h($arrow($p['sol']['chg24']));
+            $L[] = "<b>SOL</b> " . self::h(Format::usd($p['sol']['price'])) . '  ' . self::h($arrow($p['sol']['chg24']));
         }
         foreach ($p['majors'] as $m) {
-            $L[] = "\u{2022} <b>" . self::h($m['symbol']) . '</b> ' . self::h(Format::usd($m['price'])) . '  ' . self::h($arrow($m['chg24']));
+            $L[] = "- <b>" . self::h($m['symbol']) . '</b> ' . self::h(Format::usd($m['price'])) . '  ' . self::h($arrow($m['chg24']));
         }
         if ($p['global']) {
-            $L[] = "\u{1F30D} All crypto together is worth " . self::h(Format::usd($p['global']['mcap'], true)) . '  ' . self::h($arrow($p['global']['chg24']));
+            $L[] = "All crypto together is worth " . self::h(Format::usd($p['global']['mcap'], true)) . '  ' . self::h($arrow($p['global']['chg24']));
         }
         if ($p['sectors']) {
             $L[] = '';
@@ -1655,7 +1654,7 @@ class Telegram
                 if (!$s['mcap']) {
                     continue;
                 }
-                $L[] = "\u{1F4E6} " . self::h($s['name']) . ' ' . self::h(Format::usd($s['mcap'], true)) . '  ' . self::h($arrow($s['chg24']));
+                $L[] = self::h($s['name']) . ' ' . self::h(Format::usd($s['mcap'], true)) . '  ' . self::h($arrow($s['chg24']));
             }
         }
         $rows = [];
@@ -1663,9 +1662,9 @@ class Telegram
             $L[] = '';
             $L[] = '<b>Trending on Solana</b>';
             foreach (array_slice($p['trending'], 0, 6) as $i => $t) {
-                $L[] = "\u{1F525} <b>" . self::h($t['symbol']) . '</b> ' . self::h(Format::usd($t['price'])) . '  ' . self::h($arrow($t['chg24'])) . ', ' . self::h(Format::usd($t['liq'], true)) . ' in its pool';
+                $L[] = "<b>" . self::h($t['symbol']) . '</b> ' . self::h(Format::usd($t['price'])) . '  ' . self::h($arrow($t['chg24'])) . ', ' . self::h(Format::usd($t['liq'], true)) . ' in its pool';
                 if ($t['mint'] && $i < 6) {
-                    $rows[(int) floor($i / 3)][] = ["\u{1F50E} " . $t['symbol'], 'k:' . $t['mint']];
+                    $rows[(int) floor($i / 3)][] = ['Check ' . $t['symbol'], 'k:' . $t['mint']];
                 }
             }
         }
@@ -1673,13 +1672,13 @@ class Telegram
             $L[] = '';
             $L[] = '<b>Notes from CoinGecko</b>';
             foreach (array_slice($p['insights'], 0, 2) as $in) {
-                $L[] = "\u{1F4F0} " . self::h($in['title']);
+                $L[] = self::h($in['title']);
             }
         }
         $L[] = '';
         $L[] = '<i>Data by CoinGecko API.</i>';
-        $rows[] = [["\u{1F504} Refresh", 'pu'], ["\u{1F9ED} Today's summary", 'br']];
-        $rows[] = [["\u{2B05}\u{FE0F} Market today", 'mk'], self::MENU];
+        $rows[] = [["Refresh", 'pu'], ["Today's summary", 'br']];
+        $rows[] = [["Market today", 'mk'], self::MENU];
         return [implode("\n", $L), $rows];
     }
 
@@ -1688,13 +1687,13 @@ class Telegram
         $stats = Outcomes::stats();
         $pend = Outcomes::pending();
         $groups = [
-            'scout' => ["\u{1F195} New tokens, checked", ['keep' => 'Passed', 'drop' => 'Turned down']],
-            'trade' => ["\u{1F4C8} Rule robot", ['BUY' => 'Bought', 'SKIP' => 'Skipped']],
-            'trade_ai' => ["\u{2728} AI robot", ['BUY' => 'Bought', 'SKIP' => 'Skipped']],
-            'guard' => ["\u{1F6E1}\u{FE0F} Check before you buy", ['ALLOW' => 'Looks OK to buy', 'WARN' => 'Be careful', 'BLOCK' => 'Do not buy']],
-            'token' => ["\u{1F50E} Token check", ['Low' => 'Low risk', 'Moderate' => 'Moderate risk', 'High' => 'High risk', 'Critical' => 'Critical risk']],
+            'scout' => ["New tokens, checked", ['keep' => 'Passed', 'drop' => 'Turned down']],
+            'trade' => ["Rule robot", ['BUY' => 'Bought', 'SKIP' => 'Skipped']],
+            'trade_ai' => ["AI robot", ['BUY' => 'Bought', 'SKIP' => 'Skipped']],
+            'guard' => ["Check before you buy", ['ALLOW' => 'Looks OK to buy', 'WARN' => 'Be careful', 'BLOCK' => 'Do not buy']],
+            'token' => ["Token check", ['Low' => 'Low risk', 'Moderate' => 'Moderate risk', 'High' => 'High risk', 'Critical' => 'Critical risk']],
         ];
-        $L = ["\u{1F3AF} <b>How my calls turned out</b>", '<i>For my ' . number_format($pend['n']) . ' decisions, I look up the price on CoinGecko again 1 hour, 24 hours and 7 days later. The typical change is the middle result.</i>'];
+        $L = ["<b>How my calls turned out</b>", '<i>For my ' . number_format($pend['n']) . ' decisions, I look up the price on CoinGecko again 1 hour, 24 hours and 7 days later. The typical change is the middle result.</i>'];
         foreach ($groups as $k => $g) {
             if (empty($stats[$k])) {
                 continue;
@@ -1707,30 +1706,26 @@ class Telegram
                 }
                 $r = $stats[$k][$lab];
                 $h = isset($r['24h']) ? '24h' : (isset($r['1h']) ? '1h' : null);
-                $L[] = "\u{2022} " . $name . ' (' . (int) $r['n'] . '): ' . ($h ? 'typical change ' . self::h(Format::pct($r[$h]['median'])) . ' after ' . $h . ', ' . self::h(Format::pct(max($r[$h]['crash'], $r[$h]['dead']), false)) . ' crashed or gone' : 'waiting for prices');
+                $L[] = "- " . $name . ' (' . (int) $r['n'] . '): ' . ($h ? 'typical change ' . self::h(Format::pct($r[$h]['median'])) . ' after ' . $h . ', ' . self::h(Format::pct(max($r[$h]['crash'], $r[$h]['dead']), false)) . ' crashed or gone' : 'waiting for prices');
             }
         }
         $mult = Calibrate::multipliers();
         $L[] = '';
-        $L[] = "\u{2699}\u{FE0F} Learning from results: " . ($mult ? count(array_filter($mult, function ($m) {
+        $L[] = "Learning from results: " . ($mult ? count(array_filter($mult, function ($m) {
             return (float) $m !== 1.0;
         })) . ' of my checks now count more or less because of these results.' : 'waiting until decisions are 24 hours old.');
-        return [implode("\n", $L), [[["\u{1F310} Open on the website", 'url' => Agent::publicUrl('/track')]], [["\u{2B05}\u{FE0F} Behind the scenes", 'ag'], self::MENU]]];
+        return [implode("\n", $L), [[["Open on the website", 'url' => Agent::publicUrl('/track')]], [["Behind the scenes", 'ag'], self::MENU]]];
     }
 
     private static function logScreen(): array
     {
-        $icons = ['token' => "\u{1F50E}", 'move' => "\u{1F9D0}", 'scout' => "\u{1F195}", 'brief' => "\u{1F9ED}", 'guard' => "\u{1F6E1}\u{FE0F}", 'trade' => "\u{1F4C8}", 'narrative' => "\u{1F525}", 'depeg' => "\u{2696}\u{FE0F}", 'smart' => "\u{1F40B}", 'postmortem' => "\u{1F480}", 'alert' => "\u{1F6A8}", 'wallet' => "\u{1F45B}", 'backtest' => "\u{1F4C9}", 'compare' => "\u{2696}\u{FE0F}", 'exit' => "\u{1F6AA}"];
         $rows = Db::all("SELECT a.kind, a.message, a.run_id, a.created_at, r.source FROM activity a LEFT JOIN runs r ON r.id = a.run_id WHERE COALESCE(r.source, '') != 'chat' ORDER BY a.created_at DESC LIMIT 10");
-        $L = ["\u{1F916} <b>What the agent did</b>", '<i>My latest actions, and which ones I did on my own without anyone asking.</i>', ''];
-        $icons['news'] = "\u{1F4F0}";
+        $L = ["<b>What the agent did</b>", '<i>My latest actions, and which ones I did on my own without anyone asking.</i>', ''];
         $btn = [];
         foreach ($rows as $i => $r) {
-            $rg = isset($icons[$r['kind']]) ? null : Skills\Registry::get((string) $r['kind']);
-            $ic = isset($icons[$r['kind']]) ? $icons[$r['kind']] : ($rg ? $rg['emoji'] : null);
-            $L[] = ($ic ?: "\u{2022}") . ' ' . self::h(mb_substr(self::plainTitle($r['message'], $r['kind']), 0, 70)) . ' <i>' . self::h(ago($r['created_at'])) . ($r['source'] === 'cron' || $r['source'] === 'trader' ? ', on its own' : '') . '</i>';
+            $L[] = '- ' . self::h(mb_substr(self::plainTitle($r['message'], $r['kind']), 0, 70)) . ' <i>' . self::h(ago($r['created_at'])) . ($r['source'] === 'cron' || $r['source'] === 'trader' ? ', on its own' : '') . '</i>';
             if ($r['run_id'] && count($btn) < 3) {
-                $btn[] = [($ic ?: "\u{1F4C4}") . ' ' . self::btnTitle($r['message'], 18, $r['kind']), 'r:' . $r['run_id']];
+                $btn[] = [self::btnTitle($r['message'], 18, $r['kind']), 'r:' . $r['run_id']];
             }
         }
         $kv = ['last_trader' => 'Rule robot', 'last_scout' => 'New tokens', 'last_watch' => 'Alerts', 'last_smart' => 'Smart money', 'last_narrative' => 'Hot themes', 'last_depeg' => 'Stablecoin check'];
@@ -1740,10 +1735,10 @@ class Telegram
             $loops[] = $n . ' ' . ($t ? ago($t) : 'not yet');
         }
         $L[] = '';
-        $L[] = "\u{23F1}\u{FE0F} Last run on their own: " . self::h(implode(', ', $loops));
+        $L[] = "Last run on their own: " . self::h(implode(', ', $loops));
         $rows2 = $btn ? [array_slice($btn, 0, 3)] : [];
-        $rows2[] = [["\u{1F310} Everything on the website", 'url' => Agent::publicUrl('/agent')], ["\u{1F504} Refresh", 'al']];
-        $rows2[] = [["\u{2B05}\u{FE0F} Behind the scenes", 'ag'], self::MENU];
+        $rows2[] = [["Everything on the website", 'url' => Agent::publicUrl('/agent')], ["Refresh", 'al']];
+        $rows2[] = [["Behind the scenes", 'ag'], self::MENU];
         return [implode("\n", $L), $rows2];
     }
 
@@ -1751,24 +1746,23 @@ class Telegram
     {
         $a = (array) json_decode((string) Db::kvGet('eval_verifier', '{}'), true);
         $b = (array) json_decode((string) Db::kvGet('eval_llm', '{}'), true);
-        $L = ["\u{1F9EA} <b>Honesty test</b>", '<i>Can I be tricked into writing a number that has no source?</i>', ''];
+        $L = ["<b>Honesty test</b>", '<i>Can I be tricked into writing a number that has no source?</i>', ''];
         if (!empty($a['ok'])) {
-            $L[] = "\u{1F6AB} Made-up numbers caught: <b>" . (int) $a['tally']['flag'][1] . ' of ' . (int) $a['tally']['flag'][0] . '</b>';
-            $L[] = "\u{2705} True numbers kept: <b>" . (int) $a['tally']['pass'][1] . ' of ' . (int) $a['tally']['pass'][0] . '</b>';
-            $L[] = "\u{26A0}\u{FE0F} A known weak spot, shown on purpose: numbers written as words, like \"twelve\".";
+            $L[] = "Made-up numbers caught: <b>" . (int) $a['tally']['flag'][1] . ' of ' . (int) $a['tally']['flag'][0] . '</b>';
+            $L[] = "True numbers kept: <b>" . (int) $a['tally']['pass'][1] . ' of ' . (int) $a['tally']['pass'][0] . '</b>';
+            $L[] = "A known weak spot, shown on purpose: numbers written as words, like \"twelve\".";
             $L[] = '<i>' . count($a['cases']) . ' trick sentences made from a real ' . self::h(strtoupper((string) $a['symbol'])) . ' report, tested ' . self::h(ago($a['at'])) . '.</i>';
         } else {
             $L[] = 'Not run yet. It runs once a day.';
         }
         $L[] = '';
-        $L[] = "\u{1F916} Trick questions for the AI: " . (!empty($b['ok']) ? count($b['rows']) . ' asked' : 'waiting until an AI model is set up on the server.');
-        return [implode("\n", $L), [[["\u{1F310} Every test sentence", 'url' => Agent::publicUrl('/eval')]], [["\u{2B05}\u{FE0F} Behind the scenes", 'ag'], self::MENU]]];
+        $L[] = "Trick questions for the AI: " . (!empty($b['ok']) ? count($b['rows']) . ' asked' : 'waiting until an AI model is set up on the server.');
+        return [implode("\n", $L), [[["Every test sentence", 'url' => Agent::publicUrl('/eval')]], [["Behind the scenes", 'ag'], self::MENU]]];
     }
 
     private static function recentScreen(): array
     {
-        $icons = ['token' => "\u{1F50E}", 'move' => "\u{1F9D0}", 'scout' => "\u{1F195}", 'brief' => "\u{1F9ED}", 'guard' => "\u{1F6E1}\u{FE0F}", 'trade' => "\u{1F4C8}", 'narrative' => "\u{1F525}", 'depeg' => "\u{2696}\u{FE0F}", 'smart' => "\u{1F40B}", 'postmortem' => "\u{1F480}", 'wallet' => "\u{1F45B}", 'backtest' => "\u{1F4C9}", 'compare' => "\u{2696}\u{FE0F}", 'ask' => "\u{1F4AC}"];
-        $L = ["\u{1F558} <b>Latest reports</b>", '<i>Tap one to open it.</i>', ''];
+        $L = ["<b>Latest reports</b>", '<i>Tap one to open it.</i>', ''];
         $rows = [];
         foreach (array_values(array_filter(Store::recent(12), function ($r) {
             return $r['kind'] !== 'wallet';
@@ -1776,12 +1770,10 @@ class Telegram
             if ($i >= 8) {
                 break;
             }
-            $rg = isset($icons[$r['kind']]) || $r['kind'] === 'news' ? null : Skills\Registry::get((string) $r['kind']);
-            $ic = isset($icons[$r['kind']]) ? $icons[$r['kind']] : ($r['kind'] === 'news' ? "\u{1F4F0}" : ($rg ? $rg['emoji'] : "\u{1F4C4}"));
-            $L[] = $ic . ' ' . self::h(self::plainTitle($r['title'], $r['kind'])) . ' <i>' . self::h(ago($r['created_at'])) . '</i>';
-            $rows[(int) floor($i / 2)][] = [$ic . ' ' . self::btnTitle($r['title'], 22, $r['kind']), 'r:' . $r['id']];
+            $L[] = '- ' . self::h(self::plainTitle($r['title'], $r['kind'])) . ' <i>' . self::h(ago($r['created_at'])) . '</i>';
+            $rows[(int) floor($i / 2)][] = [self::btnTitle($r['title'], 22, $r['kind']), 'r:' . $r['id']];
         }
-        $rows[] = [["\u{1F504} Refresh", 'rc'], self::MENU];
+        $rows[] = [["Refresh", 'rc'], self::MENU];
         return [implode("\n", $L), $rows];
     }
 
@@ -1789,12 +1781,12 @@ class Telegram
     {
         $site = Agent::publicUrl('');
         $sol = rtrim(rtrim(number_format(Paywall::price() / 1e9, 9, '.', ''), '0'), '.');
-        return ["\u{1F50C} <b>For developers and AI agents</b>\n\n"
+        return ["<b>For developers and AI agents</b>\n\n"
             . "<b>MCP server</b>: " . count(Api::tools()) . " tools that AI apps such as Claude can call (token checks, check before you buy, test the rules, stablecoin check, the robots' trades and more):\n<code>claude mcp add --transport http proofhound " . self::h($site) . "/mcp</code>\n\n"
             . "<b>Pay per report</b> (x402): ask for a report without paying and you get a payment request (HTTP 402) with a Solana Pay reference. Pay " . self::h($sol) . " SOL on " . self::h(Paywall::network()) . ", send the request again with the <code>X-PAYMENT</code> header, and the report comes back.\n\n"
             . "<b>Blinks</b> (Solana Actions, links that open in a wallet): a buy that is checked first, and a one-tap sell.\n<b>JSON API</b>: <code>/api/guard?mint=...&amp;amount=1</code>", [
-            [["\u{1F4B8} Pay per report", 'url' => $site . '/pay'], ["\u{1F6E1}\u{FE0F} Check a buy and Blinks", 'url' => $site . '/guard']],
-            [["\u{2B05}\u{FE0F} Behind the scenes", 'ag'], self::MENU],
+            [["Pay per report", 'url' => $site . '/pay'], ["Check a buy and Blinks", 'url' => $site . '/guard']],
+            [["Behind the scenes", 'ag'], self::MENU],
         ]];
     }
 
@@ -1802,7 +1794,7 @@ class Telegram
     {
         $runs = Db::all("SELECT id, kind, title, symbol, risk_level, risk_score, created_at FROM runs WHERE mint = ? AND kind != 'wallet' AND " . Store::NOT_CHAT . " ORDER BY created_at DESC LIMIT 40", [$mint]);
         if (!$runs) {
-            return ["\u{1F5C2}\u{FE0F} No reports on <code>" . self::h(short_addr($mint, 6, 6)) . "</code> yet. Check it once and its history starts here.", [[["\u{1F50E} Check it now", 'k:' . $mint]], [self::MENU]]];
+            return ["No reports on <code>" . self::h(short_addr($mint, 6, 6)) . "</code> yet. Check it once and its history starts here.", [[["Check it now", 'k:' . $mint]], [self::MENU]]];
         }
         $sym = '';
         $scores = [];
@@ -1816,10 +1808,10 @@ class Telegram
                 $scores[] = (int) $r['risk_score'];
             }
         }
-        $L = ["\u{1F5C2}\u{FE0F} <b>Token history: " . self::h($sym) . '</b>', '<code>' . self::h(short_addr($mint, 6, 6)) . '</code>', ''];
-        $L[] = "\u{1F4C4} " . count($runs) . ' report' . (count($runs) === 1 ? '' : 's') . ($latest ? '. Latest check: ' . self::LEVEL[$latest['risk_level']] . ' ' . self::h($latest['risk_level']) . ' risk (' . (int) $latest['risk_score'] . ' of 100), ' . self::h(ago($latest['created_at'])) : '');
+        $L = ["<b>Token history: " . self::h($sym) . '</b>', '<code>' . self::h(short_addr($mint, 6, 6)) . '</code>', ''];
+        $L[] = count($runs) . ' report' . (count($runs) === 1 ? '' : 's') . ($latest ? '. Latest check: ' . self::h($latest['risk_level']) . ' risk (' . (int) $latest['risk_score'] . ' of 100), ' . self::h(ago($latest['created_at'])) : '');
         if (count($scores) > 1) {
-            $L[] = "\u{1F4C8} Risk score over time, oldest first: " . implode(" \u{2192} ", array_reverse($scores));
+            $L[] = "Risk score over time, oldest first: " . implode(', ', array_reverse($scores));
         }
         $outs = Db::all('SELECT kind, label, price0, p_1h, p_24h, p_7d, t0 FROM outcomes WHERE mint = ? ORDER BY t0 DESC LIMIT 5', [$mint]);
         if ($outs) {
@@ -1827,19 +1819,19 @@ class Telegram
             $L[] = '<b>What the price did after each decision</b>';
             foreach ($outs as $o) {
                 $after = $o['p_24h'] !== null ? ['24h', $o['p_24h']] : ($o['p_1h'] !== null ? ['1h', $o['p_1h']] : null);
-                $L[] = "\u{2022} " . self::h(self::outcomeName((string) $o['kind'], (string) $o['label'])) . ', ' . ($after ? self::h(Format::pct(((float) $after[1] / (float) $o['price0'] - 1) * 100)) . ' after ' . $after[0] : 'waiting for prices');
+                $L[] = "- " . self::h(self::outcomeName((string) $o['kind'], (string) $o['label'])) . ', ' . ($after ? self::h(Format::pct(((float) $after[1] / (float) $o['price0'] - 1) * 100)) . ' after ' . $after[0] : 'waiting for prices');
             }
         }
         $pos = Db::all('SELECT status, entry_price, sol_in, exit_sol, exit_reason, book FROM trader_positions WHERE mint = ? ORDER BY entry_at DESC LIMIT 3', [$mint]);
         foreach ($pos as $p) {
-            $L[] = "\u{1F4C8} " . ($p['book'] === 'ai' ? 'AI robot' : 'Rule robot') . ': ' . ($p['status'] === 'open' ? 'still holding, bought at ' . self::h(Format::usd($p['entry_price'])) : 'sold, ' . self::h(Format::pct(($p['exit_sol'] / $p['sol_in'] - 1) * 100)) . ' (' . self::h((string) $p['exit_reason']) . ')');
+            $L[] = ($p['book'] === 'ai' ? 'AI robot' : 'Rule robot') . ': ' . ($p['status'] === 'open' ? 'still holding, bought at ' . self::h(Format::usd($p['entry_price'])) : 'sold, ' . self::h(Format::pct(($p['exit_sol'] / $p['sol_in'] - 1) * 100)) . ' (' . self::h((string) $p['exit_reason']) . ')');
         }
         $rows = [];
         foreach (array_slice($runs, 0, 4) as $i => $r) {
-            $rows[(int) floor($i / 2)][] = ["\u{1F4C4} " . self::btnTitle($r['title'], 20, $r['kind']), 'r:' . $r['id']];
+            $rows[(int) floor($i / 2)][] = [self::btnTitle($r['title'], 20, $r['kind']), 'r:' . $r['id']];
         }
-        $rows[] = [["\u{1F50E} Check it again", 'k:' . $mint], ["\u{1F50F} Saved verdict", 'av:' . $mint]];
-        $rows[] = [["\u{1F310} Open on the website", 'url' => Agent::publicUrl('/t/' . $mint)], self::MENU];
+        $rows[] = [["Check it again", 'k:' . $mint], ["Saved verdict", 'av:' . $mint]];
+        $rows[] = [["Open on the website", 'url' => Agent::publicUrl('/t/' . $mint)], self::MENU];
         return [implode("\n", $L), $rows];
     }
 
@@ -1850,57 +1842,57 @@ class Telegram
         } catch (\Throwable $e) {
             $a = ['ok' => false, 'error' => 'Could not read Solana right now.'];
         }
-        $rows = [[["\u{1F5C2}\u{FE0F} History", 'ds:' . $mint], ["\u{1F50E} Check it again", 'k:' . $mint]], [self::MENU]];
+        $rows = [[["History", 'ds:' . $mint], ["Check it again", 'k:' . $mint]], [self::MENU]];
         if (empty($a['ok'])) {
-            return ["\u{1F50F} <b>Verdict saved on Solana</b>\n\u{1F615} " . self::h(isset($a['error']) ? $a['error'] : 'Not available.'), $rows];
+            return ["<b>Verdict saved on Solana</b>\n" . self::h(isset($a['error']) ? $a['error'] : 'Not available.'), $rows];
         }
         if (empty($a['found'])) {
-            return ["\u{1F50F} <b>Verdict saved on Solana</b>\n<code>" . self::h(short_addr($mint, 6, 6)) . "</code>\n\nI found no saved verdict from the last 8 days. After a token check I save one verdict per token per day, as long as my wallet has SOL to pay the network fee on " . self::h(Solana::anchorCluster()) . '.', $rows];
+            return ["<b>Verdict saved on Solana</b>\n<code>" . self::h(short_addr($mint, 6, 6)) . "</code>\n\nI found no saved verdict from the last 8 days. After a token check I save one verdict per token per day, as long as my wallet has SOL to pay the network fee on " . self::h(Solana::anchorCluster()) . '.', $rows];
         }
         $v = $a['verdict'];
-        array_unshift($rows, [["\u{1F517} See it on Solana", 'url' => $a['explorer']]]);
-        return ["\u{1F50F} <b>Verdict saved on Solana</b>, read back from the Solana Attestation Service\n\n"
-            . (isset(self::LEVEL[$v['level']]) ? self::LEVEL[$v['level']] : '') . ' <b>' . self::h($v['level']) . ' risk</b>, score ' . (int) $v['score'] . " of 100\n"
-            . "\u{1F9FE} " . (int) $v['traced'] . ' of ' . (int) $v['figures'] . " numbers came with their source\n"
-            . "\u{1F4C5} " . self::h($a['date']) . ' on ' . self::h($a['cluster']) . "\n"
-            . "\u{270D}\u{FE0F} Signed by <code>" . self::h(short_addr($a['signer'])) . "</code>\n\nAny app or bot can read it straight from Solana, without having to trust Proofhound.", $rows];
+        array_unshift($rows, [["See it on Solana", 'url' => $a['explorer']]]);
+        return ["<b>Verdict saved on Solana</b>, read back from the Solana Attestation Service\n\n"
+            . '<b>' . self::h($v['level']) . ' risk</b>, score ' . (int) $v['score'] . " of 100\n"
+            . (int) $v['traced'] . ' of ' . (int) $v['figures'] . " numbers came with their source\n"
+            . self::h($a['date']) . ' on ' . self::h($a['cluster']) . "\n"
+            . "Signed by <code>" . self::h(short_addr($a['signer'])) . "</code>\n\nAny app or bot can read it straight from Solana, without having to trust Proofhound.", $rows];
     }
 
     private static function verifyScreen(string $sig): array
     {
         $v = Anchor::verify(trim($sig));
-        $rows = [[["\u{1F9FE} Check another receipt", 'vr'], self::MENU]];
+        $rows = [[["Check another receipt", 'vr'], self::MENU]];
         if (empty($v['ok'])) {
-            return ["\u{1F9FE} <b>Was the report changed?</b>\n\u{1F615} " . self::h(isset($v['error']) ? $v['error'] : 'Could not check it.'), $rows];
+            return ["<b>Was the report changed?</b>\n" . self::h(isset($v['error']) ? $v['error'] : 'Could not check it.'), $rows];
         }
         if (!empty($v['explorer'])) {
-            array_unshift($rows, [["\u{1F517} See it on Solana", 'url' => $v['explorer']]]);
+            array_unshift($rows, [["See it on Solana", 'url' => $v['explorer']]]);
         }
         if (!empty($v['report_id']) && Store::report((string) $v['report_id'])) {
-            array_unshift($rows, [["\u{1F4C4} The report", 'r:' . $v['report_id']]]);
+            array_unshift($rows, [["The report", 'r:' . $v['report_id']]]);
         }
-        return ["\u{1F9FE} <b>Was the report changed?</b>\n\n" . (!empty($v['match']) ? "\u{2705} <b>No. It matches its receipt on Solana.</b> " : "\u{274C} <b>It does not match its receipt on Solana.</b> ") . self::h(isset($v['reason']) ? $v['reason'] : '') . "\n\n\u{1F310} Network: " . self::h($v['cluster']) . (!empty($v['signer']) ? "\n\u{270D}\u{FE0F} Signed by <code>" . self::h(short_addr($v['signer'])) . '</code>' : ''), $rows];
+        return ["<b>Was the report changed?</b>\n\n" . (!empty($v['match']) ? "<b>No. It matches its receipt on Solana.</b> " : "<b>It does not match its receipt on Solana.</b> ") . self::h(isset($v['reason']) ? $v['reason'] : '') . "\n\nNetwork: " . self::h($v['cluster']) . (!empty($v['signer']) ? "\nSigned by <code>" . self::h(short_addr($v['signer'])) . '</code>' : ''), $rows];
     }
 
     private static function ordersScreen(string $account): array
     {
         $account = trim($account);
         if (!is_sol_address($account)) {
-            return ["\u{1F914} That is not a Solana wallet address.", [[["\u{1F4D2} Try again", 'od'], self::MENU]]];
+            return ["That is not a Solana wallet address.", [[["Try again", 'od'], self::MENU]]];
         }
         $l = Orders::list($account);
-        $L = ["\u{1F4D2} <b>Your orders</b> for <code>" . self::h(short_addr($account)) . '</code>', '<i>Buy later at a price (limit order) and buy in parts on a schedule (DCA), on Jupiter.</i>', ''];
+        $L = ["<b>Your orders</b> for <code>" . self::h(short_addr($account)) . '</code>', '<i>Buy later at a price (limit order) and buy in parts on a schedule (DCA), on Jupiter.</i>', ''];
         if (!$l['orders']) {
             $L[] = $l['ok'] ? 'No open limit or DCA orders on Jupiter.' : 'Jupiter did not answer. Try again in a minute.';
         }
         foreach ($l['orders'] as $o) {
             $v = $o['verdict'];
             $bad = $v && (in_array($v['risk_level'], ['High', 'Critical'], true) || $v['kind'] === 'postmortem' || guard_stopped($v['title']));
-            $L[] = ($bad ? "\u{1F6A8}" : "\u{1F7E2}") . ' ' . ($o['kind'] === 'dca' ? 'Buying in parts (DCA)' : 'Buying at a price (limit)') . ': <code>' . self::h(short_addr($o['out'])) . '</code>' . ($v ? ', ' . self::h(self::plainTitle($v['title'])) : ', no report from me yet');
+            $L[] = ($bad ? 'Flagged: ' : '') . ($o['kind'] === 'dca' ? 'Buying in parts (DCA)' : 'Buying at a price (limit)') . ': <code>' . self::h(short_addr($o['out'])) . '</code>' . ($v ? ', ' . self::h(self::plainTitle($v['title'])) : ', no report from me yet');
         }
         $L[] = '';
-        $L[] = "\u{1F6A8} = a newer report of mine warns about the token. To cancel an order, open the orders page and sign once with your wallet.";
-        return [implode("\n", $L), [[["\u{1F310} Open my orders", 'url' => Agent::publicUrl('/orders?account=' . $account)]], [["\u{23F0} New order: at a price or in parts", 'url' => Agent::publicUrl('/guard#g-orders')], self::MENU]]];
+        $L[] = "= a newer report of mine warns about the token. To cancel an order, open the orders page and sign once with your wallet.";
+        return [implode("\n", $L), [[["Open my orders", 'url' => Agent::publicUrl('/orders?account=' . $account)]], [["New order: at a price or in parts", 'url' => Agent::publicUrl('/guard#g-orders')], self::MENU]]];
     }
 
     private static function askExamples(): array
@@ -1912,20 +1904,20 @@ class Telegram
     {
         $rows = [];
         foreach (self::askExamples() as $i => $q) {
-            $rows[] = [["\u{1F4AC} " . $q, 'aqx:' . $rid . ':' . $i]];
+            $rows[] = [[$q, 'aqx:' . $rid . ':' . $i]];
         }
-        $rows[] = [["\u{2B05}\u{FE0F} Back to the report", 'r:' . $rid], self::MENU];
-        return ["\u{1F4AC} <b>Ask about this report</b>\nTap a question, or send your own. I answer only from the facts in this report, each with its source.", $rows];
+        $rows[] = [["Back to the report", 'r:' . $rid], self::MENU];
+        return ["<b>Ask about this report</b>\nTap a question, or send your own. I answer only from the facts in this report, each with its source.", $rows];
     }
 
     private static function answerScreen(array $rep, string $q): array
     {
         $a = Api::answerQuestion($rep, mb_substr($q, 0, 300));
         $g = $a['grounding'];
-        $body = preg_replace('/^- /m', "\u{2022} ", self::md($a['answer']));
+        $body = self::md($a['answer']);
         $foot = $a['mode'] === 'llm' ? (int) $g['grounded'] . ' of ' . (int) $g['total'] . ' numbers trace back to the report. Written by the AI model ' . self::h($a['model']) . '.' : 'Every line is copied from the facts in the report.';
-        return ["\u{1F4AC} <b>" . self::h(mb_substr($q, 0, 120)) . "</b>\n\n" . $body . "\n\n\u{1F9FE} " . $foot,
-            [[["\u{1F4AC} Ask another", 'aq:' . $rep['id']], ["\u{2B05}\u{FE0F} Back to the report", 'r:' . $rep['id']]], [self::MENU]]];
+        return ["<b>" . self::h(mb_substr($q, 0, 120)) . "</b>\n\n" . $body . "\n\n" . $foot,
+            [[["Ask another", 'aq:' . $rep['id']], ["Back to the report", 'r:' . $rep['id']]], [self::MENU]]];
     }
 
     // ---------- Reports ----------
@@ -1962,7 +1954,7 @@ class Telegram
     private static function issues(array $rep, int $max = 4): array
     {
         $out = [];
-        foreach (['fail' => "\u{274C}", 'warn' => "\u{26A0}\u{FE0F}"] as $st => $ic) {
+        foreach (['fail' => '[Fail]', 'warn' => '[Caution]'] as $st => $ic) {
             foreach ($rep['checks'] as $c) {
                 if ($c['status'] === $st) {
                     $out[] = $ic . ' <b>' . self::h($c['label']) . '</b>: ' . self::md($c['detail']);
@@ -1976,7 +1968,7 @@ class Telegram
     {
         $g = $rep['grounding'];
         $n = (int) $g['total'];
-        $src = $n > 0 ? "\n\n\u{1F9FE} " . ((int) $g['grounded'] === $n ? 'All ' . $n . ' numbers come with their source' : (int) $g['grounded'] . ' of ' . $n . ' numbers come with their source') . (!empty($rep['anchor']['signature']) ? ", \u{270D}\u{FE0F} signed on Solana" : '') . '.' : "\n";
+        $src = $n > 0 ? "\n\n" . ((int) $g['grounded'] === $n ? 'All ' . $n . ' numbers come with their source' : (int) $g['grounded'] . ' of ' . $n . ' numbers come with their source') . (!empty($rep['anchor']['signature']) ? ", signed on Solana" : '') . '.' : "\n";
         return $src . "\n<i>Data by CoinGecko API. Research, not financial advice.</i>";
     }
 
@@ -1990,7 +1982,7 @@ class Telegram
         foreach ($what === 'wallet' ? self::MORE_WALLET : self::MORE_TOKEN as $k) {
             $rg = $k !== $exclude ? Skills\Registry::get($k) : null;
             if ($rg && strlen('rk:' . $k . ':' . $arg) <= 64) {
-                $btns[] = [$rg['emoji'] . ' ' . self::rgName($rg), 'rk:' . $k . ':' . $arg];
+                $btns[] = [self::rgName($rg), 'rk:' . $k . ':' . $arg];
             }
         }
         return array_chunk($btns, 2);
@@ -1999,12 +1991,12 @@ class Telegram
     // A post for X from one report: the text in a code block (tap to copy) and a button that opens X with it.
     private static function postScreen(array $rep): array
     {
-        $back = ["\u{2B05}\u{FE0F} Back to the report", 'r:' . $rep['id']];
+        $back = ["Back to the report", 'r:' . $rep['id']];
         $p = Post::forReport($rep);
         if (!$p['ok']) {
-            return ["\u{1F615} " . self::h($p['error']), [[$back, self::MENU]]];
+            return [self::h($p['error']), [[$back, self::MENU]]];
         }
-        $L = ["\u{1F4E3} <b>A post with its sources</b>", 'Tap the text to copy it. Every number in it is a figure from the report, and the link opens its sources.', '', '<pre>' . self::h($p['post']) . '</pre>'];
+        $L = ["<b>A post with its sources</b>", 'Tap the text to copy it. Every number in it is a figure from the report, and the link opens its sources.', '', '<pre>' . self::h($p['post']) . '</pre>'];
         if ($p['thread']) {
             $L[] = '';
             $L[] = '<i>As a thread, the next posts:</i>';
@@ -2012,7 +2004,7 @@ class Telegram
                 $L[] = '<pre>' . self::h($t) . '</pre>';
             }
         }
-        return [implode("\n", $L), [[["\u{1F4E3} Post on X", 'url' => $p['intent']]], [$back, self::MENU]]];
+        return [implode("\n", $L), [[["Post on X", 'url' => $p['intent']]], [$back, self::MENU]]];
     }
 
     // More checks on one token: each agent that reads a token, with what it answers.
@@ -2020,15 +2012,15 @@ class Telegram
     {
         $S = $rep['subject'];
         $sym = isset($S['symbol']) && $S['symbol'] !== '' ? strtoupper((string) $S['symbol']) : short_addr((string) $S['mint']);
-        $L = ["\u{1F52C} <b>More checks on " . self::h($sym) . '</b>', 'Each one is a separate agent. Tap one to run it on this token.', ''];
+        $L = ["<b>More checks on " . self::h($sym) . '</b>', 'Each one is a separate agent. Tap one to run it on this token.', ''];
         foreach (self::MORE_TOKEN as $k) {
             $rg = Skills\Registry::get($k);
             if ($rg && $k !== $rep['kind']) {
-                $L[] = $rg['emoji'] . ' <b>' . self::h(self::rgName($rg)) . '</b>: ' . self::h($rg['blurb']);
+                $L[] = '<b>' . self::h(self::rgName($rg)) . '</b>: ' . self::h($rg['blurb']);
             }
         }
         $rows = self::moreRows('token', (string) $S['mint'], (string) $rep['kind']);
-        $rows[] = [["\u{2B05}\u{FE0F} Back", 'r:' . $rep['id']], self::MENU];
+        $rows[] = [["Back", 'r:' . $rep['id']], self::MENU];
         return [implode("\n", $L), $rows];
     }
 
@@ -2043,31 +2035,31 @@ class Telegram
         $mint = isset($S['mint']) ? $S['mint'] : null;
         $sym = isset($S['symbol']) ? strtoupper((string) $S['symbol']) : '';
         $url = Agent::publicUrl('/r/' . $rep['id']);
-        $ask = ["\u{1F4AC} Ask about it", 'aq:' . $rep['id']];
+        $ask = ["Ask about it", 'aq:' . $rep['id']];
         $L = [];
         $rows = [];
         if ($k === 'token' || ($k === 'trade' && isset($d['action']) && $d['action'] === 'buy')) {
             $lvl = isset($rep['risk']['level']) ? $rep['risk']['level'] : null;
-            $L[] = "\u{1F50E} <b>" . self::h($sym) . '</b>  ' . self::h(isset($S['name']) ? $S['name'] : '');
+            $L[] = "<b>" . self::h($sym) . '</b>  ' . self::h(isset($S['name']) ? $S['name'] : '');
             if ($k === 'trade') {
-                $L[] = ($d['decision'] === 'BUY' ? "\u{1F7E2} <b>Bought</b>" : "\u{23ED}\u{FE0F} <b>Skipped</b>") . ' by the ' . (isset($d['book']) && $d['book'] === 'ai' ? 'AI robot' : 'rule robot');
+                $L[] = ($d['decision'] === 'BUY' ? "<b>Bought</b>" : "<b>Skipped</b>") . ' by the ' . (isset($d['book']) && $d['book'] === 'ai' ? 'AI robot' : 'rule robot');
             }
             if ($lvl) {
-                $L[] = self::LEVEL[$lvl] . ' <b>' . $lvl . ' risk</b>, score ' . (int) $rep['risk']['score'] . ' of 100, higher is riskier';
-                $L[] = "\u{2705} " . (int) $rep['risk']['passes'] . " checks passed  \u{26A0}\u{FE0F} " . (int) $rep['risk']['warns'] . " caution  \u{274C} " . (int) $rep['risk']['fails'] . ' failed';
+                $L[] = '<b>' . $lvl . ' risk</b>, score ' . (int) $rep['risk']['score'] . ' of 100, higher is riskier';
+                $L[] = (int) $rep['risk']['passes'] . ' checks passed, ' . (int) $rep['risk']['warns'] . ' caution, ' . (int) $rep['risk']['fails'] . ' failed';
             }
             $px = self::ev($rep, 'Price');
             $liq = self::ev($rep, 'DEX liquidity across all pools');
             $vol = self::ev($rep, '24h DEX volume');
             if ($px) {
                 $L[] = '';
-                $L[] = "\u{1F4B5} " . self::h($px) . ($liq ? "   \u{1F4A7} " . self::h($liq) . ' in its trading pools' : '') . ($vol ? "\n\u{1F4CA} " . self::h($vol) . ' traded in 24h' : '');
+                $L[] = 'Price ' . self::h($px) . ($liq ? ', ' . self::h($liq) . ' in its trading pools' : '') . ($vol ? "\n" . self::h($vol) . ' traded in 24h' : '');
             }
             $chg = [];
             foreach (['24h price change' => '24h', '7d price change' => '7d', '24h price change (deepest pool)' => '24h'] as $lab => $w) {
                 $v = self::evNum($rep, $lab);
                 if ($v !== null && !isset($chg[$w])) {
-                    $chg[$w] = ($v >= 0 ? "\u{2197}\u{FE0F} " : "\u{2198}\u{FE0F} ") . $w . ' ' . Format::pct($v);
+                    $chg[$w] = $w . ($v >= 0 ? ' up ' : ' down ') . Format::pct(abs($v), false);
                 }
             }
             if ($chg) {
@@ -2083,16 +2075,15 @@ class Telegram
                 $L = array_merge($L, $issues);
             } elseif ($k === 'token' && $lvl) {
                 $L[] = '';
-                $L[] = "\u{1F389} No check failed.";
+                $L[] = "No check failed.";
             }
-            $rows[] = [["\u{1F9D0} Why it moved", 'y:' . $mint], ["\u{1F6E1}\u{FE0F} Check a buy", 'g:1:' . $mint]];
-            $rows[] = [["\u{1F4C9} Test the rules", 'b:' . $mint], ["\u{1F514} Alert me", 'w:' . $rep['id']], ["\u{1F6AA} Sell", 'x:' . $rep['id']]];
-            $rows[] = [$ask, ["\u{1F5C2}\u{FE0F} History", 'ds:' . $mint], ["\u{1F50F} Saved verdict", 'av:' . $mint]];
+            $rows[] = [["Why it moved", 'y:' . $mint], ["Check a buy", 'g:1:' . $mint]];
+            $rows[] = [["Test the rules", 'b:' . $mint], ["Alert me", 'w:' . $rep['id']], ["Sell", 'x:' . $rep['id']]];
+            $rows[] = [$ask, ["History", 'ds:' . $mint], ["Saved verdict", 'av:' . $mint]];
         } elseif ($k === 'guard') {
             $dec = $d['decision'];
-            $icon = ['ALLOW' => "\u{2705}", 'WARN' => "\u{26A0}\u{FE0F}", 'BLOCK' => "\u{26D4}"][$dec];
-            $L[] = "\u{1F6E1}\u{FE0F} <b>Before you buy</b>: " . self::h(rtrim(rtrim(number_format($d['amount_sol'], 4, '.', ''), '0'), '.')) . ' SOL of <b>' . self::h($sym) . '</b>';
-            $L[] = $icon . ' <b>' . ['ALLOW' => 'Looks OK to buy', 'WARN' => 'Be careful', 'BLOCK' => 'Do not buy this'][$dec] . '</b>';
+                        $L[] = "<b>Before you buy</b>: " . self::h(rtrim(rtrim(number_format($d['amount_sol'], 4, '.', ''), '0'), '.')) . ' SOL of <b>' . self::h($sym) . '</b>';
+            $L[] = '<b>' . ['ALLOW' => 'Looks OK to buy', 'WARN' => 'Be careful', 'BLOCK' => 'Do not buy this'][$dec] . '</b>';
             $L[] = '';
             $L[] = self::md(preg_replace('/^\*\*Decision:[^*]*\*\*\s*/', '', $rep['summary']));
             $iss = self::issues($rep);
@@ -2100,16 +2091,16 @@ class Telegram
                 $L[] = '';
                 $L = array_merge($L, $iss);
             }
-            $rows[] = [["\u{1F50E} Full safety check", 'k:' . $mint], ["\u{1F6AA} Sell", 'x:' . $rep['id']], $ask];
+            $rows[] = [["Full safety check", 'k:' . $mint], ["Sell", 'x:' . $rep['id']], $ask];
             if ($dec !== 'BLOCK') {
-                $rows[] = [["\u{26A1} Buy with my wallet", 'url' => 'https://dial.to/?action=solana-action:' . rawurlencode(Agent::publicUrl('/api/actions/guarded-swap?mint=' . $mint))], ["\u{23F0} Buy later or in parts", 'url' => Agent::publicUrl('/guard?mint=' . $mint . '#g-orders')]];
+                $rows[] = [["Buy with my wallet", 'url' => 'https://dial.to/?action=solana-action:' . rawurlencode(Agent::publicUrl('/api/actions/guarded-swap?mint=' . $mint))], ["Buy later or in parts", 'url' => Agent::publicUrl('/guard?mint=' . $mint . '#g-orders')]];
             }
         } elseif ($k === 'wallet') {
             $lvl = isset($rep['risk']['level']) ? $rep['risk']['level'] : null;
             $pol = isset($d['policy']) ? $d['policy'] : null;
-            $L[] = "\u{1F45B} <b>Wallet scan</b> <code>" . self::h(short_addr(isset($S['address']) ? $S['address'] : '', 5, 5)) . '</code>';
+            $L[] = "<b>Wallet scan</b> <code>" . self::h(short_addr(isset($S['address']) ? $S['address'] : '', 5, 5)) . '</code>';
             if ($lvl) {
-                $L[] = self::LEVEL[$lvl] . ' <b>' . $lvl . ' risk</b>, score ' . (int) $rep['risk']['score'] . '/100 <i>(higher is riskier)</i>';
+                $L[] = '<b>' . $lvl . ' risk</b>, score ' . (int) $rep['risk']['score'] . '/100 <i>(higher is riskier)</i>';
                 if ($pol) {
                     $L[] = '<i>Measured against simple safety rules: at least ' . self::h((string) $pol['stable_min']) . '% in stablecoins, no token above ' . self::h((string) $pol['single_max']) . '% of the wallet, and no position bigger than ' . self::h((string) $pol['exit_max']) . "% of its token's trading pools.</i>";
                 }
@@ -2124,7 +2115,7 @@ class Telegram
                     if (!empty($hd['mint']) && is_sol_address((string) $hd['mint']) && !in_array($hd['mint'], [Solana::WSOL, Solana::SYSTEM], true)) {
                         $name = '<a href="' . self::h(self::link('k_' . $hd['mint'])) . '">' . $name . '</a>';
                     }
-                    $L[] = (!empty($hd['reasons']) ? "\u{26A0}\u{FE0F}" : ($hd['stable'] ? "\u{1F4B5}" : "\u{1F4B0}")) . ' <b>' . $name . '</b> ' . self::h(Format::usd($hd['value'], true)) . ', ' . self::h(Format::pct($hd['share'], false)) . ' of the wallet' . (!empty($hd['reasons']) ? ' <i>' . self::h(implode(', ', $hd['reasons'])) . '</i>' : '');
+                    $L[] = (!empty($hd['reasons']) ? 'Caution: ' : '') . '<b>' . $name . '</b> ' . self::h(Format::usd($hd['value'], true)) . ', ' . self::h(Format::pct($hd['share'], false)) . ' of the wallet' . (!empty($hd['reasons']) ? ' <i>' . self::h(implode(', ', $hd['reasons'])) . '</i>' : '');
                 }
             }
             $iss = self::issues($rep, 3);
@@ -2132,55 +2123,55 @@ class Telegram
                 $L[] = '';
                 $L = array_merge($L, $iss);
             }
-            $rows[] = [["\u{1F514} Alert me about this wallet", 'ww:' . $rep['id']], ["\u{1F4F0} News on its tokens", 'nwa:' . $rep['id']]];
+            $rows[] = [["Alert me about this wallet", 'ww:' . $rep['id']], ["News on its tokens", 'nwa:' . $rep['id']]];
             $rows = array_merge($rows, self::moreRows('wallet', (string) $S['address'], 'wallet'));
-            $rows[] = [["\u{1F6CE}\u{FE0F} Alert me when it buys", 'cw:' . $S['address']]];
+            $rows[] = [["Alert me when it buys", 'cw:' . $S['address']]];
             $rows[] = [$ask];
-            $rows[] = [["\u{1F3DB}\u{FE0F} Rebalance plan for team wallets (Squads)", 'url' => $url]];
+            $rows[] = [["Rebalance plan for team wallets (Squads)", 'url' => $url]];
         } elseif ($k === 'compare' && !empty($d['tokens'])) {
             $byId = [];
             foreach ($rep['evidence'] as $e) {
                 $byId[$e['id']] = $e['display'];
             }
-            $L[] = "\u{2696}\u{FE0F} <b>" . self::h($rep['title']) . '</b>';
+            $L[] = "<b>" . self::h($rep['title']) . '</b>';
             $L[] = '';
             foreach ($d['tokens'] as $t) {
-                $L[] = (isset(self::LEVEL[$t['level']]) ? self::LEVEL[$t['level']] : "\u{2754}") . ' <b>' . self::h($t['label']) . '</b> ' . self::h((string) $t['level']) . ' risk';
+                $L[] = '<b>' . self::h($t['label']) . '</b> ' . self::h((string) $t['level']) . ' risk';
             }
             $L[] = '';
             foreach (array_slice($d['rows'], 0, 8) as $row) {
                 $cells = [];
                 foreach ($row['cells'] as $i => $c) {
-                    $cells[] = ($row['winner'] === $i ? "\u{1F3C6}" : '') . self::h(isset($d['tokens'][$i]) ? $d['tokens'][$i]['label'] : '') . ' ' . self::h($c['e'] && isset($byId[$c['e']]) ? $byId[$c['e']] : 'n/a');
+                    $cells[] = self::h(isset($d['tokens'][$i]) ? $d['tokens'][$i]['label'] : '') . ' ' . self::h($c['e'] && isset($byId[$c['e']]) ? $byId[$c['e']] : 'no data') . ($row['winner'] === $i ? ' (better)' : '');
                 }
-                $L[] = "\u{2022} <b>" . self::h($row['label']) . '</b>: ' . implode(', ', $cells);
+                $L[] = "- <b>" . self::h($row['label']) . '</b>: ' . implode(', ', $cells);
             }
-            $L[] = "<i>\u{1F3C6} = safer or stronger</i>";
+            $L[] = "<i>= safer or stronger</i>";
             foreach (array_slice($d['tokens'], 0, 3) as $t) {
-                $rows[0][] = ["\u{1F50E} " . $t['label'], 'k:' . $t['mint']];
+                $rows[0][] = ['Check ' . $t['label'], 'k:' . $t['mint']];
             }
             $rows[] = [$ask];
         } elseif ($k === 'depeg') {
-            $L[] = "\u{2696}\u{FE0F} <b>Stablecoin check</b>";
+            $L[] = "<b>Stablecoin check</b>";
             $L[] = '<i>Are stablecoins still worth $1, and are staked SOL tokens (LSTs) still worth what they should be?</i>';
-            $L[] = ['pass' => "\u{2705} Everything holds its value", 'warn' => "\u{26A0}\u{FE0F} Something is drifting from its value", 'fail' => "\u{1F6A8} Something has lost its value (it is off its peg)"][$d['worst']];
+            $L[] = ['pass' => "Everything holds its value", 'warn' => "Something is drifting from its value", 'fail' => "Something has lost its value (it is off its peg)"][$d['worst']];
             $L[] = '';
             foreach ($rep['checks'] as $c) {
-                $L[] = ['pass' => "\u{2705}", 'warn' => "\u{26A0}\u{FE0F}", 'fail' => "\u{274C}", 'unknown' => "\u{2754}"][$c['status']] . ' ' . self::md(preg_replace('/^([^:]+):/', '**$1**:', $c['detail']));
+                $L[] = ['pass' => '[Pass]', 'warn' => '[Caution]', 'fail' => '[Fail]', 'unknown' => '[No data]'][$c['status']] . ' ' . self::md(preg_replace('/^([^:]+):/', '**$1**:', $c['detail']));
             }
-            $rows[] = [["\u{1F504} Check again", 'pg'], $ask];
+            $rows[] = [["Check again", 'pg'], $ask];
         } elseif ($k === 'narrative') {
-            $L[] = "\u{1F525} <b>Hot themes</b>";
+            $L[] = "<b>Hot themes</b>";
             $L[] = '<i>Themes are groups of tokens, such as memes or AI. Trading is the amount bought and sold in 24 hours.</i>';
             $L[] = '';
             $L[] = '<b>Heating up</b>';
             foreach (array_slice($d['hot'], 0, 5) as $c) {
-                $L[] = "\u{1F525} " . self::h($c['name']) . ', trading ' . self::h(Format::pct($c['chg'])) . ' to ' . self::h(Format::usd($c['vol'], true));
+                $L[] = self::h($c['name']) . ', trading ' . self::h(Format::pct($c['chg'])) . ' to ' . self::h(Format::usd($c['vol'], true));
             }
             $L[] = '';
             $L[] = '<b>Cooling</b>';
             foreach ($d['cold'] as $c) {
-                $L[] = "\u{2744}\u{FE0F} " . self::h($c['name']) . ', trading ' . self::h(Format::pct($c['chg']));
+                $L[] = self::h($c['name']) . ', trading ' . self::h(Format::pct($c['chg']));
             }
             if (!empty($d['leaders'])) {
                 $L[] = '';
@@ -2190,14 +2181,14 @@ class Telegram
                 }, $d['leaders']));
                 foreach (array_slice($d['leaders'], 0, 6) as $i => $x) {
                     $name = $x['symbol'] . ($count[strtoupper((string) $x['symbol'])] > 1 ? ' ' . short_addr($x['mint']) : '');
-                    $L[] = (isset($x['live']) && !$x['live'] ? "\u{2705}" : "\u{26A0}\u{FE0F}") . ' <b>' . self::h($name) . '</b> in ' . self::h($x['cat']);
-                    $rows[(int) floor($i / 3)][] = ["\u{1F50E} " . $name, 'k:' . $x['mint']];
+                    $L[] = '<b>' . self::h($name) . '</b> in ' . self::h($x['cat']) . (isset($x['live']) && !$x['live'] ? ', authorities revoked' : '');
+                    $rows[(int) floor($i / 3)][] = ['Check ' . $name, 'k:' . $x['mint']];
                 }
-                $L[] = "<i>\u{2705} = nobody can create more tokens or freeze yours</i>";
+                $L[] = '<i>Authorities revoked: nobody can create more tokens or freeze yours.</i>';
             }
-            $rows[] = [["\u{1F504} Scan again", 'nr'], $ask];
+            $rows[] = [["Scan again", 'nr'], $ask];
         } elseif ($k === 'scout') {
-            $L[] = "\u{1F195} <b>New tokens, checked</b>";
+            $L[] = "<b>New tokens, checked</b>";
             $L[] = '';
             $L[] = self::md($rep['summary']);
             $kept = array_values(array_filter(isset($d['pools']) ? $d['pools'] : [], function ($p) {
@@ -2206,36 +2197,35 @@ class Telegram
             if ($kept) {
                 $L[] = '';
                 foreach (array_slice($kept, 0, 6) as $i => $p) {
-                    $L[] = "\u{2705} <b>" . self::h($p['symbol']) . '</b> ' . self::h(Format::usd($p['liq'], true)) . ' in its pool, ' . self::h(Format::hours((time() - $p['created']) / 3600)) . ' old';
-                    $rows[(int) floor($i / 3)][] = ["\u{1F50E} " . $p['symbol'], 'k:' . $p['mint']];
+                    $L[] = "<b>" . self::h($p['symbol']) . '</b> ' . self::h(Format::usd($p['liq'], true)) . ' in its pool, ' . self::h(Format::hours((time() - $p['created']) / 3600)) . ' old';
+                    $rows[(int) floor($i / 3)][] = ['Check ' . $p['symbol'], 'k:' . $p['mint']];
                 }
                 $L[] = "<i>Passing my checks does not mean you should buy.</i>";
             }
-            $rows[] = [["\u{1F504} Check again", 'sc'], $ask];
+            $rows[] = [["Check again", 'sc'], $ask];
         } elseif ($k === 'aitrade' || $k === 'autopilot') {
             $plain = function ($s, $n) {
                 $s = str_replace(['**', '⟦', '⟧', '⟪', '⟫'], '', preg_replace('/\s*\[(?:E\d+)(?:\s*,\s*E\d+)*\]/', '', (string) $s));
-                return self::h(mb_strimwidth(trim($s), 0, $n, "\u{2026}"));
+                return self::h(mb_strimwidth(trim($s), 0, $n, '...'));
             };
-            $L[] = $k === 'autopilot' ? "\u{1F916} <b>Autopilot decision</b> for your practice account" : "\u{2728} <b>AI robot decision</b>";
+            $L[] = $k === 'autopilot' ? "<b>Autopilot decision</b> for your practice account" : "<b>AI robot decision</b>";
             $L[] = '<i>Written by the AI model ' . self::h((string) $d['model']) . ' after looking up market data ' . count($d['tools']) . ' time' . (count($d['tools']) === 1 ? '' : 's') . '</i>';
             $L[] = '';
             $L[] = $d['view'] !== '' ? $plain($d['view'], 700) : '<i>The AI\'s view of the market was left out: it had a number I could not trace to a source.</i>';
             $L[] = '';
             if ($d['decisions']) {
                 $L[] = '<b>Decisions</b>';
-                $oi = ['bought' => "\u{1F7E2}", 'sold' => "\u{1F534}", 'vetoed' => "\u{26D4}", 'held' => "\u{23F8}\u{FE0F}", 'rejected' => "\u{1F5D1}\u{FE0F}", 'skipped' => "\u{23ED}\u{FE0F}", 'error' => "\u{26A0}\u{FE0F}"];
-                $ow = ['bought' => 'bought', 'sold' => 'sold', 'vetoed' => 'stopped by the buy rules', 'held' => 'held', 'rejected' => 'thrown out by the fact check', 'skipped' => 'not acted on', 'error' => 'failed'];
+                                $ow = ['bought' => 'bought', 'sold' => 'sold', 'vetoed' => 'stopped by the buy rules', 'held' => 'held', 'rejected' => 'thrown out by the fact check', 'skipped' => 'not acted on', 'error' => 'failed'];
                 $btn = [];
                 foreach (array_slice($d['decisions'], 0, 5) as $x) {
                     $o = isset($x['outcome']) ? $x['outcome'] : 'held';
                     $name = $x['symbol'] ?: short_addr($x['mint']);
-                    $L[] = (isset($oi[$o]) ? $oi[$o] : "\u{2022}") . ' <b>' . self::h(strtoupper($x['action']) . ' ' . $name) . '</b>, ' . (isset($ow[$o]) ? $ow[$o] : self::h($o));
+                    $L[] = '- <b>' . self::h(strtoupper($x['action']) . ' ' . $name) . '</b>, ' . (isset($ow[$o]) ? $ow[$o] : self::h($o));
                     if ($o !== 'rejected' && !empty($x['thesis'])) {
                         $L[] = '     <i>' . $plain($x['thesis'], 240) . '</i>';
                     }
                     if (!empty($x['run'])) {
-                        $btn[] = ["\u{1F4C4} " . ucfirst($x['action']) . ' ' . $name, 'r:' . $x['run']];
+                        $btn[] = [ucfirst($x['action']) . ' ' . $name, 'r:' . $x['run']];
                     }
                 }
                 foreach (array_chunk($btn, 2) as $chunk) {
@@ -2246,9 +2236,9 @@ class Telegram
             }
             $L[] = '';
             $L[] = '<i>The AI suggests. The fact check and the buy rules decide.</i>';
-            $rows[] = $k === 'autopilot' ? [["\u{1F4BC} Practice account", 'ac'], $ask] : [["\u{2728} AI robot", 'ta'], $ask];
+            $rows[] = $k === 'autopilot' ? [["Practice account", 'ac'], $ask] : [["AI robot", 'ta'], $ask];
         } elseif ($k === 'news') {
-            $L[] = "\u{1F4F0} <b>" . self::h(self::plainTitle($rep['title'])) . '</b>';
+            $L[] = "<b>" . self::h(self::plainTitle($rep['title'])) . '</b>';
             $L[] = '';
             $L[] = self::md($rep['summary']);
             foreach (array_slice($rep['sections'], 0, 1) as $sec) {
@@ -2257,36 +2247,34 @@ class Telegram
                     $L[] = '';
                     $L[] = '<b>' . self::h($sec['title']) . '</b>';
                     foreach ($lines as $ln) {
-                        $L[] = "\u{1F4F0} " . self::md(preg_replace('/^\s*-\s*/', '', $ln));
+                        $L[] = self::md(preg_replace('/^\s*-\s*/', '', $ln));
                     }
                 }
             }
-            $rows[] = [["\u{1F504} Refresh", !empty($S['address']) ? 'nwa:' . $rep['id'] : 'nw'], $ask];
+            $rows[] = [["Refresh", !empty($S['address']) ? 'nwa:' . $rep['id'] : 'nw'], $ask];
         } elseif ($k === 'brief') {
-            $L[] = "\u{1F9ED} <b>Today's summary</b>  <i>the Solana market</i>";
+            $L[] = "<b>Today's summary</b>  <i>the Solana market</i>";
             $L[] = '';
             $L[] = self::md($rep['summary']);
             if (!empty($d['trending'])) {
                 $L[] = '';
                 $L[] = '<b>Trending on Solana</b>';
                 foreach (array_slice($d['trending'], 0, 5) as $i => $t) {
-                    $L[] = (isset($t['live']) && $t['live'] ? "\u{26A0}\u{FE0F}" : "\u{1F4C8}") . ' <b>' . self::h($t['symbol']) . '</b>';
+                    $L[] = '- <b>' . self::h($t['symbol']) . '</b>' . (!empty($t['live']) ? ', ' . implode(' and ', $t['live']) . ' authority still active' : '');
                     if ($i < 3 && !empty($t['mint'])) {
-                        $rows[0][] = ["\u{1F50E} " . $t['symbol'], 'k:' . $t['mint']];
+                        $rows[0][] = ['Check ' . $t['symbol'], 'k:' . $t['mint']];
                     }
                 }
             }
-            $rows[] = [["\u{1F504} Refresh", 'br'], $ask];
+            $rows[] = [["Refresh", 'br'], $ask];
         } else {
-            $icons = ['move' => "\u{1F9D0}", 'backtest' => "\u{1F4C9}", 'postmortem' => "\u{1F480}", 'ask' => "\u{1F4AC}", 'trade' => "\u{1F4C8}", 'smart' => "\u{1F40B}"];
             $title = self::plainTitle($rep['title'], $k);
             if ($k === 'trade') {
                 $title = preg_replace('/^(Practice robot|Rule robot): /', isset($d['book']) && $d['book'] === 'ai' ? 'AI robot: ' : 'Rule robot: ', $title);
             }
-            $rg = Skills\Registry::get($k);
-            $L[] = (isset($icons[$k]) ? $icons[$k] : ($rg ? $rg['emoji'] : "\u{1F4C4}")) . ' <b>' . self::h($title) . '</b>';
+            $L[] = '<b>' . self::h($title) . '</b>';
             if (!empty($rep['risk']['level'])) {
-                $L[] = self::LEVEL[$rep['risk']['level']] . ' ' . $rep['risk']['level'] . ' risk, score ' . (int) $rep['risk']['score'] . ' of 100, higher is riskier';
+                $L[] = $rep['risk']['level'] . ' risk, score ' . (int) $rep['risk']['score'] . ' of 100, higher is riskier';
             }
             $L[] = '';
             $L[] = self::md($rep['summary']);
@@ -2296,34 +2284,34 @@ class Telegram
                     $L[] = '';
                     $L[] = '<b>' . self::h($sec['title']) . '</b>';
                     foreach ($lines as $ln) {
-                        $L[] = "\u{2022} " . self::md(preg_replace('/^\s*-\s*/', '', $ln));
+                        $L[] = "- " . self::md(preg_replace('/^\s*-\s*/', '', $ln));
                     }
                 }
             }
             if ($mint && in_array($k, ['move', 'backtest', 'postmortem', 'trade'], true)) {
-                $rows[] = [["\u{1F50E} Is it safe?", 'k:' . $mint], ["\u{1F6E1}\u{FE0F} Check a buy", 'g:1:' . $mint]];
-                $rows[] = [["\u{1F514} Alert me", 'w:' . $rep['id']], ["\u{1F6AA} Sell", 'x:' . $rep['id']], $ask];
+                $rows[] = [["Is it safe?", 'k:' . $mint], ["Check a buy", 'g:1:' . $mint]];
+                $rows[] = [["Alert me", 'w:' . $rep['id']], ["Sell", 'x:' . $rep['id']], $ask];
             } elseif ($k === 'smart') {
-                $rows[] = [["\u{1F40B} Smart money", 'sm'], $ask];
+                $rows[] = [["Smart money", 'sm'], $ask];
             } elseif ($k === 'swap') {
-                $rows[] = [["\u{1F4BC} Practice account", 'ac'], ["\u{1F501} Another trade", 'acs']];
+                $rows[] = [["Practice account", 'ac'], ["Another trade", 'acs']];
             } elseif (($rg = Skills\Registry::get($k)) && $rg['needs'] === 'token' && $mint) {
-                $rows[] = [["\u{1F50E} Is it safe?", 'k:' . $mint], ["\u{1F52C} More checks", 'mc:' . $rep['id']], $ask];
+                $rows[] = [["Is it safe?", 'k:' . $mint], ["More checks", 'mc:' . $rep['id']], $ask];
             } elseif ($rg && $rg['needs'] === 'wallet' && !empty($S['address']) && is_sol_address((string) $S['address'])) {
                 $rows = array_merge($rows, self::moreRows('wallet', (string) $S['address'], $k));
                 if (in_array($k, ['trail', 'trades'], true)) {
-                    $rows[] = [["\u{1F6CE}\u{FE0F} Alert me when it buys", 'cw:' . $S['address']]];
+                    $rows[] = [["Alert me when it buys", 'cw:' . $S['address']]];
                 }
-                $rows[] = [["\u{1F45B} Scan this wallet", 'xw:' . $S['address']], $ask];
+                $rows[] = [["Scan this wallet", 'xw:' . $S['address']], $ask];
             } elseif ($rg && ($rg['needs'] === 'none' || !empty($rg['optional']))) {
-                $rows[] = [["\u{1F504} Run again", 'rk:' . $k], ["\u{1F9E0} All agents", 'sk'], $ask];
+                $rows[] = [["Run again", 'rk:' . $k], ["All agents", 'sk'], $ask];
             } elseif ($rg) {
-                $rows[] = [["\u{1F9E0} All agents", 'sk'], $ask];
+                $rows[] = [["All agents", 'sk'], $ask];
             } else {
                 $rows[] = [$ask];
             }
         }
-        $rows[] = Post::offered($rep) ? [["\u{1F4C4} Full report", 'url' => $url], ["\u{1F4E3} Share as a post", 'sp:' . $rep['id']], self::MENU] : [["\u{1F4C4} Full report", 'url' => $url], self::MENU];
+        $rows[] = Post::offered($rep) ? [["Full report", 'url' => $url], ["Share as a post", 'sp:' . $rep['id']], self::MENU] : [["Full report", 'url' => $url], self::MENU];
         return [implode("\n", $L) . self::footer($rep), $rows];
     }
 
@@ -2449,8 +2437,8 @@ class Telegram
             ['command' => 'guard', 'description' => 'Automatic checks on or off (admins)'],
             ['command' => 'help', 'description' => 'What I do in this group'],
         ]]);
-        self::api('setMyShortDescription', ['short_description' => 'Check a Solana token before you buy. Plain answers, and every number comes with its source.']);
-        self::api('setMyDescription', ['description' => "\u{1F436} Proofhound checks Solana tokens before you put money in. Send a token name like BONK and get a safety score, the warning signs in plain words, and the source of every number (CoinGecko and Solana).\n\n\u{1F50E} Is it safe?  \u{1F6E1}\u{FE0F} Check before you buy\n\u{1F45B} Scan a wallet  \u{1F514} Price alerts\n\u{1F4BC} Practise with pretend money\n\nTap Start, or send a token name like BONK. Research, not financial advice."]);
+        self::api('setMyShortDescription', ['short_description' => 'Solana research with a receipt for every number. Send a token name and get a plain answer.']);
+        self::api('setMyDescription', ['description' => "Proofhound is a Solana research agent with a receipt for every number. Send a token name like BONK and get a safety score, the warning signs in plain words, and the source of every number (CoinGecko and Solana).\n\nIt can also check a buy, scan a wallet, send price alerts and let you practise with pretend money.\n\nTap Start, or send a token name like BONK. Research, not financial advice."]);
         self::api('setChatMenuButton', ['menu_button' => ['type' => 'commands']]);
         return $a;
     }
@@ -2496,11 +2484,11 @@ class Telegram
         foreach (isset($picks[$rg['needs']]) ? $picks[$rg['needs']] : [] as $x) {
             $cb = 'rk:' . $rg['kind'] . ':' . $x;
             if (strlen($cb) <= 64) {
-                $rows[0][] = ["\u{25B6}\u{FE0F} " . $x, $cb];
+                $rows[0][] = ['Run ' . $x, $cb];
             }
         }
-        $rows[] = [["\u{1F4D6} How it works", 'gu:' . $rg['kind']], ["\u{274C} Cancel", 'cx'], ["\u{1F9E0} All agents", 'sk']];
-        return [$rg['emoji'] . ' <b>' . self::h(self::rgName($rg)) . "</b>\n" . self::h(self::rgBlurb($rg)) . "\n\nSend " . $ask[$rg['needs']] . ($rg['example'] !== '' ? ', for example <code>' . self::h($rg['example']) . '</code>' : '') . '.', $rows];
+        $rows[] = [["How it works", 'gu:' . $rg['kind']], ["Cancel", 'cx'], ["All agents", 'sk']];
+        return ['<b>' . self::h(self::rgName($rg)) . "</b>\n" . self::h(self::rgBlurb($rg)) . "\n\nSend " . $ask[$rg['needs']] . ($rg['example'] !== '' ? ', for example <code>' . self::h($rg['example']) . '</code>' : '') . '.', $rows];
     }
 
     private static function skillsScreen(string $client): array
@@ -2511,37 +2499,37 @@ class Telegram
             if (!empty($m['hidden'])) {
                 continue;
             }
-            $rows[(int) floor($i++ / 2)][] = [$m['emoji'] . ' ' . self::rgName($m), (self::runsBare($m, $client) ? 'rk:' : 'rp:') . $k];
+            $rows[(int) floor($i++ / 2)][] = [self::rgName($m), (self::runsBare($m, $client) ? 'rk:' : 'rp:') . $k];
         }
-        $rows[] = [["\u{1F4DA} How it works", 'gl'], ["\u{1F4BC} Practice account", 'ac']];
+        $rows[] = [["How it works", 'gl'], ["Practice account", 'ac']];
         $rows[] = [self::MENU];
-        return ["\u{1F9E0} <b>All agents</b>\nHelpers that each answer one question. Tap one to run it; some ask for a token first. Every number comes with its source (CoinGecko, Solana or Jupiter). Some also run on their own and post here when something changes.", $rows];
+        return ["<b>All agents</b>\nHelpers that each answer one question. Tap one to run it; some ask for a token first. Every number comes with its source (CoinGecko, Solana or Jupiter). Some also run on their own and post here when something changes.", $rows];
     }
 
     private static function accountScreen(string $client): array
     {
         if (!Demo::has($client)) {
-            return ["\u{1F4BC} <b>Practice account</b>\nTrade with pretend money. Prices and safety checks are real, the money is not, so you cannot lose anything. Nothing is signed or sent.\n\nYou start with <b>" . self::h(rtrim(rtrim(number_format((float) env('DEMO_START_SOL', Demo::START_SOL), 2, '.', ','), '0'), '.')) . ' SOL</b> and <b>' . self::h(number_format((float) env('DEMO_START_USDC', Demo::START_USDC))) . ' USDC</b> (a stablecoin worth $1).', [[["\u{25B6}\u{FE0F} Start my practice account", 'aco']], [self::MENU]]];
+            return ["<b>Practice account</b>\nTrade with pretend money. Prices and safety checks are real, the money is not, so you cannot lose anything. Nothing is signed or sent.\n\nYou start with <b>" . self::h(rtrim(rtrim(number_format((float) env('DEMO_START_SOL', Demo::START_SOL), 2, '.', ','), '0'), '.')) . ' SOL</b> and <b>' . self::h(number_format((float) env('DEMO_START_USDC', Demo::START_USDC))) . ' USDC</b> (a stablecoin worth $1).', [[["Start my practice account", 'aco']], [self::MENU]]];
         }
         $p = Demo::portfolio($client);
         $sgn = function ($v) {
             return abs($v) < 0.005 ? '$0.00' : ($v > 0 ? '+' : "\u{2212}") . Format::usd(abs($v));
         };
-        $L = ["\u{1F4BC} <b>Practice account</b>  <i>pretend money, real prices</i>", ''];
-        $L[] = "\u{1F4B0} Worth <b>" . self::h(Format::usd($p['total'])) . '</b>' . ($p['total_sol'] ? ' (' . self::h(rtrim(rtrim(number_format($p['total_sol'], 3, '.', ','), '0'), '.')) . ' SOL)' : '') . ', profit or loss ' . self::h($sgn($p['pnl']));
+        $L = ["<b>Practice account</b>  <i>pretend money, real prices</i>", ''];
+        $L[] = "Worth <b>" . self::h(Format::usd($p['total'])) . '</b>' . ($p['total_sol'] ? ' (' . self::h(rtrim(rtrim(number_format($p['total_sol'], 3, '.', ','), '0'), '.')) . ' SOL)' : '') . ', profit or loss ' . self::h($sgn($p['pnl']));
         $L[] = '';
         foreach (array_slice($p['items'], 0, 8) as $it) {
-            $L[] = ($it['chg24'] !== null && $it['chg24'] < 0 ? "\u{1F534}" : "\u{1F7E2}") . ' <b>' . self::h($it['symbol']) . '</b> ' . self::h(Format::amount($it['amount'])) . ' = ' . self::h(Format::usd($it['value'])) . ($it['chg24'] !== null ? ', ' . self::h(Format::pct($it['chg24'])) . ' in 24h' : '') . ($it['pnl'] !== null && abs($it['pnl']) >= 0.005 && !in_array($it['symbol'], ['SOL', 'USDC'], true) ? ', profit or loss ' . self::h($sgn($it['pnl'])) : '');
+            $L[] = '<b>' . self::h($it['symbol']) . '</b> ' . self::h(Format::amount($it['amount'])) . ' = ' . self::h(Format::usd($it['value'])) . ($it['chg24'] !== null ? ', ' . self::h(Format::pct($it['chg24'])) . ' in 24h' : '') . ($it['pnl'] !== null && abs($it['pnl']) >= 0.005 && !in_array($it['symbol'], ['SOL', 'USDC'], true) ? ', profit or loss ' . self::h($sgn($it['pnl'])) : '');
         }
         $M = Demo::mandate($client);
         $L[] = '';
-        $L[] = "\u{1F916} Robot trading: " . (!empty($M['on']) ? '<b>on</b>. Up to ' . self::h((string) $M['max_trade_sol']) . ' SOL per buy, at most ' . (int) $M['max_positions'] . ' tokens, ' . ($M['risk'] === 'Low' ? 'only Low' : 'Low or Moderate') . ' risk, and it sells at ' . self::h((string) $M['stop_loss']) . '% down or ' . self::h((string) $M['take_profit']) . '% up.' : 'off. Turn it on and a robot buys and sells in this account for you, within the limits shown here.');
+        $L[] = "Robot trading: " . (!empty($M['on']) ? '<b>on</b>. Up to ' . self::h((string) $M['max_trade_sol']) . ' SOL per buy, at most ' . (int) $M['max_positions'] . ' tokens, ' . ($M['risk'] === 'Low' ? 'only Low' : 'Low or Moderate') . ' risk, and it sells at ' . self::h((string) $M['stop_loss']) . '% down or ' . self::h((string) $M['take_profit']) . '% up.' : 'off. Turn it on and a robot buys and sells in this account for you, within the limits shown here.');
         $L[] = '<i>This bot account is separate from the one on the website.</i>';
         return [implode("\n", $L), [
-            [["\u{2795} Add 5 SOL", 'acf:SOL'], ["\u{2795} Add 500 USDC", 'acf:USDC']],
-            [["\u{1F501} Buy or sell", 'acs'], ["\u{1F9ED} How am I doing?", 'rk:coach']],
-            [[!empty($M['on']) ? "\u{23F8}\u{FE0F} Stop the robot" : "\u{1F916} Let a robot trade", 'apt'], ["\u{2728} Robot: trade now", 'apr']],
-            [["\u{1F504} Refresh", 'ac'], self::MENU],
+            [["Add 5 SOL", 'acf:SOL'], ["Add 500 USDC", 'acf:USDC']],
+            [["Buy or sell", 'acs'], ["How am I doing?", 'rk:coach']],
+            [[!empty($M['on']) ? "Stop the robot" : "Let a robot trade", 'apt'], ["Robot: trade now", 'apr']],
+            [["Refresh", 'ac'], self::MENU],
         ]];
     }
 
@@ -2550,11 +2538,11 @@ class Telegram
     {
         if (!preg_match('/^\s*(all|max|[\d.,]+)\s*(\S+)\s+(?:to|for|into|->)\s+(\S+)\s*$/i', $text, $m)) {
             self::setState($chat, 'acs');
-            self::edit($chat, $msgId, ["\u{1F914} Send it like <code>1 SOL to BONK</code> or <code>all BONK to SOL</code>.", [[["\u{274C} Cancel", 'ac']]]]);
+            self::edit($chat, $msgId, ["Send it like <code>1 SOL to BONK</code> or <code>all BONK to SOL</code>.", [[["Cancel", 'ac']]]]);
             return;
         }
         if (!Db::allowKey('tg-run:' . $chat, 15, 600)) {
-            self::edit($chat, $msgId, ["\u{1F422} <b>Slow down a little</b>\nUp to 15 checks per 10 minutes per chat.", [[["\u{1F4BC} Practice account", 'ac']]]]);
+            self::edit($chat, $msgId, ["<b>Slow down a little</b>\nUp to 15 checks per 10 minutes per chat.", [[["Practice account", 'ac']]]]);
             return;
         }
         if (!Demo::has($client)) {
@@ -2572,7 +2560,7 @@ class Telegram
             $res = ['ok' => false, 'error' => 'Something went wrong with that trade on my side. It was logged.'];
         }
         if (!$res['ok']) {
-            self::edit($chat, $msgId, ["\u{1F615} <b>No trade</b>\n" . self::h($res['error']), [[["\u{1F501} Try again", 'acs'], ["\u{1F4BC} Practice account", 'ac']]]]);
+            self::edit($chat, $msgId, ["<b>No trade</b>\n" . self::h($res['error']), [[["Try again", 'acs'], ["Practice account", 'ac']]]]);
             return;
         }
         self::edit($chat, $msgId, self::reportScreen($res['report']));
@@ -2596,30 +2584,29 @@ class Telegram
             return $n . ' open trade' . ($n === 1 ? '' : 's');
         };
         $tr = Trader::stats('rules');
-        $L = ["\u{1F436} <b>Proofhound</b>", '<i>Solana research agents with a receipt for every number.</i>', ''];
-        $L[] = 'Send me a token name like <code>BONK</code>, or paste its address. In a few seconds you get a safety score from ' . self::LEVEL['Low'] . ' low to ' . self::LEVEL['Critical'] . ' critical risk, the warning signs in plain words, and the source of every number (CoinGecko and Solana).';
+        $L = ["<b>Proofhound</b>", '<i>Solana research agents with a receipt for every number.</i>', ''];
+        $L[] = 'Send me a token name like <code>BONK</code>, or paste its address. In a few seconds you get a safety score from low to critical risk, the warning signs in plain words, and the source of every number (CoinGecko and Solana).';
         $L[] = '';
-        $L[] = "\u{1F916} <b>Two practice robots</b> trade with pretend money at real prices. Each started with " . self::h($sol($tr['bankroll'] ?: 10)) . ':';
-        $L[] = "\u{1F4C8} <b>Rule robot</b>: " . ($tr['equity'] !== null ? self::h($sol($tr['equity']) . $pct($tr)) : 'trading a real wallet') . ', ' . $open(count($tr['open'])) . '. It buys only when every safety check and buy rule passes.';
+        $L[] = "<b>Two practice robots</b> trade with pretend money at real prices. Each started with " . self::h($sol($tr['bankroll'] ?: 10)) . ':';
+        $L[] = "<b>Rule robot</b>: " . ($tr['equity'] !== null ? self::h($sol($tr['equity']) . $pct($tr)) : 'trading a real wallet') . ', ' . $open(count($tr['open'])) . '. It buys only when every safety check and buy rule passes.';
         if (Llm::available()) {
             $ai = Trader::stats('ai');
-            $L[] = "\u{2728} <b>AI robot</b>: " . self::h(($ai['equity'] !== null ? $sol($ai['equity']) : $sol($ai['bankroll'] ?: 10)) . $pct($ai)) . ', ' . $open(count($ai['open'])) . '. An AI suggests trades, and the safety checks decide.';
+            $L[] = "<b>AI robot</b>: " . self::h(($ai['equity'] !== null ? $sol($ai['equity']) : $sol($ai['bankroll'] ?: 10)) . $pct($ai)) . ', ' . $open(count($ai['open'])) . '. An AI suggests trades, and the safety checks decide.';
         }
         $rg = json_decode((string) Db::kvGet('regime_state', ''), true);
         if (is_array($rg) && isset($rg['state']) && (int) $rg['at'] > time() - 3 * 3600) {
-            $icon = ['risk-on' => "\u{1F7E2}", 'neutral' => "\u{1F7E1}", 'risk-off' => "\u{1F534}"];
-            $mood = ['risk-on' => 'confident', 'neutral' => 'mixed', 'risk-off' => 'nervous'];
-            $L[] = (isset($icon[$rg['state']]) ? $icon[$rg['state']] : "\u{1F6A6}") . ' Market mood: <b>' . self::h(isset($mood[$rg['state']]) ? $mood[$rg['state']] : $rg['state']) . '</b> (' . self::h($rg['state']) . ')' . ($rg['state'] === 'risk-off' ? '. The robots are not buying until it improves.' : '.');
+                        $mood = ['risk-on' => 'confident', 'neutral' => 'mixed', 'risk-off' => 'nervous'];
+            $L[] = 'Market mood: <b>' . self::h(isset($mood[$rg['state']]) ? $mood[$rg['state']] : $rg['state']) . '</b> (' . self::h($rg['state']) . ')' . ($rg['state'] === 'risk-off' ? '. The robots are not buying until it improves.' : '.');
         }
         $L[] = '';
         if (Demo::has($client)) {
             $p = Demo::portfolio($client);
-            $L[] = "\u{1F4BC} <b>Your practice account</b>: worth " . self::h(Format::usd($p['total'])) . ', profit or loss ' . self::h(abs($p['pnl']) < 0.005 ? '$0.00' : ($p['pnl'] > 0 ? '+' : "\u{2212}") . Format::usd(abs($p['pnl']))) . '.';
+            $L[] = "<b>Your practice account</b>: worth " . self::h(Format::usd($p['total'])) . ', profit or loss ' . self::h(abs($p['pnl']) < 0.005 ? '$0.00' : ($p['pnl'] > 0 ? '+' : "\u{2212}") . Format::usd(abs($p['pnl']))) . '.';
         } else {
-            $L[] = "\u{1F4BC} <b>Your practice account</b>: not started. Tap Practice account to try trading with pretend money.";
+            $L[] = "<b>Your practice account</b>: not started. Tap Practice account to try trading with pretend money.";
         }
         $L[] = '';
-        $L[] = "\u{1F4A1} New to crypto? Tap \u{1F4D6} Words explained. Research, not financial advice.";
+        $L[] = "New to crypto? Tap Words explained. Research, not financial advice.";
         return implode("\n", $L);
     }
 
@@ -2644,10 +2631,10 @@ class Telegram
         $rows = [];
         $i = 0;
         foreach (Catalog::all() as $e) {
-            $rows[(int) floor($i++ / 2)][] = [$e['emoji'] . ' ' . mb_strimwidth($e['label'], 0, 24, "\u{2026}"), 'gu:' . $e['slug']];
+            $rows[(int) floor($i++ / 2)][] = [mb_strimwidth($e['label'], 0, 24, '...'), 'gu:' . $e['slug']];
         }
-        $rows[] = [["\u{1F4D6} Words explained", 'gx'], ["\u{1F9E0} All agents", 'sk'], self::MENU];
-        return ["\u{1F4DA} <b>How it works, A to Z</b>\nEvery feature explained: what it does, how to use it, and how to read the answer. Tap one, or send <code>/guide whales</code>.", $rows];
+        $rows[] = [["Words explained", 'gx'], ["All agents", 'sk'], self::MENU];
+        return ["<b>How it works, A to Z</b>\nEvery feature explained: what it does, how to use it, and how to read the answer. Tap one, or send <code>/guide whales</code>.", $rows];
     }
 
     // The words the reports use, explained for people new to crypto.
@@ -2655,7 +2642,7 @@ class Telegram
     {
         // The same explanations as the website's /words and its tap-to-explain words (src/Glossary.php).
         $w = Glossary::forBot();
-        $L = ["\u{1F4D6} <b>Words explained</b>", ''];
+        $L = ["<b>Words explained</b>", ''];
         foreach ($w as $x) {
             $L[] = '<b>' . self::h($x[0]) . '</b>: ' . self::h($x[1]);
         }
@@ -2663,9 +2650,9 @@ class Telegram
         $L[] = '<i>Research, not financial advice. Never put in money you cannot afford to lose.</i>';
         $rows = [];
         if ($runId && Store::report((string) $runId)) {
-            $rows[] = [["\u{2B05}\u{FE0F} Back to the token", 'r:' . $runId]];
+            $rows[] = [["Back to the token", 'r:' . $runId]];
         }
-        $rows[] = [["\u{1F4DA} How it works", 'gl'], self::MENU];
+        $rows[] = [["How it works", 'gl'], self::MENU];
         return [implode("\n", $L), $rows];
     }
 
@@ -2674,10 +2661,10 @@ class Telegram
     {
         if ($e['registry']) {
             $rg = Skills\Registry::get($e['kind']);
-            return $rg ? [$e['emoji'] . ' Run it', (self::runsBare($rg, $client) ? 'rk:' : 'rp:') . $e['kind']] : null;
+            return $rg ? ['Run it', (self::runsBare($rg, $client) ? 'rk:' : 'rp:') . $e['kind']] : null;
         }
         $map = ['due-diligence' => 'ck', 'launch-forensics' => 'ck', 'why-it-moved' => 'wy', 'compare' => 'cpk', 'backtest' => 'btp', 'post-mortem' => 'pmp', 'pool-scout' => 'sc', 'market-brief' => 'br', 'narrative-radar' => 'nr', 'peg-check' => 'pg', 'news' => 'nw', 'trading-agent' => 'tr', 'ai-trader' => 'ta', 'smart-money' => 'sm', 'watchlist' => 'wl', 'treasury-watch' => 'wl', 'demo-account' => 'ac', 'autopilot' => 'ac', 'swap-guard' => 'gd', 'track-record' => 'tk', 'benchmark' => 'ev', 'agent-log' => 'al', 'mcp' => 'ai', 'dossier' => 'dsp', 'attestations' => 'avp', 'receipts' => 'vr', 'orders' => 'od', 'exit' => 'xp', 'wallet-xray' => 'xr', 'operator-agent' => 'as', 'market-pulse' => 'pu', 'telegram' => 'h'];
-        return isset($map[$e['slug']]) ? [$e['emoji'] . ' Open it', $map[$e['slug']]] : null;
+        return isset($map[$e['slug']]) ? ['Open it', $map[$e['slug']]] : null;
     }
 
     private static function guideScreen(array $e, string $client): array
@@ -2686,17 +2673,17 @@ class Telegram
             $n = (int) $n;
             return $n >= 1440 ? 'once a day' : ($n >= 60 ? 'every ' . ($n % 60 === 0 ? ($n / 60 === 1 ? 'hour' : ($n / 60) . ' hours') : $n . ' minutes') : 'every ' . $n . ' minutes');
         };
-        $L = ["\u{1F4D6} " . $e['emoji'] . ' <b>' . self::h($e['label']) . '</b>  <i>' . self::h($e['cat']) . '</i>', self::h($e['does']), '', '<b>How to use it</b>'];
+        $L = ['<b>' . self::h($e['label']) . '</b>  <i>' . self::h($e['cat']) . '</i>', self::h($e['does']), '', '<b>How to use it</b>'];
         foreach ($e['use'] as $x) {
-            $L[] = "\u{2022} " . self::h($x);
+            $L[] = "- " . self::h($x);
         }
         $L[] = '';
         $L[] = '<b>How to read the result</b>';
         foreach ($e['read'] as $x) {
-            $L[] = "\u{2022} " . self::h($x);
+            $L[] = "- " . self::h($x);
         }
         if (!empty($e['note'])) {
-            $L[] = "\u{26A0}\u{FE0F} " . self::h($e['note']);
+            $L[] = self::h($e['note']);
         }
         $where = [];
         if ($e['cmd']) {
@@ -2710,12 +2697,12 @@ class Telegram
         }
         if ($where) {
             $L[] = '';
-            $L[] = implode("  \u{00B7}  ", $where);
+            $L[] = implode(', ', $where);
         }
         $rows = [];
         $run = self::guideRun($e, $client);
-        $rows[] = $run ? [$run, ["\u{1F310} Full guide", 'url' => Agent::publicUrl('/skills/' . $e['slug'])]] : [["\u{1F310} Full guide", 'url' => Agent::publicUrl('/skills/' . $e['slug'])]];
-        $rows[] = [["\u{1F4DA} All guides", 'gl'], self::MENU];
+        $rows[] = $run ? [$run, ["Full guide", 'url' => Agent::publicUrl('/skills/' . $e['slug'])]] : [["Full guide", 'url' => Agent::publicUrl('/skills/' . $e['slug'])]];
+        $rows[] = [["All guides", 'gl'], self::MENU];
         return [implode("\n", $L), $rows];
     }
     // ---------- The token card: everything at a glance, every value from the report's evidence ----------
@@ -2776,7 +2763,7 @@ class Telegram
             return self::h($s);
         };
         $ok = function ($good) {
-            return $good === null ? "\u{2754}" : ($good ? "\u{2705}" : "\u{274C}");
+            return $good === null ? 'Unknown:' : ($good ? 'OK:' : 'Warning:');
         };
         $sym = strtoupper((string) $S['symbol']);
         $L = [];
@@ -2785,17 +2772,17 @@ class Telegram
         $lp = isset($d['launchpad']) ? $d['launchpad'] : null;
         $dexes = isset($d['dexes']) ? $d['dexes'] : [];
         $pad = in_array('pump-fun', $dexes, true) || substr($mint, -4) === 'pump' ? 'Pump.fun' : (substr($mint, -4) === 'bonk' ? 'Bonk.fun' : ($lp ? 'Launchpad' : null));
-        $route = $pad ? $pad . ($lp && $lp['completed'] ? "\u{2192}" . Skills\Token::dexName(isset($lp['dex']) ? (string) $lp['dex'] : (isset($d['top_pool']['dex']) ? (string) $d['top_pool']['dex'] : '')) : ($lp ? ' ' . (int) $lp['progress'] . '% to graduation' : '')) : (isset($d['top_pool']['dex']) ? Skills\Token::dexName((string) $d['top_pool']['dex']) : 'Solana');
+        $route = $pad ? $pad . ($lp && $lp['completed'] ? ' to ' . Skills\Token::dexName(isset($lp['dex']) ? (string) $lp['dex'] : (isset($d['top_pool']['dex']) ? (string) $d['top_pool']['dex'] : '')) : ($lp ? ' ' . (int) $lp['progress'] . '% to graduation' : '')) : (isset($d['top_pool']['dex']) ? Skills\Token::dexName((string) $d['top_pool']['dex']) : 'Solana');
         $trend = $v('Rank in CoinGecko trending pools (Solana, 1h)');
-        $L[] = "\u{1F48A} <b>" . $h(mb_strimwidth((string) $S['name'], 0, 40, "\u{2026}")) . '</b> (<b>$' . $h($sym) . '</b>)' . ($trend ? "  \u{1F525} #" . (int) $trend . ' trending' : '');
-        $hdr = [$h($route), "\u{1F331} " . self::age($v('Age of the oldest active pool')) . ' old'];
+        $L[] = "<b>" . $h(mb_strimwidth((string) $S['name'], 0, 40, '...')) . '</b> (<b>$' . $h($sym) . '</b>)' . ($trend ? "  #" . (int) $trend . ' trending' : '');
+        $hdr = [$h($route), self::age($v('Age of the oldest active pool')) . ' old'];
         if ($v('CoinGecko users watching it')) {
-            $hdr[] = "\u{1F441} " . $h(Format::count($v('CoinGecko users watching it'))) . ' watching';
+            $hdr[] = $h(Format::count($v('CoinGecko users watching it'))) . ' watching';
         }
         if ($v('Market cap rank')) {
             $hdr[] = 'CoinGecko #' . (int) $v('Market cap rank');
         }
-        $L[] = "\u{2514} " . implode(' | ', $hdr);
+        $L[] = '- ' . implode(' | ', $hdr);
         $L[] = '<code>' . $h($mint) . '</code>';
         $L[] = '';
 
@@ -2809,8 +2796,8 @@ class Telegram
         }
         if ($risk) {
             $say = ['Low' => 'no serious warning signs found', 'Moderate' => 'some warning signs', 'High' => 'serious warning signs', 'Critical' => 'very serious warning signs'];
-            $L[] = self::LEVEL[$risk['level']] . ' <b>' . $h($risk['level']) . ' risk</b>: ' . $say[$risk['level']] . '. Score ' . (int) $risk['score'] . ' of 100, higher is riskier.';
-            $L[] = $bad ? "\u{26A0}\u{FE0F} " . count($bad) . ' check' . (count($bad) === 1 ? '' : 's') . ' failed: ' . $h(implode(', ', array_slice($bad, 0, 4))) . (count($bad) > 4 ? ', and more' : '') : "\u{1F389} No check failed.";
+            $L[] = '<b>' . $h($risk['level']) . ' risk</b>: ' . $say[$risk['level']] . '. Score ' . (int) $risk['score'] . ' of 100, higher is riskier.';
+            $L[] = $bad ? count($bad) . ' check' . (count($bad) === 1 ? '' : 's') . ' failed: ' . $h(implode(', ', array_slice($bad, 0, 4))) . (count($bad) > 4 ? ', and more' : '') : "No check failed.";
             $L[] = '';
         }
 
@@ -2840,52 +2827,52 @@ class Telegram
             $st[] = ['Moves', implode('  ', $moves)];
         }
         if ($v('1h buys in the deepest pool') !== null) {
-            $st[] = ['Last hour', "\u{1F7E2} " . $h(Format::count($v('1h buys in the deepest pool'))) . " buys \u{1F534} " . $h(Format::count($v('1h sells in the deepest pool'))) . ' sells' . ($v('24h unique buyers (deepest pool)') !== null ? ' | ' . $h(Format::count($v('24h unique buyers (deepest pool)'))) . ' buyers in 24h' : '')];
+            $st[] = ['Last hour', $h(Format::count($v('1h buys in the deepest pool'))) . ' buys, ' . $h(Format::count($v('1h sells in the deepest pool'))) . ' sells' . ($v('24h unique buyers (deepest pool)') !== null ? ' | ' . $h(Format::count($v('24h unique buyers (deepest pool)'))) . ' buyers in 24h' : '')];
         }
         if ($v('All-time high') !== null) {
             $st[] = ['Highest ever', $h(self::px($v('All-time high'))) . ($dsp('Date of the all-time high', '') !== '' ? ' on ' . $h($dsp('Date of the all-time high')) : '') . ', now ' . $h($chg($v('Distance from the all-time high'))) . ' from it'];
         } elseif ($v('Highest price in the daily candles') !== null) {
             $st[] = ['Recent high', $h(self::px($v('Highest price in the daily candles'))) . ($dsp('Day of that high', '') !== '' ? ' on ' . $h($dsp('Day of that high')) : '') . ', now ' . $h($chg($v('Distance from that high'))) . ' from it'];
         }
-        $L[] = "\u{1F4CA} <b>Price and trading</b>";
+        $L[] = "<b>Price and trading</b>";
         foreach ($st as $i => $row) {
-            $L[] = ($i === count($st) - 1 ? "\u{2514} " : "\u{251C} ") . $row[0] . '  ' . $row[1];
+            $L[] = ($i === count($st) - 1 ? '- ' : '- ') . $row[0] . '  ' . $row[1];
         }
         $L[] = '';
 
         // Safety, each line a plain sentence.
-        $L[] = "\u{1F6E1}\u{FE0F} <b>Safety checks</b>";
+        $L[] = "<b>Safety checks</b>";
         $mintOff = isset($by['Mint authority (onchain)']) ? $by['Mint authority (onchain)']['value'] === 'none' : (isset($by['Mint authority (CoinGecko)']) ? $by['Mint authority (CoinGecko)']['value'] === 'no' : null);
         $frzOff = isset($by['Freeze authority (onchain)']) ? $by['Freeze authority (onchain)']['value'] === 'none' : (isset($by['Freeze authority (CoinGecko)']) ? $by['Freeze authority (CoinGecko)']['value'] === 'no' : null);
         $hp = isset($by['Honeypot flag']) ? $by['Honeypot flag']['value'] !== 'yes' : null;
         $three = function ($good, $yes, $no, $unknown) {
-            return $good === null ? "\u{2754} " . $unknown : ($good ? "\u{2705} " . $yes : "\u{274C} " . $no);
+            return $good === null ? 'Unknown: ' . $unknown : ($good ? 'OK: ' . $yes : 'Warning: ' . $no);
         };
         $sec = [];
         $sec[] = $three($mintOff, 'Nobody can create more tokens', 'The creator can still create more tokens', 'Could not read who can create more tokens');
         $sec[] = $three($frzOff, 'Nobody can freeze your tokens', 'The creator can freeze tokens in your wallet', 'Could not read whether tokens can be frozen');
         $sec[] = $three($hp, 'Not a honeypot: selling works', 'Flagged as a honeypot: you may not be able to sell', 'No honeypot data');
         $rt = $pf('Round-trip cost');
-        $sec[] = $rt ? $ok((float) $rt['value'] < 10) . ' Buying and selling right away costs ' . $h($rt['display']) : "\u{274C} No way found to sell it right now";
+        $sec[] = $rt ? $ok((float) $rt['value'] < 10) . ' Buying and selling right away costs ' . $h($rt['display']) : "No way found to sell it right now";
         $ck = [];
         foreach ((array) $rep['checks'] as $c) {
             $ck[$c['key']] = $c['status'];
         }
         if (isset($ck['sell_sim']) && in_array($ck['sell_sim'], ['pass', 'fail'], true)) {
-            $sec[] = $ck['sell_sim'] === 'pass' ? "\u{2705} A real holder's sale works (simulated on Solana, nothing sent)" : "\u{274C} A real holder's sale was stopped by the token itself";
+            $sec[] = $ck['sell_sim'] === 'pass' ? "A real holder's sale works (simulated on Solana, nothing sent)" : "A real holder's sale was stopped by the token itself";
         }
         $lk = $pf('Share of the main pool locked or burned');
         if (isset($ck['lp_lock'])) {
             if (!empty($d['launchpad']) && empty($d['launchpad']['completed'])) {
-                $sec[] = "\u{1F512} Still on its launchpad curve: nobody can pull the money out";
+                $sec[] = "Still on its launchpad curve: nobody can pull the money out";
             } elseif ($lk && (float) $lk['value'] >= 90) {
-                $sec[] = "\u{1F512} " . $h($lk['display']) . " of the pool's money is locked or burned";
+                $sec[] = $h($lk['display']) . " of the pool's money is locked or burned";
             } elseif ($lk && in_array($ck['lp_lock'], ['warn', 'fail'], true)) {
-                $sec[] = ($ck['lp_lock'] === 'fail' ? "\u{274C}" : "\u{26A0}\u{FE0F}") . ' Only ' . $h($lk['display']) . " of the pool's money is locked: it can be pulled out";
+                $sec[] = 'Warning: only ' . $h($lk['display']) . " of the pool's money is locked: it can be pulled out";
             }
         }
         $hc = $v('Holder count');
-        $sec[] = "\u{1F465} Top 10 wallets own " . $h($dsp('Supply held by the top 10 holders')) . ' | ' . $h($hc === null ? 'n/a' : ($hc >= 100000 ? rtrim(rtrim(number_format($hc / 1e6, 2, '.', ''), '0'), '.') . 'M' : Format::count($hc))) . ' holders';
+        $sec[] = "Top 10 wallets own " . $h($dsp('Supply held by the top 10 holders')) . ' | ' . $h($hc === null ? 'n/a' : ($hc >= 100000 ? rtrim(rtrim(number_format($hc / 1e6, 2, '.', ''), '0'), '.') . 'M' : Format::count($hc))) . ' holders';
         if (!empty($d['holders'])) {
             // Every number opens a scan of that holder's wallet.
             $th = [];
@@ -2893,27 +2880,27 @@ class Telegram
                 $t = $x['pct'] !== null ? rtrim(rtrim(number_format((float) $x['pct'], 2, '.', ''), '0'), '.') . '%' : '?';
                 $th[] = !empty($x['address']) ? '<a href="' . self::h(self::link('h_' . $rep['id'] . '_' . $i)) . '">' . $h($t) . '</a>' : $h($t);
             }
-            $sec[] = "\u{1F433} Biggest holders, tap to scan: " . implode(' ', $th);
+            $sec[] = "Biggest holders, tap to scan: " . implode(' ', $th);
         }
         $devPct = $v('Deployer holding now') !== null ? $v('Deployer holding now') : $v('Developer wallet holding');
         $devSol = $v('Deployer SOL balance') !== null ? $v('Deployer SOL balance') : $v('Developer wallet SOL balance');
         if ($devPct !== null || $devSol !== null) {
-            $sec[] = "\u{1F464} Creator wallet " . ($devPct !== null ? 'holds ' . $h(Format::pct($devPct, false)) : 'holding n/a') . ($devSol !== null ? ' | ' . $h(rtrim(rtrim(number_format($devSol, $devSol >= 1 ? 2 : 4, '.', ','), '0'), '.')) . ' SOL' : '') . ($v('Other tokens in the deployer wallet') !== null ? ' | made ' . (int) $v('Other tokens in the deployer wallet') . ' other token' . ((int) $v('Other tokens in the deployer wallet') === 1 ? '' : 's') . ((int) $v("Deployer's other tokens with under \$1K liquidity") > 0 ? ', ' . (int) $v("Deployer's other tokens with under \$1K liquidity") . ' with under $1K left in their pools' : '') : '');
+            $sec[] = "Creator wallet " . ($devPct !== null ? 'holds ' . $h(Format::pct($devPct, false)) : 'holding n/a') . ($devSol !== null ? ' | ' . $h(rtrim(rtrim(number_format($devSol, $devSol >= 1 ? 2 : 4, '.', ','), '0'), '.')) . ' SOL' : '') . ($v('Other tokens in the deployer wallet') !== null ? ' | made ' . (int) $v('Other tokens in the deployer wallet') . ' other token' . ((int) $v('Other tokens in the deployer wallet') === 1 ? '' : 's') . ((int) $v("Deployer's other tokens with under \$1K liquidity") > 0 ? ', ' . (int) $v("Deployer's other tokens with under \$1K liquidity") . ' with under $1K left in their pools' : '') : '');
         }
         $bp = $pf('Supply bought in the first ');
         $bw = $pf('Wallets that bought in the first ');
         if ($bp) {
-            $sec[] = "\u{1F4E6} Bought right at launch: " . $h($bp['display']) . ' of the supply' . ($bw ? ' by ' . $h($bw['display']) . ' wallets' : '');
+            $sec[] = "Bought right at launch: " . $h($bp['display']) . ' of the supply' . ($bw ? ' by ' . $h($bw['display']) . ' wallets' : '');
         }
         if ($v('Other Solana tokens using this ticker')) {
             $nc = (int) $v('Other Solana tokens using this ticker');
-            $sec[] = "\u{26A0}\u{FE0F} " . $nc . ' other token' . ($nc === 1 ? ' uses' : 's use') . ' the same ticker (copycats)';
+            $sec[] = $nc . ' other token' . ($nc === 1 ? ' uses' : 's use') . ' the same ticker (copycats)';
         }
         if ($v('GeckoTerminal trust score') !== null) {
-            $sec[] = "\u{2B50} GeckoTerminal trust score " . (int) round($v('GeckoTerminal trust score')) . '/100' . (!empty($d['gt_verified']) ? " \u{2705} verified" : '');
+            $sec[] = "GeckoTerminal trust score " . (int) round($v('GeckoTerminal trust score')) . '/100' . (!empty($d['gt_verified']) ? " verified" : '');
         }
         foreach ($sec as $i => $row) {
-            $L[] = ($i === count($sec) - 1 ? "\u{2514} " : "\u{251C} ") . $row;
+            $L[] = ($i === count($sec) - 1 ? '- ' : '- ') . $row;
         }
         $L[] = '';
 
@@ -2921,25 +2908,25 @@ class Telegram
         $fb = isset($d['launch']['first_buyers']) ? $d['launch']['first_buyers'] : null;
         if ($fb && !empty($fb['grid'])) {
             $c = $fb['counts'];
-            $L[] = "\u{1F3AF} <b>The first " . count($fb['grid']) . ' buyers</b>';
-            $L[] = "\u{251C} Bought " . $h($dsp('Supply the first buyers bought')) . ' of the supply, hold ' . $h($dsp('Supply the first buyers hold now')) . ' now';
-            $L[] = "\u{251C} \u{1F3AF} " . (int) $fb['snipers'] . ' sniper' . ((int) $fb['snipers'] === 1 ? '' : 's') . ' (bought the moment it launched)';
-            $L[] = "\u{2514} \u{1F7E2} Holding " . (int) $c['hold'] . "  \u{1F535} Bought more " . (int) $c['add'] . "  \u{1F7E1} Sold some " . (int) $c['part'] . "  \u{1F534} Sold all " . (int) $c['out'];
-            $icon = ['hold' => "\u{1F7E2}", 'add' => "\u{1F535}", 'part' => "\u{1F7E1}", 'out' => "\u{1F534}"];
-            // Every square opens that buyer: who it is, what it bought, what it holds now.
+            $L[] = "<b>The first " . count($fb['grid']) . ' buyers</b>';
+            $L[] = "- Bought " . $h($dsp('Supply the first buyers bought')) . ' of the supply, hold ' . $h($dsp('Supply the first buyers hold now')) . ' now';
+            $L[] = "- " . (int) $fb['snipers'] . ' sniper' . ((int) $fb['snipers'] === 1 ? '' : 's') . ' (bought the moment it launched)';
+            $L[] = '- H holding ' . (int) $c['hold'] . ', M bought more ' . (int) $c['add'] . ', S sold some ' . (int) $c['part'] . ', X sold all ' . (int) $c['out'];
+            $icon = ['hold' => 'H', 'add' => 'M', 'part' => 'S', 'out' => 'X'];
+            // Every letter opens that buyer: who it is, what it bought, what it holds now.
             $cells = [];
             foreach ($fb['grid'] as $i => $x) {
                 $cells[] = !empty($fb['list']) ? '<a href="' . self::h(self::link('b_' . $rep['id'] . '_' . $i)) . '">' . $icon[$x] . '</a>' : $icon[$x];
             }
             foreach (array_chunk($cells, 10) as $chunk) {
-                $L[] = implode('', $chunk);
+                $L[] = implode(' ', $chunk);
             }
             if (!empty($fb['list'])) {
-                $L[] = '<i>Tap a square to see that buyer.</i>';
+                $L[] = '<i>Tap a letter to see that buyer.</i>';
             }
             $L[] = '';
         } elseif (!empty($d['launch_skip'])) {
-            $L[] = "\u{1F3AF} <i>First buyers: " . $h(mb_strimwidth((string) $d['launch_skip'], 0, 90, "\u{2026}")) . '</i>';
+            $L[] = "<i>First buyers: " . $h(mb_strimwidth((string) $d['launch_skip'], 0, 90, '...')) . '</i>';
             $L[] = '';
         }
 
@@ -2949,9 +2936,9 @@ class Telegram
         $tg = !empty($so['telegram']) ? 'https://t.me/' . ltrim((string) $so['telegram'], '@') : null;
         $web = !empty($so['website']) ? (string) $so['website'] : null;
         $lnk = function ($url, $text, $have) {
-            return $have ? '<a href="' . self::h($url) . '">' . $text . '</a>' . "\u{2705}" : $text . "\u{274C}";
+            return $have ? '<a href="' . self::h($url) . '">' . $text . '</a>' : $text . ' (none)';
         };
-        $L[] = "\u{1F517} " . $lnk($tw, 'X', (bool) $tw) . '  ' . $lnk($tg, 'Telegram', (bool) $tg) . '  ' . $lnk($web, 'Website', (bool) $web);
+        $L[] = $lnk($tw, 'X', (bool) $tw) . '  ' . $lnk($tg, 'Telegram', (bool) $tg) . '  ' . $lnk($web, 'Website', (bool) $web);
         $pool = isset($d['top_pool']['address']) ? $d['top_pool']['address'] : null;
         $links = [];
         if ($pool) {
@@ -2965,20 +2952,20 @@ class Telegram
         $links[] = '<a href="https://solscan.io/token/' . self::h($mint) . '">Solscan</a>';
         $links[] = '<a href="https://app.bubblemaps.io/sol/token/' . self::h($mint) . '">Bubblemaps</a>';
         $links[] = '<a href="https://x.com/search?q=' . self::h($mint) . '">Search on X</a>';
-        $L[] = "\u{1F4C8} " . implode(' | ', $links);
+        $L[] = implode(' | ', $links);
 
         // Where the numbers came from.
         $g = $rep['grounding'];
         $L[] = '';
-        $L[] = "\u{1F9FE} " . ((int) $g['grounded'] === (int) $g['total'] ? 'All ' . (int) $g['total'] . ' numbers come with their source' : (int) $g['grounded'] . ' of ' . (int) $g['total'] . ' numbers come with their source') . ' (Full report)' . (!empty($rep['anchor']['signature']) ? ", \u{270D}\u{FE0F} signed on Solana" : '') . '.';
+        $L[] = ((int) $g['grounded'] === (int) $g['total'] ? 'All ' . (int) $g['total'] . ' numbers come with their source' : (int) $g['grounded'] . ' of ' . (int) $g['total'] . ' numbers come with their source') . ' (Full report)' . (!empty($rep['anchor']['signature']) ? ", signed on Solana" : '') . '.';
         $L[] = '<i>Data by CoinGecko API. Research, not financial advice.</i>';
 
         $rows = [];
-        $rows[] = [["\u{1F504} Refresh", 'k:' . $mint], ["\u{1F9D0} Why it moved", 'y:' . $mint], ["\u{1F6E1}\u{FE0F} Check a buy", 'g:1:' . $mint]];
-        $rows[] = [["\u{1F40B} Whale watch", 'rk:whales:' . $mint], ["\u{1F4C9} Test the rules", 'b:' . $mint], ["\u{1F514} Alert me", 'w:' . $rep['id']]];
-        $rows[] = [["\u{1F4AC} Ask about it", 'aq:' . $rep['id']], ["\u{1F5C2}\u{FE0F} History", 'ds:' . $mint], ["\u{1F6AA} Sell", 'x:' . $rep['id']]];
-        $rows[] = [["\u{1F52C} More checks", 'mc:' . $rep['id']], ["\u{1F4D6} Words explained", 'gx:' . $rep['id']]];
-        $rows[] = [["\u{1F4C4} Full report", 'url' => Agent::publicUrl('/r/' . $rep['id'])], ["\u{1F4E3} Share as a post", 'sp:' . $rep['id']], self::MENU];
+        $rows[] = [["Refresh", 'k:' . $mint], ["Why it moved", 'y:' . $mint], ["Check a buy", 'g:1:' . $mint]];
+        $rows[] = [["Whale watch", 'rk:whales:' . $mint], ["Test the rules", 'b:' . $mint], ["Alert me", 'w:' . $rep['id']]];
+        $rows[] = [["Ask about it", 'aq:' . $rep['id']], ["History", 'ds:' . $mint], ["Sell", 'x:' . $rep['id']]];
+        $rows[] = [["More checks", 'mc:' . $rep['id']], ["Words explained", 'gx:' . $rep['id']]];
+        $rows[] = [["Full report", 'url' => Agent::publicUrl('/r/' . $rep['id'])], ["Share as a post", 'sp:' . $rep['id']], self::MENU];
         return [implode("\n", $L), $rows, !empty($S['image']) ? ['preview' => $S['image']] : []];
     }
     // One of a token's first buyers: the wallet, what it bought at launch and what it holds now.
@@ -2986,7 +2973,7 @@ class Telegram
     {
         $list = isset($rep['data']['launch']['first_buyers']['list']) ? $rep['data']['launch']['first_buyers']['list'] : [];
         if (!$list) {
-            return ["\u{1F914} This report has no first-buyer details. Refresh the token to read them.", [[["\u{2B05}\u{FE0F} Back to the card", 'r:' . $rep['id']], self::MENU]]];
+            return ["This report has no first-buyer details. Refresh the token to read them.", [[["Back to the card", 'r:' . $rep['id']], self::MENU]]];
         }
         $i = max(0, min(count($list) - 1, $i));
         $b = $list[$i];
@@ -2994,29 +2981,29 @@ class Telegram
         $amt = function ($v) {
             return Format::amount((float) $v);
         };
-        $label = ['hold' => "\u{1F7E2} Still holds what it bought", 'add' => "\u{1F535} Bought more", 'part' => "\u{1F7E1} Sold some", 'out' => "\u{1F534} Sold everything"];
-        $L = ["\u{1F3AF} <b>First buyer #" . ($i + 1) . '</b> of <b>$' . self::h($sym) . '</b>  <i>' . ($i + 1) . ' of ' . count($list) . '</i>'];
+        $label = ['hold' => "Still holds what it bought", 'add' => "Bought more", 'part' => "Sold some", 'out' => "Sold everything"];
+        $L = ["<b>First buyer #" . ($i + 1) . '</b> of <b>$' . self::h($sym) . '</b>  <i>' . ($i + 1) . ' of ' . count($list) . '</i>'];
         $L[] = '<code>' . self::h($b['wallet']) . '</code>';
         $L[] = '';
-        $L[] = "\u{251C} Bought  " . self::h($amt($b['bought'])) . ' ' . self::h($sym) . ($b['pct_bought'] !== null ? ' (' . self::h(rtrim(rtrim(number_format($b['pct_bought'], 3, '.', ''), '0'), '.')) . '% of supply)' : '');
-        $L[] = "\u{251C} When  " . ((int) $b['slot'] === 0 ? "the moment it launched \u{1F3AF} (a sniper)" : (int) $b['slot'] . ' block' . ((int) $b['slot'] === 1 ? '' : 's') . ' after launch (about ' . rtrim(rtrim(number_format((int) $b['slot'] * 0.4, 1, '.', ''), '0'), '.') . ' seconds)');
-        $L[] = "\u{251C} Now  " . self::h($amt($b['now'])) . ' ' . self::h($sym) . ($b['pct_now'] !== null ? ' (' . self::h(rtrim(rtrim(number_format($b['pct_now'], 3, '.', ''), '0'), '.')) . '%)' : '');
-        $L[] = "\u{2514} Status  <b>" . $label[$b['status']] . '</b>';
+        $L[] = "- Bought  " . self::h($amt($b['bought'])) . ' ' . self::h($sym) . ($b['pct_bought'] !== null ? ' (' . self::h(rtrim(rtrim(number_format($b['pct_bought'], 3, '.', ''), '0'), '.')) . '% of supply)' : '');
+        $L[] = "- When  " . ((int) $b['slot'] === 0 ? "the moment it launched (a sniper)" : (int) $b['slot'] . ' block' . ((int) $b['slot'] === 1 ? '' : 's') . ' after launch (about ' . rtrim(rtrim(number_format((int) $b['slot'] * 0.4, 1, '.', ''), '0'), '.') . ' seconds)');
+        $L[] = "- Now  " . self::h($amt($b['now'])) . ' ' . self::h($sym) . ($b['pct_now'] !== null ? ' (' . self::h(rtrim(rtrim(number_format($b['pct_now'], 3, '.', ''), '0'), '.')) . '%)' : '');
+        $L[] = "- Status  <b>" . $label[$b['status']] . '</b>';
         $L[] = '';
         $L[] = '<i>Read on Solana when the report was made, ' . self::h(ago($rep['created_at'])) . '.</i>';
         $nav = [];
         if ($i > 0) {
-            $nav[] = ["\u{25C0}\u{FE0F} #" . $i, 'fb:' . $rep['id'] . ':' . ($i - 1)];
+            $nav[] = ['Back: #' . $i, 'fb:' . $rep['id'] . ':' . ($i - 1)];
         }
         if ($i < count($list) - 1) {
-            $nav[] = ['#' . ($i + 2) . " \u{25B6}\u{FE0F}", 'fb:' . $rep['id'] . ':' . ($i + 1)];
+            $nav[] = ['Next: #' . ($i + 2), 'fb:' . $rep['id'] . ':' . ($i + 1)];
         }
         $rows = [];
         if ($nav) {
             $rows[] = $nav;
         }
-        $rows[] = [["\u{1F45B} Scan this wallet", 'xw:' . $b['wallet']], ["\u{1F9ED} How it is doing", 'rk:coach:' . $b['wallet']]];
-        $rows[] = [["\u{1F310} Solscan", 'url' => 'https://solscan.io/account/' . $b['wallet']], ["\u{2B05}\u{FE0F} Back to the card", 'r:' . $rep['id']]];
+        $rows[] = [["Scan this wallet", 'xw:' . $b['wallet']], ["How it is doing", 'rk:coach:' . $b['wallet']]];
+        $rows[] = [["Solscan", 'url' => 'https://solscan.io/account/' . $b['wallet']], ["Back to the card", 'r:' . $rep['id']]];
         $rows[] = [self::MENU];
         return [implode("\n", $L), $rows];
     }

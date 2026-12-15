@@ -40,7 +40,6 @@ class Dexes
             'kind' => 'dexes',
             'label' => 'Busiest DEXes',
             'cmd' => 'dexes',
-            'emoji' => "\u{1F3DF}\u{FE0F}",
             'mcp' => 'dex_leaderboard',
             'needs' => 'none',
             'optional' => true,

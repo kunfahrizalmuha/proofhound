@@ -68,7 +68,7 @@ $mcpArgs = $e['registry'] && isset($argName[$e['needs']]) ? [$argName[$e['needs'
     <?php if ($runs): ?>
     <section class="panel" aria-labelledby="g-latest">
       <h2 class="panel-title" id="g-latest">Latest reports</h2>
-      <ul class="guide-runs"><?php foreach ($runs as $r): ?><li><a href="/r/<?= e($r['id']) ?>"><?= e($r['title']) ?></a><span class="muted small"><?= e(ago($r['created_at'])) ?></span></li><?php endforeach; ?></ul>
+      <ul class="guide-runs"><?php foreach ($runs as $r): ?><li><a href="/r/<?= e($r['id']) ?>"><?= e(title_plain($r['title'])) ?></a><span class="muted small"><?= e(ago($r['created_at'])) ?></span></li><?php endforeach; ?></ul>
     </section>
     <?php endif; ?>
     <section class="panel" aria-labelledby="g-rel">

@@ -33,7 +33,6 @@ class Supply
             'kind' => 'supply',
             'label' => 'Supply check',
             'cmd' => 'supply',
-            'emoji' => "\u{1FA99}",
             'mcp' => 'supply_check',
             'needs' => 'coin',
             'optional' => false,

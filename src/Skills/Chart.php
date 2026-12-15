@@ -34,7 +34,6 @@ class Chart
             'kind' => 'chart',
             'label' => 'Chart check',
             'cmd' => 'chart',
-            'emoji' => "\u{1F56F}\u{FE0F}",
             'mcp' => 'chart_check',
             'needs' => 'token',
             'optional' => false,

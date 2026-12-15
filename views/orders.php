@@ -27,7 +27,7 @@ $kindLabel = ['limit' => 'Limit buy', 'dca' => 'DCA'];
         <tr>
           <td><span class="cell-main"><?= e($kindLabel[$o['kind']]) ?></span><span class="cell-sub"><?= $o['created'] ? e(gmdate('M j, H:i', $o['created'])) . ' UTC' : '' ?></span></td>
           <td><?= cell(['addr' => $o['out']]) ?></td>
-          <td><?= $v ? ($bad ? '<span class="st st-fail">' . icon('circle-x') . '<span>Flagged</span></span> ' : '') . '<a href="/r/' . e($v['id']) . '">' . e($v['title']) . '</a> <span class="muted small">' . e(ago($v['created_at'])) . '</span>' : '<span class="muted">No report yet</span>' ?></td>
+          <td><?= $v ? ($bad ? '<span class="st st-fail">' . icon('circle-x') . '<span>Flagged</span></span> ' : '') . '<a href="/r/' . e($v['id']) . '">' . e(title_plain($v['title'])) . '</a> <span class="muted small">' . e(ago($v['created_at'])) . '</span>' : '<span class="muted">No report yet</span>' ?></td>
           <td class="cell-actions"><button type="button" class="btn btn-ghost sm" data-guard-buy data-endpoint="/api/orders/cancel?kind=<?= e($o['kind']) ?>&amp;order=<?= e($o['order']) ?>" data-wait="Building the cancellation for ">Cancel</button></td>
         </tr>
         <?php endforeach; ?>
@@ -42,7 +42,7 @@ $kindLabel = ['limit' => 'Limit buy', 'dca' => 'DCA'];
   <h2 id="or-made">Built through Proofhound</h2>
   <ul class="rlist">
     <?php foreach ($mine as $m): ?>
-    <li><a class="rrow" href="/r/<?= e($m['flagged_run'] ?: $m['guard_run']) ?>"><?= icon($m['flagged_run'] ? 'triangle-alert' : 'clock') ?><span class="rrow-main"><span class="rrow-title"><?= e($kindLabel[$m['kind']] ?? $m['kind']) ?> in <?= e(strtoupper((string) $m['symbol'])) ?><?= $m['flagged_run'] ? ', flagged by a newer report' : '' ?></span><span class="rrow-meta"><?= e(ago($m['created_at'])) ?> &middot; <?= $m['flagged_run'] ? 'Open the report that flagged it' : 'Open the buy check' ?></span></span></a></li>
+    <li><a class="rrow" href="/r/<?= e($m['flagged_run'] ?: $m['guard_run']) ?>"><?= icon($m['flagged_run'] ? 'triangle-alert' : 'clock') ?><span class="rrow-main"><span class="rrow-title"><?= e($kindLabel[$m['kind']] ?? $m['kind']) ?> in <?= e(strtoupper((string) $m['symbol'])) ?><?= $m['flagged_run'] ? ', flagged by a newer report' : '' ?></span><span class="rrow-meta"><?= e(ago($m['created_at'])) ?>. <?= $m['flagged_run'] ? 'Open the report that flagged it' : 'Open the buy check' ?></span></span></a></li>
     <?php endforeach; ?>
   </ul>
 </section>

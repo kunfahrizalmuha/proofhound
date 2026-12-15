@@ -38,7 +38,7 @@ use Proofhound\Solana;
       <tbody>
         <?php foreach ($rows as $r): ?>
         <tr>
-          <td><a href="/r/<?= e($r['id']) ?>"><?= e($r['title']) ?></a></td>
+          <td><a href="/r/<?= e($r['id']) ?>"><?= e(title_plain($r['title'])) ?></a></td>
           <td><?= $r['anchor_status'] === 'sent' ? '<a class="st st-pass" href="/receipt/' . e($r['anchor_sig']) . '">' . icon('circle-check') . '<span>Signed, check it</span></a>' : ($r['anchor_status'] === 'unfunded' ? '<span class="st st-warn">' . icon('triangle-alert') . '<span>Waiting for fee SOL</span></span>' : '<span class="st st-fail">' . icon('circle-x') . '<span>Failed</span></span>') ?></td>
           <td class="hide-sm"><?= $r['anchor_sig'] ? '<a class="mono" href="' . e(Solana::explorerTx($r['anchor_sig'], $r['anchor_cluster'] ?: 'devnet')) . '" target="_blank" rel="noopener">' . e(short_addr($r['anchor_sig'], 6, 6)) . '</a>' : '<span class="muted">none</span>' ?></td>
           <td class="num hide-sm"><?= e(ago($r['created_at'])) ?></td>

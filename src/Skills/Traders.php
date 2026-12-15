@@ -28,7 +28,6 @@ class Traders
             'kind' => 'traders',
             'label' => 'Top traders',
             'cmd' => 'traders',
-            'emoji' => "\u{1F3C6}",
             'mcp' => 'top_traders',
             'needs' => 'token',
             'optional' => false,

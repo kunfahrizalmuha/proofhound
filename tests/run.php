@@ -225,7 +225,7 @@ t('registry: all twenty-one agents plus the swap load', count($reg) === 22, impl
 t('locale: upper-casing a symbol keeps UTF-8 intact (Windows starts PHP in code page 1252)', strtoupper("\u{5927}a") === "\u{5927}A");
 $bad = [];
 foreach ($reg as $k => $m) {
-    foreach (['kind', 'label', 'needs', 'cmd', 'mcp', 'plan', 'blurb', 'emoji'] as $key) {
+    foreach (['kind', 'label', 'needs', 'cmd', 'mcp', 'plan', 'blurb'] as $key) {
         if (!isset($m[$key]) || $m[$key] === '') {
             $bad[] = $k . '.' . $key;
         }
@@ -235,7 +235,12 @@ foreach ($reg as $k => $m) {
     }
 }
 t('registry: every meta is complete, with no dashes', !$bad, implode(', ', $bad));
-t('registry: every agent has its own emoji', count(array_unique(array_column($reg, 'emoji'))) === count($reg));
+require_once PH_ROOT . '/src/view_helpers.php';
+t('registry: every agent has its own icon on the website, and no emoji anywhere', count(array_unique(array_map(function ($m) {
+    return feature_icon((string) $m['kind']);
+}, $reg))) === count($reg) && !array_filter($reg, function ($m) {
+    return isset($m['emoji']) || preg_match('/\p{Extended_Pictographic}/u', json_encode($m, JSON_UNESCAPED_UNICODE));
+}));
 t('registry: kinds, commands and MCP names are unique', count(array_unique(array_column($reg, 'cmd'))) === count($reg) && count(array_unique(array_column($reg, 'mcp'))) === count($reg));
 $routes = ['rug pull watch BONK' => ['liquidity', 'BONK'], 'top traders of JUP' => ['traders', 'JUP'], 'money trail 5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1' => ['trail', '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1'], 'what is this wallet buying 5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1' => ['trades', '5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1'], 'supply check JUP' => ['supply', 'JUP'], 'price swings WIF' => ['swings', 'WIF'], 'chart check BONK' => ['chart', 'BONK'], 'is solana congested?' => ['network', ''], 'busiest DEXes' => ['dexes', ''], 'pump.fun tokens about to graduate' => ['launchpad', ''], 'SOL funding' => ['derivs', 'SOL'], 'Where to sell JUP?' => ['venues', 'JUP'], 'Whales of BONK' => ['whales', 'BONK'], 'New listings' => ['listings', ''], 'BONK' => ['token', null], 'why did WIF move' => ['move', null], 'risk on BONK' => ['token', null]];
 $miss = [];
@@ -295,8 +300,8 @@ $tg = function ($m, ...$a) {
 };
 t('card: a tiny price is written with its zero count ($0.0₄1048)', $tg('px', 0.00001048) === "\$0.0\u{2084}1048" && $tg('px', 0.0000007153, 'SOL') === "0.0\u{2086}7153 SOL");
 t('card: normal prices stay plain', $tg('px', 1.26) === '$1.26' && $tg('px', 0.0123) === '$0.0123');
-$longLinks = str_repeat('<a href="https://t.me/proofhoundbot?start=b_abcdefghij_12">' . "\u{1F534}" . '</a>', 70);
-t('card: seventy linked squares are never cut, since Telegram counts only the visible text', $tg('cut', $longLinks) === $longLinks);
+$longLinks = str_repeat('<a href="https://t.me/proofhoundbot?start=b_abcdefghij_12">X</a> ', 70);
+t('card: seventy linked first-buyer letters are never cut, since Telegram counts only the visible text', $tg('cut', $longLinks) === $longLinks);
 t('card: ages read 12m, 7h, 3d', $tg('age', 0.2) === '12m' && $tg('age', 7.4) === '7h' && $tg('age', 80) === '3d');
 
 // The bot speaks plainly: every agent has a plain name and description, and no screen text uses dashes.
@@ -552,7 +557,7 @@ foreach (\Proofhound\Catalog::all() as $ce) {
 }
 t('menu: every catalog category has a group in the menu', !array_diff(array_keys($menuCats), ['Research', 'Trading', 'Portfolio', 'Market', 'Alerts', 'Account', 'Agents', 'Trust', 'For developers']), implode(',', array_keys($menuCats)));
 
-// Lists never show an empty circle: a report without a logo gets its agent's emoji, a token without one its letter.
+// Lists never show an empty circle: a report without a logo gets its agent's icon, a token without one its letter.
 require_once PH_ROOT . '/src/view_helpers.php';
 t('marks: a report without a logo shows its agent icon, a token without one its first letter', strpos(report_icon(['kind' => 'regime', 'image' => null]), 'tok-ico') !== false && strpos(report_icon(['kind' => 'regime', 'image' => null]), '#i-gauge') !== false && strpos(report_icon(['kind' => 'token', 'image' => 'https://x.test/a.png']), '<img') !== false && strpos(token_img(null, '', 22, '$wif'), '>W<') !== false);
 
@@ -613,6 +618,49 @@ $leaks = array_filter(array_merge(\Proofhound\Store::recent(300), \Proofhound\St
     return $r['source'] === 'chat';
 });
 t('chat: chat answers stay out of public report lists', !$leaks, count($leaks) . ' chat runs listed');
+
+// 1.5.13: the simple view hides source tags, and the space before each tag goes with it.
+$simple = function (string $html) {
+    return trim(strip_tags(preg_replace('#<span class="cite-gap"> </span>|<button type="button" class="cite"[^>]*>E\d+</button>#', '', $html)));
+};
+$sv = Markdown::inline('Rates **Low risk** with a score of 7/100 [E120]. 20 [E124] of 21 [E125] checks had data, liquidity $1.2M [E4, E5]; fine.');
+t('simple view: no space before punctuation once the source tags are hidden', $simple($sv) === 'Rates Low risk with a score of 7/100. 20 of 21 checks had data, liquidity $1.2M; fine.', $simple($sv));
+t('research view: the tags keep their space and stay buttons', substr_count($sv, 'class="cite"') === 5 && substr_count($sv, 'cite-gap') === 4 && strpos(strip_tags($sv), '7/100 E120.') !== false, strip_tags($sv));
+t('simple view: a tag with no space before it adds no gap', strpos(Markdown::inline('7/100[E1].'), 'cite-gap') === false);
+$old = Markdown::inline("A buyer\u{2019}s wallet (6tj3\u{2026}SNsQ) and \u{201C}quiet\u{201D} trading");
+t('older reports: ellipsis characters and curly quotes show as keyboard characters', html_entity_decode($old, ENT_QUOTES) === 'A buyer\'s wallet (6tj3...SNsQ) and "quiet" trading', $old);
+
+// 1.5.13: readings, not signals. Directional calls in a model's answer are caught; readings and negations pass.
+$calls = [
+    'PAXG looks modestly bullish above its twenty day average [E3].' => ['bullish'],
+    'Bearish momentum is building.' => ['bearish'],
+    'RSI near 30 is a buy signal.' => ['buy signal'],
+    'This is a strong sell.' => ['strong sell'],
+    'It may be a good time to buy.' => ['good time to buy'],
+];
+$okCalls = true;
+foreach ($calls as $s => $want) {
+    if (Verifier::directional($s) !== $want) {
+        $okCalls = false;
+        $badCall = $s . ' => ' . json_encode(Verifier::directional($s));
+    }
+}
+t('readings: bullish, bearish, buy and sell signals are flagged', $okCalls, isset($badCall) ? $badCall : '');
+$readings = [
+    'The price of $4,312 [E1] is above its twenty day average (+1.2% [E2]). Above both usually means the recent trend is up.',
+    'RSI is 72 [E5]. Above 70 means the price rose fast and often cools off for a while. It is not a signal to sell.',
+    'A hot narrative is not a buy signal by itself. Passing the screen is no buy signal either.',
+    'Selling it back costs 0.4% [E9]; the best place to sell is Jupiter.',
+];
+$noise = [];
+foreach ($readings as $s) {
+    if (Verifier::directional($s)) {
+        $noise[] = $s;
+    }
+}
+t('readings: plain readings and negated signals pass', !$noise, implode(' | ', $noise));
+$tidy = \Proofhound\Llm::tidy(" This week\u{2019}s volume \u{2014} 0.5x [E14] \u{2014} is below the twenty\u{2011}day norm\u{2026} \u{201C}quiet\u{201D}, \u{2212}3.33% [E6] ");
+t('model text: keyboard characters only, the minus sign in figures kept', $tidy === "This week's volume, 0.5x [E14], is below the twenty-day norm... \"quiet\", \u{2212}3.33% [E6]", $tidy);
 
 fwrite(STDOUT, "\n$pass passed, $fail failed\n");
 exit($fail ? 1 : 0);

@@ -148,7 +148,7 @@ $actionBadge = ['buy' => ['pass', 'Bought'], 'sell' => ['warn', 'Sold'], 'skip' 
             <a class="btn btn-ghost sm" href="/exit?mint=<?= e($p['mint']) ?>">Sell</a>
           </td>
         </tr>
-        <?php if (!empty($p['thesis'])): ?><tr class="row-thesis"><td colspan="7"><span class="cell-thesis"><strong>Thesis:</strong> “<?= e(mb_strimwidth((string) $p['thesis'], 0, 260, '…')) ?>”<?php if (!empty($p['ai_run'])): ?> <a href="/r/<?= e($p['ai_run']) ?>">See it traced</a><?php endif; ?></span></td></tr><?php endif; ?>
+        <?php if (!empty($p['thesis'])): ?><tr class="row-thesis"><td colspan="7"><span class="cell-thesis"><strong>Thesis:</strong> "<?= e(mb_strimwidth((string) $p['thesis'], 0, 260, '...')) ?>"<?php if (!empty($p['ai_run'])): ?> <a href="/r/<?= e($p['ai_run']) ?>">See it traced</a><?php endif; ?></span></td></tr><?php endif; ?>
         <?php endforeach; ?>
       </tbody>
     </table>

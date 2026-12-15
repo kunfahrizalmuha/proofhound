@@ -32,7 +32,6 @@ class Liquidity
             'kind' => 'liquidity',
             'label' => 'Rug pull watch',
             'cmd' => 'rugwatch',
-            'emoji' => "\u{1F6B0}",
             'mcp' => 'rug_pull_watch',
             'needs' => 'token',
             'optional' => false,

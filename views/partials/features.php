@@ -25,7 +25,13 @@ $featHref = function (array $fe) {
 $featFirst = function (string $s) {
     $s = trim($s);
     $p = preg_split('/(?<=[.!?])\s+/', $s);
-    return mb_strimwidth((string) $p[0], 0, 120, "\u{2026}");
+    $first = (string) $p[0];
+    if (mb_strwidth($first) <= 120) {
+        return $first;
+    }
+    // Cut at the last whole word and end with three dots, never in the middle of a word or after a comma.
+    $cut = preg_replace('/\s+\S*$/u', '', mb_strimwidth($first, 0, 117, ''));
+    return rtrim((string) $cut, ' ,;:') . '...';
 };
 ?>
 <div class="feat" data-feat>

@@ -122,7 +122,7 @@ class Ask
             . "Rules:\n"
             . "1. Call the tools you need, at most " . self::MAX_CALLS . " calls in total. Prefer one call when one is enough.\n"
             . "2. Tool results are lines of facts: TAG | label | value. In your answer, every number must be copied exactly as shown and followed by its tag, for example: liquidity of \$1.26M [E4].\n"
-            . "3. Never write a number that is not in the facts. Write time windows as 24h or 7d. No price predictions and no financial advice: say which option the facts favour and why, never tell the user to buy or sell. No em dashes.\n"
+            . "3. Never write a number that is not in the facts. Write time windows as 24h or 7d. No price predictions and no financial advice: when the user weighs options, say which one the facts favour and why, but never tell them to buy or sell. Give readings, not signals: say what the chart and the figures show (above or below an average, the RSI level, how near support is, more or less trading than usual), and never call a token or its chart bullish or bearish, a buy or sell signal, or say which way the price is likely to go. No em dashes.\n"
             . "4. Amounts and windows that come from the question or from general knowledge are not facts: write them in words (a one SOL buy, a twenty-day average), never as digits.
 "
             . "5. Write numbers exactly as the facts show them, with no space inside them ($2.38M, not $2.38 M).
@@ -222,7 +222,7 @@ class Ask
             }
             $ctx->end($s, 'ok', 'Drafted the answer');
             // Some models write evidence tags in full-width brackets (【E1】); the site and the verifier read [E1].
-            $answer = trim(str_replace(["\u{2014}", "\u{2013}", "\u{3010}", "\u{3011}"], [', ', '-', ' [', ']'], $r['text']));
+            $answer = Llm::tidy(str_replace(["\u{3010}", "\u{3011}"], [' [', ']'], $r['text']));
             $answer = preg_replace('/ +\[/', ' [', $answer);
             break;
         }
@@ -233,21 +233,32 @@ class Ask
         if ($answer !== null) {
             $s = $ctx->begin('verify', 'Checking the answer against the evidence ledger');
             $v = Verifier::check($answer, $L);
+            // Readings, not signals: a draft that calls the chart bullish or bearish, or a buy or sell signal, is
+            // sent back like a draft with an untraced figure.
+            $dir = Verifier::directional($answer);
             // An answer with no figures has nothing to trace: an honest "the data does not say" is accepted as it is.
-            if (!$v['ok']) {
+            if (!$v['ok'] || $dir) {
                 $bad = array_slice(array_column($v['flagged'], 'figure'), 0, 6);
-                $rejected[] = ['draft' => $answer, 'flagged' => $v['flagged']];
+                $rejected[] = ['draft' => $answer, 'flagged' => $v['flagged'], 'directional' => $dir];
                 $messages[] = ['role' => 'assistant', 'content' => $answer];
-                $messages[] = ['role' => 'user', 'content' => ($v['total'] === 0 ? 'Your answer cited no figures.' : 'These figures are not in the facts: ' . implode(', ', $bad) . '.') . ' Rewrite the answer, copying every number exactly as shown with its tag. A number that came from the question goes in words (a one SOL buy).'];
+                $fix = [];
+                if (!$v['ok']) {
+                    $fix[] = ($v['total'] === 0 ? 'Your answer cited no figures.' : 'These figures are not in the facts: ' . implode(', ', $bad) . '.') . ' Copy every number exactly as shown with its tag. A number that came from the question goes in words (a one SOL buy).';
+                }
+                if ($dir) {
+                    $fix[] = 'Your answer made a call (' . implode(', ', $dir) . '). Give readings, not signals: say what the figures show, such as above or below an average, the RSI level or how near support is, without calling it bullish or bearish, a buy or sell signal, or saying which way the price will go.';
+                }
+                $messages[] = ['role' => 'user', 'content' => implode(' ', $fix) . ' Rewrite the answer.'];
                 $r = Llm::chat($messages, ['max_tokens' => 600, 'temperature' => 0.1]);
-                $answer = $r['ok'] ? trim(str_replace(["\u{2014}", "\u{2013}"], [', ', '-'], $r['text'])) : null;
+                $answer = $r['ok'] ? Llm::tidy(str_replace(["\u{3010}", "\u{3011}"], [' [', ']'], $r['text'])) : null;
                 $retryError = $r['ok'] ? null : $r['error'];
                 $v = $answer !== null ? Verifier::check($answer, $L) : ['ok' => false, 'total' => 0, 'flagged' => []];
-                if (!$v['ok'] || $answer === null || $answer === '') {
+                $dir = $answer !== null ? Verifier::directional($answer) : [];
+                if (!$v['ok'] || $dir || $answer === null || $answer === '') {
                     if ($answer !== null) {
-                        $rejected[] = ['draft' => $answer, 'flagged' => $v['flagged']];
+                        $rejected[] = ['draft' => $answer, 'flagged' => $v['flagged'], 'directional' => $dir];
                     }
-                    $reason = $retryError ? 'the model did not answer the rewrite request' : ($v['total'] === 0 ? 'the answer cited no figures' : count($v['flagged']) . ' figure(s) were not in the evidence');
+                    $reason = $retryError ? 'the model did not answer the rewrite request' : (!$v['ok'] ? ($v['total'] === 0 ? 'the answer cited no figures' : count($v['flagged']) . ' figure(s) were not in the evidence') : 'the answer called the price ' . implode(', ', $dir) . ' instead of giving readings');
                     $answer = null;
                 }
             }

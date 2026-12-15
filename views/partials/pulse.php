@@ -2,7 +2,7 @@
 <section class="pulse wrap" id="pulse" aria-labelledby="pulse-h">
   <div class="section-head">
     <h2 id="pulse-h">Solana prices now</h2>
-    <p class="muted" data-pulse-time>Loading live data…</p>
+    <p class="muted" data-pulse-time>Loading live data...</p>
   </div>
   <div class="kpis" data-pulse-kpis>
     <?php for ($i = 0; $i < 4; $i++): ?><div class="kpi sk"><span class="sk-line w40"></span><span class="sk-line w70 tall"></span></div><?php endfor; ?>

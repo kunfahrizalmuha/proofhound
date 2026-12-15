@@ -94,7 +94,7 @@ final class Chat
         $history = self::history($chat['id']);
         $uid = self::add($chat['id'], 'user', $text);
         if ((string) $chat['title'] === 'New chat') {
-            Db::exec('UPDATE chats SET title = ? WHERE id = ?', [mb_strimwidth(preg_replace('/\s+/', ' ', $text), 0, 60, "\u{2026}"), $chat['id']]);
+            Db::exec('UPDATE chats SET title = ? WHERE id = ?', [mb_strimwidth(preg_replace('/\s+/', ' ', $text), 0, 60, '...'), $chat['id']]);
         }
         Db::exec('UPDATE chats SET updated_at = ? WHERE id = ?', [time(), $chat['id']]);
 
@@ -303,7 +303,8 @@ final class Chat
 
     public static function chatOut(array $c): array
     {
-        return ['id' => $c['id'], 'title' => (string) $c['title'], 'updated_at' => (int) $c['updated_at'], 'wallet' => $c['wallet'] ?: null];
+        // Titles saved before 1.5.13 end in an ellipsis character; they read with three dots like new ones.
+        return ['id' => $c['id'], 'title' => str_replace("\u{2026}", '...', (string) $c['title']), 'updated_at' => (int) $c['updated_at'], 'wallet' => $c['wallet'] ?: null];
     }
 
     public static function messageOut(array $m): array

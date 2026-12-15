@@ -471,7 +471,7 @@ class Web
             return;
         }
         View::page('report', ['rep' => $rep], [
-            'title' => $rep['title'] . ' | Proofhound',
+            'title' => title_plain($rep['title']) . ' | Proofhound',
             'description' => $desc,
             'path' => '/r/' . $id,
             'type' => 'article',

@@ -39,7 +39,6 @@ class Coach
             'kind' => 'coach',
             'label' => 'Portfolio coach',
             'cmd' => 'coach',
-            'emoji' => "\u{1F9ED}",
             'mcp' => 'portfolio_coach',
             'needs' => 'wallet',
             'optional' => false,

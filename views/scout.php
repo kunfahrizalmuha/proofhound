@@ -35,7 +35,7 @@ $interval = (int) env('SCOUT_INTERVAL_MIN', 20);
   <div class="section-head"><h2 id="hist-h">Earlier runs</h2></div>
   <ul class="rlist">
     <?php foreach (array_slice($runs, 1) as $r): ?>
-    <li><a class="rrow" href="/r/<?= e($r['id']) ?>"><?= icon('radar') ?><span class="rrow-main"><span class="rrow-title"><?= e($r['title']) ?></span><span class="rrow-meta"><?= (int) $r['grounded'] ?> of <?= (int) $r['figures'] ?> figures traced &middot; <?= e(ago($r['created_at'])) ?></span></span></a></li>
+    <li><a class="rrow" href="/r/<?= e($r['id']) ?>"><?= icon('radar') ?><span class="rrow-main"><span class="rrow-title"><?= e(title_plain($r['title'])) ?></span><span class="rrow-meta"><?= (int) $r['grounded'] ?> of <?= (int) $r['figures'] ?> figures traced, <?= e(ago($r['created_at'])) ?></span></span></a></li>
     <?php endforeach; ?>
   </ul>
 </section>

@@ -150,6 +150,24 @@ class Verifier
         ];
     }
 
+    // Directional calls a written answer may not make. The agents give readings, not signals: "above its twenty
+    // day average" is a reading, "bullish" or "a buy signal" is a call. Returns the phrases found, lower case.
+    // Negated uses such as "not a signal to sell" or "no buy signal" are allowed: the agents' own memos say that.
+    public static function directional(string $text): array
+    {
+        $t = mb_strtolower(str_replace(["\u{2019}", '**'], ["'", ''], $text));
+        $sig = '(?:(?:strong|clear)\s+)?(?:(?:buy|sell|buying|selling|bullish|bearish|entry|exit)\s+signals?|signals?\s+to\s+(?:buy|sell))';
+        $t = preg_replace('/\b(?:not|no|never|nor|without|isn\'t|aren\'t)\s+(?:a\s+|any\s+)?' . $sig . '/', ' ', $t);
+        $re = '/\b(?:bullish(?:ly|ness)?|bearish(?:ly|ness)?|(?:bull|bear)\s+(?:case|run|trend|signals?|momentum|flag)'
+            . '|' . $sig . '|strong\s+(?:buy|sell)\b|(?:good|great|right|best|ideal)\s+time\s+to\s+(?:buy|sell)|buy\s+the\s+dip)/';
+        if (!preg_match_all($re, $t, $m)) {
+            return [];
+        }
+        return array_values(array_unique(array_map(function ($x) {
+            return preg_replace('/\s+/', ' ', $x);
+        }, $m[0])));
+    }
+
     // A figure only matches evidence of a compatible unit: dollars to USD values,
     // percentages to percentages, multiples to ratios, plain numbers to everything else.
     private static function matches(float $value, float $resolution, string $unitWord, string $kind, array $e): bool

@@ -34,7 +34,6 @@ class Derivs
             'kind' => 'derivs',
             'label' => 'Futures bets',
             'cmd' => 'funding',
-            'emoji' => "\u{1F4CA}",
             'mcp' => 'funding_radar',
             'needs' => 'query',
             'optional' => true,

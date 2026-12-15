@@ -227,7 +227,7 @@
       var signRow = $('[data-sign-row]', f);
       if (signRow) signRow.hidden = true;
       busy(btn, true);
-      say(msg, 'Pricing on CoinGecko, quoting on Jupiter and checking the token' + '…');
+      say(msg, 'Pricing on CoinGecko, quoting on Jupiter and checking the token...');
       var order = { mode: m, in: inv, out: out, amount: a, account: w ? w.address : '' };
       api('/api/account/swap', order).then(function (j) {
         busy(btn, false);
@@ -288,7 +288,7 @@
     runBtn.addEventListener('click', function () {
       var msg = $('[data-auto-msg]');
       busy(runBtn, true);
-      say(msg, 'The agent is reading your account, the market and the news through CoinGecko. This can take a minute' + '…');
+      say(msg, 'The agent is reading your account, the market and the news through CoinGecko. This can take a minute...');
       api('/api/account/autopilot-run', {}).then(function (j) {
         busy(runBtn, false);
         if (!j.ok) { say(msg, j.error || 'The autopilot could not run.', 'err'); return; }
@@ -498,7 +498,7 @@
     if (!w) return;
     var tb = $('[data-m-holdings]');
     clear(tb);
-    tb.appendChild(h('tr', null, h('td', { colspan: '4', cls: 'muted', text: 'Reading the wallet on Solana and CoinGecko' + '…' })));
+    tb.appendChild(h('tr', null, h('td', { colspan: '4', cls: 'muted', text: 'Reading the wallet on Solana and CoinGecko...' })));
     api('/api/wallet/portfolio?address=' + encodeURIComponent(w.address)).then(function (j) {
       clear(tb);
       if (!j.ok) { tb.appendChild(h('tr', null, h('td', { colspan: '4', cls: 'muted', text: j.error || 'Could not read the wallet.' }))); return; }

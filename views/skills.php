@@ -52,7 +52,7 @@ uksort($cats, function ($a, $b) use ($order) {
           <?php if ($e['cmd']): ?><span class="tag">Bot /<?= e($e['cmd']) ?></span><?php endif; ?>
           <?php if ($e['mcp']): ?><span class="tag">MCP <?= e($e['mcp']) ?></span><?php endif; ?>
         </div>
-        <?php if ($last): ?><p class="skill-last">Latest: <a href="/r/<?= e($last['id']) ?>"><?= e($last['title']) ?></a>, <?= e(ago($last['created_at'])) ?></p><?php endif; ?>
+        <?php if ($last): ?><p class="skill-last">Latest: <a href="/r/<?= e($last['id']) ?>"><?= e(title_plain($last['title'])) ?></a>, <?= e(ago($last['created_at'])) ?></p><?php endif; ?>
       </article>
       <?php endforeach; ?>
     </div>

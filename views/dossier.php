@@ -10,7 +10,7 @@ $labels = ['token' => 'Token check', 'move' => 'Why it moved', 'guard' => 'Check
   <div class="rep-id">
     <?= token_img($head['image'], '', 48) ?>
     <div class="rep-id-text">
-      <p class="rep-kind">Token history &middot; <?= count($runs) ?> report<?= count($runs) === 1 ? '' : 's' ?></p>
+      <p class="rep-kind">Token history, <?= count($runs) ?> report<?= count($runs) === 1 ? '' : 's' ?></p>
       <h1 class="rep-title">Is <?= e($sym) ?> safe?</h1>
       <p class="rep-addr"><?php if (!empty($head['name'])): ?><span><?= e($head['name']) ?></span><?php endif; ?> <code class="mono" title="<?= e($mint) ?>"><?= e(short_addr($mint, 6, 6)) ?></code> <button type="button" class="icon-btn sm" data-copy="<?= e($mint) ?>" aria-label="Copy mint address"><?= icon('copy') ?></button></p>
     </div>
@@ -55,7 +55,7 @@ $labels = ['token' => 'Token check', 'move' => 'Why it moved', 'guard' => 'Check
   <h2 id="ds-runs">Every report</h2>
   <ul class="rlist">
     <?php foreach ($runs as $r): ?>
-    <li><a class="rrow" href="/r/<?= e($r['id']) ?>"><?= icon(['token' => 'shield-check', 'move' => 'activity', 'guard' => 'shield-check', 'trade' => 'trending-up', 'postmortem' => 'skull', 'backtest' => 'activity', 'compare' => 'search'][$r['kind']] ?? 'file-text') ?><span class="rrow-main"><span class="rrow-title"><?= e($r['title']) ?></span><span class="rrow-meta"><?= e(isset($labels[$r['kind']]) ? $labels[$r['kind']] : ucfirst($r['kind'])) ?> &middot; <?= e(source_label($r['source'])) ?> &middot; <?= (int) $r['grounded'] ?> of <?= (int) $r['figures'] ?> figures traced &middot; <?= e(ago($r['created_at'])) ?></span></span><?= $r['risk_level'] ? level_badge($r['risk_level']) : '' ?></a></li>
+    <li><a class="rrow" href="/r/<?= e($r['id']) ?>"><?= icon(['token' => 'shield-check', 'move' => 'activity', 'guard' => 'shield-check', 'trade' => 'trending-up', 'postmortem' => 'skull', 'backtest' => 'activity', 'compare' => 'search'][$r['kind']] ?? 'file-text') ?><span class="rrow-main"><span class="rrow-title"><?= e(title_plain($r['title'])) ?></span><span class="rrow-meta"><?= e(isset($labels[$r['kind']]) ? $labels[$r['kind']] : ucfirst($r['kind'])) ?>, <?= e(lcfirst(source_label($r['source']))) ?>, <?= (int) $r['grounded'] ?> of <?= (int) $r['figures'] ?> figures traced, <?= e(ago($r['created_at'])) ?></span></span><?= $r['risk_level'] ? level_badge($r['risk_level']) : '' ?></a></li>
     <?php endforeach; ?>
   </ul>
 </section>
@@ -82,7 +82,7 @@ $labels = ['token' => 'Token check', 'move' => 'Why it moved', 'guard' => 'Check
   <h2 id="ds-tr">The robots and <?= e($sym) ?></h2>
   <ul class="rlist">
     <?php foreach ($positions as $p): ?>
-    <li><a class="rrow" href="/r/<?= e($p['exit_run'] ?: $p['entry_run']) ?>"><?= icon('trending-up') ?><span class="rrow-main"><span class="rrow-title"><?= $p['status'] === 'open' ? 'Open position, bought ' . e(ago($p['entry_at'])) : 'Closed: ' . e((string) $p['exit_reason']) ?></span><span class="rrow-meta">Entry <?= usd($p['entry_price']) ?><?= $p['status'] === 'closed' ? ', result ' . e(Format::pct(($p['exit_sol'] / $p['sol_in'] - 1) * 100)) : '' ?> &middot; <?= e($p['mode']) ?> mode</span></span></a></li>
+    <li><a class="rrow" href="/r/<?= e($p['exit_run'] ?: $p['entry_run']) ?>"><?= icon('trending-up') ?><span class="rrow-main"><span class="rrow-title"><?= $p['status'] === 'open' ? 'Open position, bought ' . e(ago($p['entry_at'])) : 'Closed: ' . e((string) $p['exit_reason']) ?></span><span class="rrow-meta">Entry <?= usd($p['entry_price']) ?><?= $p['status'] === 'closed' ? ', result ' . e(Format::pct(($p['exit_sol'] / $p['sol_in'] - 1) * 100)) : '' ?>, <?= e($p['mode']) ?> mode</span></span></a></li>
     <?php endforeach; ?>
   </ul>
 </section>

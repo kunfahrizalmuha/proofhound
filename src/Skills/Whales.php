@@ -28,7 +28,6 @@ class Whales
             'kind' => 'whales',
             'label' => 'Whale watch',
             'cmd' => 'whales',
-            'emoji' => "\u{1F40B}",
             'mcp' => 'whale_tracker',
             'needs' => 'token',
             'optional' => false,

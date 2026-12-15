@@ -6,7 +6,7 @@
 
 <p align="center">
   <b>Solana research agents that work on their own, with a receipt for every number.</b><br>
-  They check any token or wallet before you put money in, keep watch on new launches, rug pull signs and the wallets you follow, and trade on paper to be judged, all on live CoinGecko and Solana data: on the website, in Telegram, in a chat and over MCP.
+  They check any token or wallet you ask about, keep watch on new launches, rug pull signs and the wallets you follow, and trade on paper to be judged, all on live CoinGecko and Solana data: on the website, in Telegram, in a chat and over MCP.
 </p>
 
 <p align="center">
@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Data-CoinGecko_Pro_API-8DC63F?style=flat-square" alt="Data: CoinGecko Pro API">
   <img src="https://img.shields.io/badge/Track-AI_Agents_with_CoinGecko_Data-2F6FDE?style=flat-square" alt="Track: AI Agents with CoinGecko Data">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
-  <img src="https://img.shields.io/badge/version-1.5.12-535861?style=flat-square" alt="Version 1.5.12">
+  <img src="https://img.shields.io/badge/version-1.5.13-535861?style=flat-square" alt="Version 1.5.13">
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-5ecd97?style=flat-square" alt="Audit: every claim tested"></a>
   <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-22_findings_fixed-5ecd97?style=flat-square" alt="Security review: 22 findings fixed"></a>
 </p>
@@ -47,7 +47,7 @@
 4. [Who it is for](#who-it-is-for)
 5. [How it fits the track: AI Agents with CoinGecko Data](#how-it-fits-the-track-ai-agents-with-coingecko-data)
 6. [Features](#features)
-   - [Check a token before you buy](#check-a-token-before-you-buy)
+   - [Token checks](#token-checks)
    - [Buy, sell and practise](#buy-sell-and-practise)
    - [Wallets](#wallets)
    - [Agents that watch the market](#agents-that-watch-the-market)
@@ -150,7 +150,7 @@ Someone new to crypto who was sent a token and wants a plain answer before buyin
 
 ## Features
 
-### Check a token before you buy
+### Token checks
 
 Type a ticker, a name or an address. The answer comes first, in plain words; every figure carries its source.
 
@@ -449,7 +449,7 @@ Open http://127.0.0.1:8000, type a token such as BONK and run the check. The SQL
 ## Verify it yourself
 
 ```bash
-php tests/run.php                # 175 offline tests (no network, no keys)
+php tests/run.php                # 182 offline tests (no network, no keys)
 php tests/security_unit.php      # 22 security checks on the app code, throwaway database
 python tests/security_http.py    # 21 security checks over HTTP against a local copy it starts itself (no keys needed)
 python tests/verify_live.py      # 22 read-only checks against the live site (add COINGECKO_API_KEY for a price cross-check)
@@ -630,6 +630,7 @@ No framework and no build step: PHP with SQLite on the server, one CSS file and 
 | 1.0 | December 6, 2026 | Token check, Check before you buy, Wallet scan, alerts, receipts and saved verdicts on Solana, Blinks, the MCP server, the Rule robot and the AI robot, the practice account and Autopilot, the first ten extra agents and the A to Z catalog. |
 | 1.1 | December 7, 2026 | One set of plain names everywhere (`docs/VOCABULARY.md`), risk checks written as sentences, a Telegram bot made for people new to crypto. |
 | 1.2 | December 7, 2026 | The chat with wallet approval and trade cards, token suggestions while you type, token logos that load gracefully, motion. |
+| 1.5.13 | December 15, 2026 | Fixes from a full check of the live site. In the simple view, which hides the source tags, a summary no longer reads "a score of 7/100 . 20 of 21 checks": the space before each tag now hides with the tag, and the example tag on /method and /tour stays so its sentence still reads. The Receipt on Solana box has room between its buttons and the "Check it yourself" line at every width, and its long command wraps inside the box on a phone; the Verdict saved on Solana box got the same room above its buttons. Chat answers, analyst notes and answers about a report give readings, not signals: a draft that calls a chart bullish or bearish, or a buy or sell signal, is sent back once, and if it still does, the agents' own memos answer instead. Text from the language model, older report and chat titles, the menu and a few loading lines now use keyboard characters only (no curly quotes or ellipsis character). An example with a whole wallet address no longer pushes the page sideways on a phone, and chart axes show large dollar values in the short form ($2.96T) so they are not cut off. The pages and the Telegram bot no longer use middle dots, bullet characters or arrows: report and list details read as plain lists ("Token check, asked by a person, 115 of 115 figures traced, 2h ago"), the bot's lists use hyphens, and its loading lines end in three dots. The Telegram bot is now plain text with no emoji: risk levels, checks and price moves are written as words ([Pass], [Caution], [Fail], 24h up 4.1%), and its buttons say what they do (Check BONK, Run BONK, Next: #2). |
 | 1.5.12 | December 15, 2026 | Receipts and saved verdicts are written to Solana mainnet, signed by the agent's mainnet wallet. Earlier devnet receipts still verify and show as signed by an earlier agent key (the agent remembers every key it signed with). Each report's exact hashed content is served at `/r/<id>/canonical`, so anyone can check a receipt with `sha256sum` instead of trusting the verify page. On mainnet, saved verdicts are capped at 3 a day and never spend below a reserve kept for receipts. A report was bought over x402 on mainnet; the bundled client (`integrations/x402-client/pay.mjs`) now checks its transaction at the same commitment as its blockhash, which mainnet needs. |
 | 1.5.11 | December 14, 2026 | In the simple view, a long report (a Token check has about 20 sections) shows the answer, the first three sections, what would change the verdict, the scorecard and the question box; the market tables, pools, holders, peers and receipts sit behind one Show all the details button, and the contents list follows. Research mode still shows everything, and short reports never fold. Architecture diagrams added: docs/ARCHITECTURE.md. |
 | 1.5.10 | December 13, 2026 | The website draws every agent and feature with one SVG icon set instead of emoji: the menu, the A to Z index, the guide pages, the More checks buttons, report marks and the chat cards. 49 icons were added from Lucide (ISC license), each mapped to what the agent does, such as droplets for Rug pull watch and fish for Whale watch. The Telegram bot keeps its emoji, as chat apps do. |

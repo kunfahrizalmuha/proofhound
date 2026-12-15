@@ -438,6 +438,9 @@ tr.sk-row td { padding: 14px 10px; }
 .run-title { font-size: 20px; font-stretch: 90%; overflow-wrap: anywhere; }
 .run-title [data-run-q] { color: var(--muted); font-weight: 560; }
 .run-meta { margin-top: 4px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* Status, clock and API calls: separate items with a thin divider instead of a separator character. */
+.run-meta { display: flex; flex-wrap: wrap; column-gap: 12px; row-gap: 2px; }
+@media (min-width: 640px) { .run-meta > span + span { padding-left: 12px; border-left: 1px solid var(--hairline-strong); } }
 .trace { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .step { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 10px 0; border-bottom: 1px solid var(--hairline); }
 .step:last-child { border-bottom: 0; }
@@ -587,6 +590,9 @@ tr.sk-row td { padding: 14px 10px; }
 .kv.wide dt { margin-top: 10px; }
 @media (min-width: 640px) { .kv.wide { grid-template-columns: 180px minmax(0, 1fr); gap: 10px 16px; } .kv.wide dt { margin-top: 0; } }
 .receipt-panel p { font-size: 14px; }
+.receipt-panel .check-yourself { margin-top: 14px; }
+.receipt-panel .check-yourself code { overflow-wrap: anywhere; }
+.rep-side .panel > p + .btn-row { margin-top: 12px; }
 .side-note { font-size: 13px; color: var(--muted); }
 details.fold { margin-top: 10px; border: 1px solid var(--hairline); border-radius: var(--r-lg); background: var(--surface-1); }
 details.fold > summary { list-style: none; cursor: pointer; padding: 14px 16px; min-height: 48px; font-weight: 600; color: var(--ink); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -856,6 +862,8 @@ select:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 1px 
 .swap-in select, .swap-in input + input { flex: 0 0 42%; min-width: 0; }
 .swap-form input, .swap-form select, .auto-form input, .auto-form select, .key-panel input, .key-panel textarea { min-height: 44px; font-size: 16px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* An example that is a whole wallet address wraps inside the chip instead of pushing the page sideways on a phone. */
+.chips .chip { max-width: 100%; overflow-wrap: anywhere; }
 .chips-sm .chip { min-height: 32px; padding: 0 10px; font-size: 13px; }
 .link-btn { background: none; border: 0; padding: 4px 0; color: var(--primary); cursor: pointer; font: inherit; text-decoration: underline; text-underline-offset: 2px; justify-self: start; }
 .link-btn.small, .small.link-btn { font-size: 13px; }
@@ -1051,7 +1059,9 @@ html.mega-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .mega, .mega-in, .rm-dialog[open] { animation: none; } .rm-switch, .rm-knob { transition: none; } }
 
 /* ---- Research off: the simple view. Source tags, the ledger and raw data are hidden; the answer stays. ---- */
-html[data-research="off"] .cite,
+/* A demo tag inside a sentence that explains tags (/method, /tour) stays, or the sentence would read "such as ." */
+html[data-research="off"] .cite:not(.cite-demo),
+html[data-research="off"] .cite-gap,
 html[data-research="off"] .src-link,
 html[data-research="off"] .rep-sec.ledger,
 html[data-research="off"] .chart-table,

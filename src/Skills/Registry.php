@@ -45,7 +45,7 @@ class Registry
                 continue;
             }
             $m['class'] = $fq;
-            $m += ['optional' => false, 'every' => null, 'example' => '', 'emoji' => "\u{1F916}", 'blurb' => '', 'plan' => 'Plan: run the ' . strtolower($m['label']) . '.'];
+            $m += ['optional' => false, 'every' => null, 'example' => '', 'blurb' => '', 'plan' => 'Plan: run the ' . strtolower($m['label']) . '.'];
             $out[$m['kind']] = $m;
         }
         return self::$all = $out;

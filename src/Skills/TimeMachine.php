@@ -33,7 +33,6 @@ class TimeMachine
             'kind' => 'timemachine',
             'label' => 'What if I had bought',
             'cmd' => 'timemachine',
-            'emoji' => "\u{23F3}",
             'mcp' => 'time_machine',
             'needs' => 'query',
             'optional' => false,

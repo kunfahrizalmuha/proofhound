@@ -33,7 +33,6 @@ class Trail
             'kind' => 'trail',
             'label' => 'Money trail',
             'cmd' => 'trail',
-            'emoji' => "\u{1F4B8}",
             'mcp' => 'money_trail',
             'needs' => 'wallet',
             'optional' => false,

@@ -37,7 +37,6 @@ class Swings
             'kind' => 'swings',
             'label' => 'Price swings',
             'cmd' => 'swings',
-            'emoji' => "\u{1F3A2}",
             'mcp' => 'price_swings',
             'needs' => 'token',
             'optional' => false,

@@ -1,6 +1,6 @@
 # Proofhound audit
 
-**Version 1.5.12 · December 15, 2026 · live site https://proofhound.up.railway.app**
+**Version 1.5.13, December 15, 2026, live site https://proofhound.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/). Nothing here asks you to take our word for it.
 
@@ -8,7 +8,7 @@ This page lists every claim that matters, the evidence for it, and the command t
 
 | Area | Result |
 | --- | --- |
-| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 175 offline tests pass. |
+| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 182 offline tests pass. |
 | The numbers are real | Every figure in a report is tied to a stored API response and a JSON path, or to a formula over other figures, and a verifier refuses any figure it cannot trace before a report is saved. An independent script that shares no code with the app reads CoinGecko directly and gets the same SOL price (0.10% apart). |
 | The Solana side is safe | The server never holds a user's key and never signs for a user: swaps come back unsigned, and `/api/tx/send` only relays what the user's wallet signed. The agent's own key signs only receipts and saved verdicts (on mainnet since December 15, 2026), and price statements it builds itself under their own prefix (see [Signed prices](#signed-prices)). Receipts of the newest live reports match their reports on Solana (3 of 3). |
 | Secrets stay secret | No key, token or private key is in the code or in any commit. On Railway the secrets are service variables sent through stdin, never typed on a command line or printed. Private files sit outside the web root and are never served (13 paths checked on the live site). |
@@ -140,6 +140,23 @@ The review also checked these, and they were already fine:
 ### Claims that were not true on the live site
 
 A second pass over every claim on December 13, 2026, compared each one with the code and the live site. One was not true there: the README and the submission say the CoinGecko WebSocket streams followed tokens for alerts within seconds, but the worker (`bin/stream.mjs`) had only run on the development laptop. The container had no Node and its start script did not run it, so the live home page said "Real-time stream: off" and alerts fell back to checks every 10 minutes. Since 1.5.7 the image carries Node 22 and `deploy/railway/start.sh` runs the worker and restarts it when it stops; after the deploy the container log showed "real-time stream worker on, Node v22.24.0" and the live home page "live on the CoinGecko WebSocket for 6 watched tokens". The same pass found four stale counts in the README (bot commands, catalog entries, risk checks, HTTP security checks), now corrected. Everything else checked out: 64 catalog entries, 21 registry agents, 39 MCP tools on the live server, 53 CoinGecko endpoints (48 seen in the calls of the last 6,000 reports, 5 more used rarely), 23 Token check rules (21 for every token, 2 more for tokens under two weeks old), and both robots, the scans and the summaries running on their schedules.
+
+### Site check (1.5.13)
+
+On December 15, 2026 every page in the live sitemap and the Menu was opened in a real browser (Chromium through Playwright) at 390 by 844 and 1440 by 900 pixels, in the simple view and in Research mode: 116 pages in all four ways (464 visits), the 200 reports in the sitemap on a phone in the simple view and on a desktop in Research mode (400 visits), and one report of each kind, including kinds the sitemap leaves out, in all four ways (68 visits). Each visit recorded the HTTP status, console errors, failed requests, sideways scrolling, broken images, spinners still turning after 20 seconds, the words n/a, NaN, undefined, null, Infinity and [object Object] in the visible text, and any dash, ellipsis character, curly quote, arrow or emoji. All 932 visits answered 200 with no console error, no failed request, no broken image and no stuck spinner, except /telegram, which forwards to t.me as it should. NaN, undefined, null, Infinity and [object Object] never appeared; n/a appears only as the no data mark in a few table cells. What it found, all fixed in 1.5.13:
+
+| Found | Where | Fix |
+|---|---|---|
+| A space before punctuation, "a score of 7/100 . 20 of 21 checks", "liquidity $33.3K , mint and freeze revoked ." | The simple view of reports, the home page and /scout. The simple view hides the source tags, but the space before each tag stayed | The space before a tag is rendered inside the tag's own hidden span (`Markdown::inline`, class `cite-gap`). Tested in `tests/run.php` |
+| No room between the buttons and "Check it yourself" in the Receipt on Solana box, and its `curl` line wider than the box | Every report, every width; at 390 pixels the line made /scout scroll sideways | Spacing and wrapping in `app.css`; the Verdict saved on Solana box got the same room above its buttons |
+| A chat answer called PAXG's chart "modestly bullish", while the Chart check promises readings, not signals | The chat | The chat, the analyst note and Ask about this report are told to give readings; `Verifier::directional` catches bullish, bearish and buy or sell signals (negations such as "not a signal to sell" pass), the draft is sent back once, and a second miss falls back to the agents' own memos. Tested in `tests/run.php` |
+| Ellipsis characters and curly quotes | Report titles written before 1.5.8 (wallet scans, coach, news, compare), older report text, the menu, /watch, /method, /tour, the trader's thesis rows, loading lines, model text, the Telegram bot | Old titles and older report text read with plain characters at display time (`title_plain`, `Markdown::inline`; the stored report and its receipt hash are unchanged); copy, the bot and model text use keyboard characters (`Llm::tidy`) |
+| An example chip holding a whole wallet address pushed the page to 406 pixels | /skills/trail, /skills/coach, /skills/trades at 390 pixels | The chip wraps inside the page |
+| The example tag in "tap a tag such as E4" was hidden in the simple view, leaving "such as ." | /method, /tour | Demo tags stay visible |
+| Middle dots, bullet characters, arrows and emoji | Report headers, the lists on /, /reports, /scout, /guard, /orders, /agent and token pages, the run status line, every message and button of the Telegram bot | Plain commas, a thin divider or spacing in CSS for the run status line; in the bot, hyphens for lists, words for risk levels, checks and moves ([Pass], [Caution], [Fail], up 4.1%), and buttons that say what they do (Check BONK, Next: #2) |
+| Chart axis labels in full digits ("$2,955,783,489,915") were cut off at the left edge | The total market cap chart in Market mood reports at 390 pixels | Axis labels use the short form ($2.96T); the end label and the screen reader text keep the full figure |
+
+Left as they are: the up and down triangles next to price changes (a text glyph, not an SVG icon) on /market, /trader and in report tables, and the n/a mark in table cells with no data; changing either is a design choice. A few logos of brand-new coins never finish loading because CoinGecko lists them at an address that does not answer; that is CoinGecko's data.
 
 ### Live volume full (1.5.9)
 

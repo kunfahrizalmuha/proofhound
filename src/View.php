@@ -83,6 +83,11 @@ class View
         $fmt = isset($opt['fmt']) ? $opt['fmt'] : function ($v) {
             return Format::usd($v);
         };
+        // Axis labels sit in a 66 pixel column, so large dollar values take the short form ($1.78T) there;
+        // the end label and the text for screen readers keep the full figure.
+        $tickFmt = isset($opt['fmt']) ? $opt['fmt'] : function ($v) {
+            return Format::usd($v, true);
+        };
         $dateFmt = isset($opt['date']) ? $opt['date'] : 'M j';
         // Three clean ticks across the visible range.
         $ticks = [];
@@ -94,7 +99,7 @@ class View
         $yl = '';
         foreach ($ticks as $t) {
             $grid .= '<line x1="0" x2="' . $W . '" y1="' . round($H * $t[1] / 100, 1) . '" y2="' . round($H * $t[1] / 100, 1) . '" />';
-            $yl .= '<span style="top:' . round($t[1], 2) . '%">' . e($fmt($t[0])) . '</span>';
+            $yl .= '<span style="top:' . round($t[1], 2) . '%">' . e($tickFmt($t[0])) . '</span>';
         }
         $last = $pts[$n - 1];
         $first = $series[0][0];

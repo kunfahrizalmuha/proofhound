@@ -24,7 +24,7 @@ $names = ['trader' => 'Rule robot', 'scout' => 'New tokens, checked', 'watch' =>
     <h2 class="panel-title" id="loops-h">Loops</h2>
     <ul class="loops">
       <?php foreach ($names as $k => $n): ?>
-      <li><span class="loop-name"><?= e($n) ?></span><span class="loop-meta">every <?= $every[$k] >= 60 ? (int) round($every[$k] / 60) . ' h' : $every[$k] . ' min' ?> &middot; last <?= $kv[$k] ? e(ago($kv[$k])) : 'not yet' ?></span></li>
+      <li><span class="loop-name"><?= e($n) ?></span><span class="loop-meta">every <?= $every[$k] >= 60 ? (int) round($every[$k] / 60) . ' h' : $every[$k] . ' min' ?>, last <?= $kv[$k] ? e(ago($kv[$k])) : 'not yet' ?></span></li>
       <?php endforeach; ?>
     </ul>
   </section>
@@ -46,7 +46,7 @@ $names = ['trader' => 'Rule robot', 'scout' => 'New tokens, checked', 'watch' =>
   <h2 id="al-h">Latest alerts</h2>
   <div class="panel">
     <?php foreach ($alerts as $a): ?>
-    <div class="alert-row"><?= icon('triangle-alert') ?><div><span><?= e($a['message']) ?></span><span class="alert-time"><?= e(ago($a['created_at'])) ?><?php if ($a['run_id']): ?> &middot; <a href="/r/<?= e($a['run_id']) ?>">the agent's report</a><?php endif; ?></span></div></div>
+    <div class="alert-row"><?= icon('triangle-alert') ?><div><span><?= e($a['message']) ?></span><span class="alert-time"><?= e(ago($a['created_at'])) ?><?php if ($a['run_id']): ?>, <a href="/r/<?= e($a['run_id']) ?>">the agent's report</a><?php endif; ?></span></div></div>
     <?php endforeach; ?>
   </div>
 </section>
@@ -63,7 +63,7 @@ $names = ['trader' => 'Rule robot', 'scout' => 'New tokens, checked', 'watch' =>
       <?= icon(isset($kindIcon[$r['kind']]) ? $kindIcon[$r['kind']] : 'activity') ?>
       <div class="tl-body">
         <p class="tl-title"><?php if ($r['run_id'] && !$unlisted): ?><a href="/r/<?= e($r['run_id']) ?>"><?= e($r['message']) ?></a><?php else: ?><?= e($unlisted ? 'Wallet scan (unlisted for privacy)' : $r['message']) ?><?php endif; ?></p>
-        <p class="tl-meta"><?= e(source_label($r['source'])) ?><?= $r['figures'] !== null ? ' &middot; ' . (int) $r['grounded'] . ' of ' . (int) $r['figures'] . ' figures traced' : '' ?><?= $r['anchor_status'] === 'sent' ? ' &middot; signed on Solana' : '' ?> &middot; <time datetime="<?= e(iso_time($r['created_at'])) ?>"><?= e(ago($r['created_at'])) ?></time></p>
+        <p class="tl-meta"><?= e(source_label($r['source'])) ?><?= $r['figures'] !== null ? ', ' . (int) $r['grounded'] . ' of ' . (int) $r['figures'] . ' figures traced' : '' ?><?= $r['anchor_status'] === 'sent' ? ', signed on Solana' : '' ?>, <time datetime="<?= e(iso_time($r['created_at'])) ?>"><?= e(ago($r['created_at'])) ?></time></p>
       </div>
     </li>
     <?php endforeach; ?>

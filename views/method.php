@@ -106,7 +106,7 @@ $sr = Scout::rules();
 
     <h2 id="research">Research tools</h2>
     <ul>
-      <li><strong>Compare</strong> (“BONK vs WIF”) runs a token check on two or three tokens into one ledger and marks the safer or stronger value on ten metrics.</li>
+      <li><strong>Compare</strong> ("BONK vs WIF") runs a token check on two or three tokens into one ledger and marks the safer or stronger value on ten metrics.</li>
       <li><strong>Copycat check</strong> searches CoinGecko's Solana pools for other tokens using the same ticker and flags a mint that is not the CoinGecko-listed one.</li>
       <li><strong>Holder trend</strong> reads CoinGecko's 30 day holder count history.</li>
       <li><strong>Trade forensics</strong> reads the last 300 trades: how much volume came from the three busiest wallets and from wallets that both buy and sell, a sign of bots or wash trading.</li>
@@ -119,7 +119,7 @@ $sr = Scout::rules();
 
     <h2 id="scout">What runs on its own</h2>
     <p>The new-token scout runs every <?= (int) env('SCOUT_INTERVAL_MIN', 20) ?> minutes with no human input. It asks the CoinGecko megafilter for Solana pools created in the last <?= (int) $sr['max_age_h'] ?> hours, newest first, skips pools it has already screened, reads up to <?= (int) $sr['batch'] ?> base-token mints on Solana in one call and fetches their CoinGecko security data. A pool is kept only if it has at least $<?= number_format($sr['min_liq']) ?> of liquidity and <?= (int) $sr['min_tx'] ?> trades in 24h, revoked mint and freeze authority, no risky extension, no honeypot flag, a top 10 holder share of at most <?= (int) $sr['max_top10'] ?>%, a deployer stake of at most <?= (int) $sr['max_dev'] ?>%, a trust score of at least <?= (int) $sr['min_gt'] ?>, sells as well as buys, and no 1h drop of <?= (int) $sr['max_drop_1h'] ?>% or more. Each brief is saved as a report, signed on Solana and posted to Telegram or Discord when configured.</p>
-    <p>The alerts loop runs every <?= (int) env('WATCH_INTERVAL_MIN', 10) ?> minutes. It prices every watched mint in batches of 30, reads all of them on Solana in one call, and compares with the last check. A price move or liquidity drop past your thresholds, or a mint or freeze authority that reappears, writes an alert and starts a “why did it move” report automatically (at most once per token every two hours).</p>
+    <p>The alerts loop runs every <?= (int) env('WATCH_INTERVAL_MIN', 10) ?> minutes. It prices every watched mint in batches of 30, reads all of them on Solana in one call, and compares with the last check. A price move or liquidity drop past your thresholds, or a mint or freeze authority that reappears, writes an alert and starts a "why did it move" report automatically (at most once per token every two hours).</p>
 
     <p>Every <?= (int) round(env('BRIEF_INTERVAL_MIN', 360) / 60) ?> hours the agent writes <strong>today's summary</strong> of the Solana market: movers among the largest Solana coins, sector moves, the trending pools with their mints read on Solana, and Solana news from CoinGecko Insights. Every <?= (int) env('WALLET_WATCH_INTERVAL_MIN', 60) ?> minutes the <strong>wallet alerts</strong> re-run the wallet scan of each watched wallet and alert when its risk level rises, a new wallet check fails or its value moves 20% or more. The <a href="/agent">agent log</a> lists every run and who started it.</p>
 

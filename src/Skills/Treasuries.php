@@ -28,7 +28,6 @@ class Treasuries
             'kind' => 'treasuries',
             'label' => 'Companies holding SOL',
             'cmd' => 'treasuries',
-            'emoji' => "\u{1F3E6}",
             'mcp' => 'sol_treasuries',
             'needs' => 'none',
             'optional' => false,

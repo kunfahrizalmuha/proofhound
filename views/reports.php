@@ -15,8 +15,8 @@
       <a class="rrow" href="/r/<?= e($r['id']) ?>">
         <?= report_icon($r, 28) ?>
         <span class="rrow-main">
-          <span class="rrow-title"><?= e($r['title']) ?></span>
-          <span class="rrow-meta"><?= e(kind_label($r['kind'])) ?><?= in_array($r['source'], ['cron', 'watch'], true) ? ' &middot; ' . e(source_label($r['source'])) : '' ?> &middot; <?= (int) $r['grounded'] ?> of <?= (int) $r['figures'] ?> figures traced &middot; <?= e(ago($r['created_at'])) ?></span>
+          <span class="rrow-title"><?= e(title_plain($r['title'])) ?></span>
+          <span class="rrow-meta"><?= e(kind_label($r['kind'])) ?><?= in_array($r['source'], ['cron', 'watch'], true) ? ', ' . e(lcfirst(source_label($r['source']))) : '' ?>, <?= (int) $r['grounded'] ?> of <?= (int) $r['figures'] ?> figures traced, <?= e(ago($r['created_at'])) ?></span>
         </span>
         <?= $r['risk_level'] ? level_badge($r['risk_level']) : '' ?>
       </a>

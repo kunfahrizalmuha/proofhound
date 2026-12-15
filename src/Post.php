@@ -226,11 +226,11 @@ class Post
         $out = '';
         foreach ($words as $w) {
             $try = $out === '' ? $w : $out . ' ' . $w;
-            if (self::weight(self::show($try)) + 1 > $room) {
+            if (self::weight(self::show($try)) + 3 > $room) {
                 break;
             }
             $out = $try;
         }
-        return rtrim($out, ' ,;:') . "\u{2026}";
+        return rtrim($out, ' ,;:') . '...';
     }
 }

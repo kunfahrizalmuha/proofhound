@@ -25,9 +25,9 @@ $callLink = function ($cid) use ($r) {
     <div class="rep-id">
       <?php if ($kind === 'scout' || $kind === 'wallet'): ?><span class="rep-icon" aria-hidden="true"><?= icon($kind === 'scout' ? 'radar' : 'wallet') ?></span><?php elseif (empty($S['image']) && ($rgIcon = \Proofhound\Skills\Registry::get($kind))): ?><span class="rep-icon" aria-hidden="true"><?= icon(feature_icon($kind)) ?></span><?php else: ?><?= token_img(isset($S['image']) ? $S['image'] : null, '', 48) ?><?php endif; ?>
       <div class="rep-id-text">
-        <p class="rep-kind"><?= e(kind_label($kind)) ?> &middot; <?= e(source_label(isset($r['source']) ? $r['source'] : 'web')) ?> &middot; <time datetime="<?= e(iso_time($r['created_at'])) ?>"><?= e(gmdate('M j, Y H:i', $r['created_at'])) ?> UTC</time> &middot; <?= number_format($r['ms'] / 1000, 1) ?> s</p>
+        <p class="rep-kind"><?= e(kind_label($kind)) ?>, <?= e(lcfirst(source_label(isset($r['source']) ? $r['source'] : 'web'))) ?> on <time datetime="<?= e(iso_time($r['created_at'])) ?>"><?= e(gmdate('M j, Y H:i', $r['created_at'])) ?> UTC</time>, took <?= number_format($r['ms'] / 1000, 1) ?> s</p>
         <?php // One h1 per page: a report shown inside another page (the latest New tokens run) uses h2. ?>
-        <?= empty($embedded) ? '<h1 class="rep-title">' : '<h2 class="rep-title">' ?><?= e($r['title']) ?><?= empty($embedded) ? '</h1>' : '</h2>' ?>
+        <?= empty($embedded) ? '<h1 class="rep-title">' : '<h2 class="rep-title">' ?><?= e(title_plain($r['title'])) ?><?= empty($embedded) ? '</h1>' : '</h2>' ?>
         <?php if ($addr): ?>
         <p class="rep-addr">
           <?php if (!empty($S['name']) && $kind !== 'wallet'): ?><span><?= e($S['name']) ?></span><?php endif; ?>
@@ -536,7 +536,7 @@ $callLink = function ($cid) use ($r) {
           <summary>Show the agent trace</summary>
           <ol class="trace trace-static">
             <?php foreach ($r['steps'] as $st): ?>
-            <li class="step step-<?= e($st['status']) ?>"><?= icon($st['status'] === 'ok' ? 'circle-check' : ($st['status'] === 'error' ? 'circle-x' : 'triangle-alert')) ?><span class="step-text"><span class="step-label"><?= e($st['label']) ?></span><?php if ($st['detail']): ?><span class="step-detail"><?= e($st['detail']) ?></span><?php endif; ?></span><span class="step-ms"><?= (int) $st['ms'] ?> ms</span></li>
+            <li class="step step-<?= e($st['status']) ?>"><?= icon($st['status'] === 'ok' ? 'circle-check' : ($st['status'] === 'error' ? 'circle-x' : 'triangle-alert')) ?><span class="step-text"><span class="step-label"><?= e(str_replace("\u{2026}", '...', $st['label'])) ?></span><?php if ($st['detail']): ?><span class="step-detail"><?= e(str_replace("\u{2026}", '...', $st['detail'])) ?></span><?php endif; ?></span><span class="step-ms"><?= (int) $st['ms'] ?> ms</span></li>
             <?php endforeach; ?>
           </ol>
         </details>
@@ -564,7 +564,7 @@ $callLink = function ($cid) use ($r) {
       <section class="panel score" aria-labelledby="score-h-<?= e($r['id']) ?>">
         <h2 class="panel-title" id="score-h-<?= e($r['id']) ?>"><?= $kind === 'wallet' ? 'Wallet checks' : ($kind === 'guard' ? 'Checks before you buy' : 'Scorecard') ?></h2>
         <?php if (!empty($r['risk'])): ?>
-        <p class="score-line"><?= (int) $r['risk']['passes'] ?> pass &middot; <?= (int) $r['risk']['warns'] ?> caution &middot; <?= (int) $r['risk']['fails'] ?> fail<?= $r['risk']['unknown'] ? ' &middot; ' . (int) $r['risk']['unknown'] . ' no data' : '' ?></p>
+        <p class="score-line"><?= (int) $r['risk']['passes'] ?> pass, <?= (int) $r['risk']['warns'] ?> caution, <?= (int) $r['risk']['fails'] ?> fail<?= $r['risk']['unknown'] ? ', ' . (int) $r['risk']['unknown'] . ' no data' : '' ?></p>
         <?php endif; ?>
         <ul class="checks">
           <?php foreach ($r['checks'] as $c): ?>

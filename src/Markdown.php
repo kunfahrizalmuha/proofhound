@@ -40,14 +40,18 @@ class Markdown
 
     public static function inline(string $s): string
     {
-        $s = e($s);
+        // Reports written before 1.5.13 can hold an ellipsis character or curly quotes (older short addresses,
+        // model notes). They show as keyboard characters; the stored report, and so its receipt hash, is unchanged.
+        $s = e(str_replace(["\u{2026}", "\u{2018}", "\u{2019}", "\u{201C}", "\u{201D}"], ['...', "'", "'", '"', '"'], $s));
         $s = preg_replace('/\*\*(.+?)\*\*/u', '<strong>$1</strong>', $s);
         // Internal links only: [text](/path). "//host" or "/\host" would leave the site, so a second slash or a
         // backslash right after the first is refused and the text stays plain.
         $s = preg_replace('#\[([^\]\[]{1,80})\]\((/(?![/\\\\])[A-Za-z0-9/_\-?=.;&]*)\)#', '<a href="$2">$1</a>', $s);
-        $s = preg_replace_callback('/\[((?:E\d+)(?:\s*,\s*E\d+)*)\]/', function ($m) {
-            $out = '';
-            foreach (preg_split('/\s*,\s*/', $m[1]) as $id) {
+        // The space before a tag goes into its own span, which the simple view hides with the tag. Otherwise
+        // "7/100 [E1]." would read "7/100 ." there, with a space before the period.
+        $s = preg_replace_callback('/([ \t]*)\[((?:E\d+)(?:\s*,\s*E\d+)*)\]/', function ($m) {
+            $out = $m[1] !== '' ? '<span class="cite-gap"> </span>' : '';
+            foreach (preg_split('/\s*,\s*/', $m[2]) as $id) {
                 $out .= '<button type="button" class="cite" data-e="' . $id . '" aria-label="Evidence ' . $id . '">' . $id . '</button>';
             }
             return $out;

@@ -36,13 +36,13 @@ Action  { index, type, status, title, detail, address?, sell?, buy?, amount? }
 - `text` is the plain text (markdown for the assistant). `html` is set for assistant messages: safe server-rendered HTML inside a `data-ledger-scope` wrapper, with evidence tag buttons (`button.cite[data-e]`) and a `script.ledger-data` block, so the site's evidence slip opens on click. Insert it as HTML; never insert `text` as HTML.
 - `run` is the report id behind an assistant answer (link `/r/{run}`), or null. `grounding` is `{ grounded, total }` or null.
 - `actions` lists what the assistant prepared and that waits for the user. `status`: `waiting`, `done`, `denied`, `failed`.
-- Event messages are short system lines ("You shared wallet 6pkY…gXPV with this chat.").
+- Event messages are short system lines ("You shared wallet 6pkY...gXPV with this chat.").
 
 ## Actions
 
 | type | What it is | Approve |
 |---|---|---|
-| `wallet_access` | The assistant needs to read the connected wallet | `POST …/action { message_id, index, decision: "approve", wallet }` shares the wallet and answers `{ ok, chat, message, resend }`: send `resend` (the original question) again as a new message so the assistant can answer with the wallet |
+| `wallet_access` | The assistant needs to read the connected wallet | `POST /api/chat/{id}/action { message_id, index, decision: "approve", wallet }` shares the wallet and answers `{ ok, chat, message, resend }`: send `resend` (the original question) again as a new message so the assistant can answer with the wallet |
 | `demo_swap` | A practice trade (pretend money) | `{ decision: "approve" }` makes the trade and answers `{ ok, message }` (an assistant message with the result) |
 | `wallet_swap` | A swap from the shared wallet | `{ decision: "approve" }` builds a fresh, checked transaction and answers `{ ok, transaction, report, message }`; the page has the wallet sign and send it (`PH.wallet.signAndSend(transaction)`), then reports `{ decision: "signed", signature }` (or `{ decision: "deny" }` if the user cancels) and gets `{ ok, message }` |
 

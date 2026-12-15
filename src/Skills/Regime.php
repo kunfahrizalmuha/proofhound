@@ -41,7 +41,6 @@ class Regime
             'kind' => 'regime',
             'label' => 'Market mood',
             'cmd' => 'regime',
-            'emoji' => "\u{1F6A6}",
             'mcp' => 'market_regime',
             'needs' => 'none',
             'optional' => true,

@@ -32,6 +32,20 @@ class Llm
         return (bool) self::providers();
     }
 
+    // Model prose as keyboard characters before anyone reads it: dashes, curly quotes, non-breaking hyphens
+    // and the ellipsis character become their plain forms. The minus sign in figures is left alone.
+    public static function tidy(string $s): string
+    {
+        // An em dash with spaces around it becomes a comma right after the word, never " , ".
+        $t = preg_replace('/[ \t]*\x{2014}[ \t]*/u', ', ', $s);
+        $s = $t !== null ? $t : str_replace("\u{2014}", ', ', $s);
+        return trim(str_replace(
+            ["\u{2013}", "\u{2010}", "\u{2011}", "\u{2018}", "\u{2019}", "\u{201C}", "\u{201D}", "\u{2026}"],
+            ['-', '-', '-', "'", "'", '"', '"', '...'],
+            $s
+        ));
+    }
+
     public static function chat(array $messages, array $opt = []): array
     {
         $last = 'No language model configured';

@@ -29,7 +29,6 @@ class Trades
             'kind' => 'trades',
             'label' => 'Wallet trades',
             'cmd' => 'trades',
-            'emoji' => "\u{1F4D2}",
             'mcp' => 'wallet_trades',
             'needs' => 'wallet',
             'optional' => false,

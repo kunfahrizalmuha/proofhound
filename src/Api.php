@@ -243,7 +243,7 @@ class Api
             foreach ($rep['checks'] as $c) {
                 $checks[] = $c['label'] . ': ' . strtoupper($c['status']) . '. ' . Markdown::plain($c['detail']);
             }
-            $sys = "You answer questions about one Proofhound report using only its facts. Every number must be copied exactly as shown and followed by its tag, like \$1.26M [E4]. If the facts do not answer the question, say what the report does not cover. 30 to 110 words, plain English, no em dashes, no advice.";
+            $sys = "You answer questions about one Proofhound report using only its facts. Every number must be copied exactly as shown and followed by its tag, like \$1.26M [E4]. If the facts do not answer the question, say what the report does not cover. Give readings, not signals: never call the token or its chart bullish or bearish, or a buy or sell signal. 30 to 110 words, plain English, no em dashes, no advice.";
             $user = 'Report: ' . $rep['title'] . "\nSummary: " . Markdown::plain($rep['summary'])
                 . "\nFacts (TAG | label | value):\n" . implode("\n", array_slice($facts, 0, 160))
                 . "\nChecks:\n" . implode("\n", $checks) . "\n\nQuestion: " . $q;
@@ -253,15 +253,16 @@ class Api
                 if (!$r['ok']) {
                     break;
                 }
-                $txt = trim(str_replace(["\u{2014}", "\u{2013}"], [', ', '-'], $r['text']));
+                $txt = Llm::tidy($r['text']);
                 $v = Verifier::check($txt, $L);
-                if ($v['ok']) {
+                $dir = Verifier::directional($txt);
+                if ($v['ok'] && !$dir) {
                     $answer = $txt;
                     $mode = 'llm';
                     $model = $r['model'];
                 } else {
                     $msgs[] = ['role' => 'assistant', 'content' => $txt];
-                    $msgs[] = ['role' => 'user', 'content' => 'These figures are not in the facts: ' . implode(', ', array_slice(array_column($v['flagged'], 'figure'), 0, 5)) . '. Rewrite using only tagged facts.'];
+                    $msgs[] = ['role' => 'user', 'content' => ($v['ok'] ? '' : 'These figures are not in the facts: ' . implode(', ', array_slice(array_column($v['flagged'], 'figure'), 0, 5)) . '. ') . ($dir ? 'Do not call it ' . implode(', ', $dir) . ': give readings, not signals. ' : '') . 'Rewrite using only tagged facts.'];
                 }
             }
         }

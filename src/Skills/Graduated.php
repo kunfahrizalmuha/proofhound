@@ -27,7 +27,6 @@ class Graduated
             'kind' => 'graduated',
             'label' => 'Just graduated',
             'cmd' => 'graduated',
-            'emoji' => "\u{1F680}",
             'mcp' => 'graduation_report',
             'needs' => 'none',
             'optional' => true,

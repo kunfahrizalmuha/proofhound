@@ -86,8 +86,8 @@ function token_img($src, string $alt = '', int $size = 28, string $letter = ''):
     return '<img class="tok" src="' . e($src) . '" alt="' . e($alt) . '" width="' . $size . '" height="' . $size . '" loading="lazy" decoding="async" referrerpolicy="no-referrer">';
 }
 
-// The SVG icon of an agent or feature on the website, by catalog slug or report kind. The Telegram bot keeps
-// the agents' emoji; the website draws every icon from one SVG set (views/partials/icons.php).
+// The SVG icon of an agent or feature on the website, by catalog slug or report kind. Every icon comes from one
+// SVG set (views/partials/icons.php); the Telegram bot uses plain words, no emoji.
 function feature_icon(string $key): string
 {
     static $map = [

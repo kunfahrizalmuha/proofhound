@@ -386,7 +386,7 @@ class Agent
             'wallet' => 'Wallet scan ' . short_addr(isset($subject['address']) ? $subject['address'] : ''),
             'scout' => 'New tokens checked, ' . gmdate('M j, H:i') . ' UTC',
             'brief' => 'Today\'s Solana summary, ' . gmdate('M j, H:i') . ' UTC',
-            'ask' => mb_strlen($q) > 90 ? mb_substr($q, 0, 88) . "\u{2026}" : $q,
+            'ask' => mb_strlen($q) > 90 ? rtrim(mb_substr($q, 0, 88)) . '...' : $q,
             'compare' => isset($subject['name']) ? $subject['name'] : 'Comparison',
             'backtest' => 'Test of the robot\'s rules on ' . $sym,
             'postmortem' => 'Why it crashed: what happened to ' . $sym,
@@ -481,7 +481,7 @@ class Agent
         }
         $system = "You are Proofhound, a due-diligence analyst for Solana tokens and wallets. Write a short analyst note of 70 to 130 words for the report below.\n"
             . "Rules:\n"
-            . "1. Use only the facts listed. No outside knowledge, no price predictions, no financial advice.\n"
+            . "1. Use only the facts listed. No outside knowledge, no price predictions, no financial advice. Give readings, not signals: never call the token or its chart bullish or bearish, or a buy or sell signal.\n"
             . "2. Every number you write must be copied exactly as displayed in a fact and followed immediately by that fact's tag, for example: liquidity of \$1.26M [E4].\n"
             . "3. Never compute, round or restate a number differently. Never write a number that is not in the facts, including thresholds, dates and counts.\n"
             . "4. Write time windows in compact form (24h, 7d, 30d) and never invent one.
@@ -502,19 +502,20 @@ class Agent
             $model = $r['model'];
             $j = json_decode($r['text'], true);
             $text = is_array($j) && isset($j['note']) ? (string) $j['note'] : (string) $r['text'];
-            $text = trim(str_replace(["\u{2014}", "\u{2013}"], [', ', '-'], $text));
+            $text = Llm::tidy($text);
             if (mb_strlen($text) < 40) {
                 $reason = 'The note was empty.';
                 continue;
             }
             $v = Verifier::check($text, $L);
-            if ($v['ok'] && $v['total'] > 0) {
+            $dir = Verifier::directional($text);
+            if ($v['ok'] && $v['total'] > 0 && !$dir) {
                 return ['accepted' => true, 'reason' => '', 'model' => $model, 'attempts' => $attempts, 'text' => $text, 'grounding' => $v];
             }
             $bad = array_slice(array_column($v['flagged'], 'figure'), 0, 6);
-            $reason = $v['total'] === 0 ? 'The note cited no figures.' : count($v['flagged']) . ' figure(s) were not in the evidence: ' . implode(', ', $bad) . '.';
+            $reason = $v['ok'] && $v['total'] > 0 ? 'The note called the price ' . implode(', ', $dir) . ' instead of giving readings.' : ($v['total'] === 0 ? 'The note cited no figures.' : count($v['flagged']) . ' figure(s) were not in the evidence: ' . implode(', ', $bad) . '.');
             $messages[] = ['role' => 'assistant', 'content' => $r['text']];
-            $messages[] = ['role' => 'user', 'content' => 'Your note was rejected. ' . $reason . ' Rewrite it: copy every number exactly as displayed in the facts, each followed by its tag. Reply as JSON.'];
+            $messages[] = ['role' => 'user', 'content' => 'Your note was rejected. ' . $reason . ' Rewrite it: copy every number exactly as displayed in the facts, each followed by its tag' . ($dir ? ', and give readings, not signals (no bullish, bearish, buy signal or sell signal)' : '') . '. Reply as JSON.'];
         }
         return ['accepted' => false, 'reason' => $reason, 'model' => $model, 'attempts' => $attempts, 'text' => null];
     }
