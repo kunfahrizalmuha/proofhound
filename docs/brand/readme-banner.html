@@ -29,9 +29,31 @@
   .kb div { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
   .kb div.three { grid-template-columns: 1fr 1fr 1fr; }
   .kb span { display: block; text-align: center; background: var(--s2); border-radius: 10px; padding: 10px 6px; font-size: 16px; color: var(--ink); white-space: nowrap; }
+
+  .ic { width: 22px; height: 22px; vertical-align: -4px; margin-right: 6px; }
+  .title .ic { width: 26px; height: 26px; vertical-align: -4px; }
+  .row .ic.sm { margin-left: 14px; }
+  .kb .ic { width: 18px; height: 18px; vertical-align: -3px; margin-right: 6px; color: var(--cream); }
+  .ev::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--cream); margin-right: 6px; vertical-align: 2px; }
+  .handle .sep { width: 1px; height: 18px; background: rgb(236 217 172 / 0.45); margin: 0 6px; }
 </style>
 </head>
 <body>
+<!-- Icons: the site's Lucide sprite (views/partials/icons.php), only the ones this banner uses. -->
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+<symbol id="i-activity" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2" /></symbol>
+<symbol id="i-circle-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m9 12 2 2 4-4" /></symbol>
+<symbol id="i-circle-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="m15 9-6 6" /><path d="m9 9 6 6" /></symbol>
+<symbol id="i-receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" /><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" /><path d="M12 17.5v-11" /></symbol>
+<symbol id="i-shield-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z" /><path d="m9 12 2 2 4-4" /></symbol>
+<symbol id="i-triangle-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" /><path d="M12 9v4" /><path d="M12 17h.01" /></symbol>
+<symbol id="i-log-out" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" x2="9" y1="12" y2="12" /></symbol>
+<symbol id="i-bell-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M15 8h6" /><path d="M18 5v6" /><path d="M20.002 14.464a9 9 0 0 0 .738.863A1 1 0 0 1 20 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 8.75-5.332" /></symbol>
+<symbol id="i-droplets" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 16.3c2.2 0 4-1.83 4-4.05 0-1.16-.57-2.26-1.71-3.19S7.29 6.75 7 5.3c-.29 1.45-1.14 2.84-2.29 3.76S3 11.1 3 12.25c0 2.22 1.8 4.05 4 4.05" /><path d="M12.56 6.6A11 11 0 0 0 14 3.02c.5 2.5 2 4.9 4 6.5s3 3.5 3 5.5a6.98 6.98 0 0 1-11.91 4.97" /></symbol>
+<symbol id="i-list-checks" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" /></symbol>
+<symbol id="i-scan-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2" /><path d="M17 3h2a2 2 0 0 1 2 2v2" /><path d="M21 17v2a2 2 0 0 1-2 2h-2" /><path d="M7 21H5a2 2 0 0 1-2-2v-2" /><circle cx="12" cy="12" r="3" /><path d="m16 16-1.9-1.9" /></symbol>
+<symbol id="i-trending-up-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M14.828 14.828 21 21" /><path d="M21 16v5h-5" /><path d="m21 3-9 9-4-4-6 6" /><path d="M21 8V3h-5" /></symbol>
+</svg>
 <div class="frame">
   <div>
     <div class="brand">
@@ -40,21 +62,22 @@
     </div>
     <h1>Solana research agents with a receipt for every number</h1>
     <p class="sub">Token checks, rug pull watch, a chat, practice trading and alerts on live CoinGecko and Solana data. Every figure is traced to its source.</p>
-    <div class="handle">proofhound.up.railway.app &nbsp;&middot;&nbsp; @proofhoundbot</div>
+    <div class="handle">proofhound.up.railway.app<span class="sep"></span>@proofhoundbot</div>
   </div>
   <div class="card">
-    <div class="title">&#x1F50E; BONK <span>Bonk</span></div>
-    <div class="lvl">&#x1F7E2; <b>Low risk</b>, score 5/100</div>
-    <div class="row">&#x2705; 17 passed &nbsp; &#x26A0;&#xFE0F; 1 caution &nbsp; &#x274C; 0 failed</div>
+    <div class="title"><svg class="ic" style="color:var(--cream)" aria-hidden="true"><use href="#i-scan-search"/></svg>BONK <span>Bonk</span></div>
+    <div class="lvl"><svg class="ic" style="color:var(--pass)" aria-hidden="true"><use href="#i-shield-check"/></svg><b>Low risk</b>, score 7/100</div>
+    <div class="row"><svg class="ic" style="color:var(--pass)" aria-hidden="true"><use href="#i-circle-check"/></svg>18 passed <svg class="ic sm" style="color:var(--warn)" aria-hidden="true"><use href="#i-triangle-alert"/></svg>2 caution <svg class="ic sm" style="color:var(--fail)" aria-hidden="true"><use href="#i-circle-x"/></svg>0 failed</div>
     <div class="gap"></div>
-    <div class="row">&#x1F4A7; $1.31M in trading pools <span class="ev">&bull; E4</span></div>
-    <div class="row">&#x1F465; 1,015,231 holders <span class="ev">&bull; E11</span></div>
-    <div class="traced">&#x1F9FE; <b>109/109</b> figures traced to a source</div>
+    <div class="row"><svg class="ic" style="color:var(--muted)" aria-hidden="true"><use href="#i-droplets"/></svg>$1.25M in trading pools <span class="ev">E4</span></div>
+    <div class="row"><svg class="ic" style="color:var(--muted)" aria-hidden="true"><use href="#i-activity"/></svg>$268K traded in 24 hours <span class="ev">E5</span></div>
+    <div class="traced"><svg class="ic" style="color:var(--pass)" aria-hidden="true"><use href="#i-receipt"/></svg><b>115/115</b> figures traced to a source</div>
     <div class="kb">
-      <div><span>&#x1F9D0; Why it moved</span><span>&#x1F6E1;&#xFE0F; Check a buy</span></div>
-      <div class="three"><span>&#x1F52C; More checks</span><span>&#x1F514; Alert me</span><span>&#x1F6AA; Sell</span></div>
+      <div><span><svg class="ic" style="color:currentColor" aria-hidden="true"><use href="#i-trending-up-down"/></svg>Why it moved</span><span><svg class="ic" style="color:currentColor" aria-hidden="true"><use href="#i-shield-check"/></svg>Check a buy</span></div>
+      <div class="three"><span><svg class="ic" style="color:currentColor" aria-hidden="true"><use href="#i-list-checks"/></svg>More checks</span><span><svg class="ic" style="color:currentColor" aria-hidden="true"><use href="#i-bell-plus"/></svg>Alert me</span><span><svg class="ic" style="color:currentColor" aria-hidden="true"><use href="#i-log-out"/></svg>Sell</span></div>
     </div>
   </div>
+</div>
 </div>
 </body>
 </html>

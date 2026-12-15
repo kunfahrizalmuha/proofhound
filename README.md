@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/readme-banner.png" alt="Proofhound: Solana research agents with a receipt for every number. A BONK token check rates Low risk, score 5 of 100, with 109 of 109 figures traced to a source." width="100%">
+  <img src="docs/readme-banner.png" alt="Proofhound: Solana research agents with a receipt for every number. A BONK token check rates Low risk, score 7 of 100, with 115 of 115 figures traced to a source." width="100%">
 </p>
 
 <h1 align="center">Proofhound</h1>
@@ -96,26 +96,26 @@ Many of the people it is for are new to crypto, so the website and the Telegram 
 
 ## Screenshots
 
-All taken from the live site on December 14, 2026. The moving ones are GIFs.
+All taken from the live site on December 15, 2026. The moving ones are GIFs.
 
-<p align="center"><b>Chat: one question, several agents, a card for each</b><br><img src="docs/screenshots/chat-agentic.gif" alt="Animated: the chat answers Show the chart of PAXG with a written answer and cards from three agents, with charts, checks and tables" width="100%"></p>
+<p align="center"><b>Chat: one question, several agents, a card for each</b><br><img src="docs/screenshots/chat-agentic.gif" alt="Animated: the chat answers Show the chart of PAXG in plain words, then shows a card from each of three agents: Chart check with the price chart and its levels, Price swings with its checks and biggest daily moves, and Token check rating PAXG High risk with the checks it failed" width="100%"></p>
 
 <table>
   <tr>
-    <td width="50%"><b>Research mode off: the simple view</b><br><img src="docs/screenshots/research-off.gif" alt="Animated: a token check in the simple view: the answer in plain words, a dotted word opening its explanation, and the details folded behind one button"></td>
-    <td width="50%"><b>Research mode on: every number shows its source</b><br><img src="docs/screenshots/research-on.gif" alt="Animated: the same token check with a tag on every number, a tag opened to show the API call, and the evidence ledger"></td>
+    <td width="50%"><b>Research mode off: the simple view</b><br><img src="docs/screenshots/research-off.gif" alt="Animated: the BONK token check in the simple view: the answer in plain words, a dotted word opening its explanation, a note that the sources are hidden, and the details folded behind one button"></td>
+    <td width="50%"><b>Research mode on: every number shows its source</b><br><img src="docs/screenshots/research-on.gif" alt="Animated: the same token check with a tag on every number, a tag opened to show how the risk score is worked out, the At a glance table and the evidence ledger"></td>
   </tr>
 </table>
 
-<p align="center"><b>A report opens with its Contents: tap a line to jump there</b><br><img src="docs/screenshots/report-contents.gif" alt="Animated: the Contents list of a token check and jumps to At a glance, the price chart, Holders, the Scorecard and the Evidence ledger" width="100%"></p>
+<p align="center"><b>A report opens with its Contents: tap a line to jump there</b><br><img src="docs/screenshots/report-contents.gif" alt="Animated: the Contents list of a BONK token check and jumps to At a glance, the price chart, Holders, the Evidence ledger and the Receipt on Solana, where the agent wrote the report's hash to Solana mainnet" width="100%"></p>
 
-<p align="center"><b>Home: ask in plain words, or pick where to go</b><br><img src="docs/screenshots/home.png" alt="Proofhound home page with the ask box, example questions and the latest report" width="100%"></p>
+<p align="center"><b>Home: ask about any token or wallet, or let the agents keep watch</b><br><img src="docs/screenshots/home.png" alt="Proofhound home page with the heading Solana research agents with a receipt for every number, the ask box, example questions and the latest report, a BONK token check" width="100%"></p>
 
-<p align="center"><b>A Token check: the verdict, More checks, the Contents and the scorecard</b><br><img src="docs/screenshots/token-check.png" alt="BONK token check: Low risk, every figure traced, signed on Solana, a row of More checks and the Contents list" width="100%"></p>
+<p align="center"><b>A Token check: the verdict, More checks, the Contents and the scorecard</b><br><img src="docs/screenshots/token-check.png" alt="BONK token check: Low risk with a score of 7 out of 100, 115 of 115 figures traced, signed on Solana, a row of More checks, the Contents list and the scorecard" width="100%"></p>
 
 <table>
   <tr>
-    <td width="50%"><b>Every figure opens its source</b><br><img src="docs/screenshots/evidence.png" alt="An evidence slip open on a report, showing the formula or API call behind a figure"></td>
+    <td width="50%"><b>Every figure opens its source</b><br><img src="docs/screenshots/evidence.png" alt="An evidence slip open on the BONK price, showing the CoinGecko endpoint, the JSON path and when it was read"></td>
     <td width="50%"><b>Menu: every feature in plain words</b><br><img src="docs/screenshots/menu.png" alt="The Menu sheet listing every feature grouped by what you want to do, with a search box and the Research mode switch"></td>
   </tr>
   <tr>
@@ -123,15 +123,15 @@ All taken from the live site on December 14, 2026. The moving ones are GIFs.
     <td width="50%"><b>Market now: tap a token to check it</b><br><img src="docs/screenshots/market.png" alt="The Market page with Solana prices, trending pools and CoinGecko insights"></td>
   </tr>
   <tr>
-    <td width="50%"><b>Chat, with cards from each agent</b><br><img src="docs/screenshots/chat.png" alt="The chat with an answer about PAXG and cards from the Chart check and other agents"></td>
-    <td width="50%"><b>The two practice robots</b><br><img src="docs/screenshots/robots.png" alt="The Rule robot and AI robot page with equity, positions and decisions"></td>
+    <td width="50%"><b>Chat: an answer in plain words, then a card from each agent</b><br><img src="docs/screenshots/chat.png" alt="The chat answering Show the chart of PAXG in plain words, with a tag on each number, and the Chart check card with its price chart"></td>
+    <td width="50%"><b>The two practice robots</b><br><img src="docs/screenshots/robots.png" alt="The Rule robot page: what it does, its equity, closed trades and result, next to the AI robot"></td>
   </tr>
 </table>
 
 <p align="center">
-  <img src="docs/screenshots/token-mobile.png" alt="Token check on a phone in the simple view" width="250">
-  <img src="docs/screenshots/chat-mobile.png" alt="Chat on a phone with a card and a chart" width="250">
-  <img src="docs/screenshots/menu-mobile.png" alt="The Menu on a phone" width="250">
+  <img src="docs/screenshots/token-mobile.png" alt="The BONK token check on a phone in the simple view" width="250">
+  <img src="docs/screenshots/chat-mobile.png" alt="The PAXG chat on a phone: the end of the answer and the Chart check card with its price chart" width="250">
+  <img src="docs/screenshots/menu-mobile.png" alt="The Menu on a phone, with a search box and the Research mode switch" width="250">
   <br><b>On a phone: a token check in the simple view, the chat, and the Menu</b>
 </p>
 
