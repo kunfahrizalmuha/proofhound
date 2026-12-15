@@ -148,7 +148,7 @@ class Guard
         $gap = $L->v($g('gap'));
         if ($gap !== null) {
             $st = $gap <= -$R['block_gap'] ? 'fail' : ($gap <= -$R['warn_gap'] ? 'warn' : 'pass');
-            $c[] = Risk::check('price_gap', 'What you get versus the market price', $st, 'You would get ' . $L->t($g('out')) . ' ' . Token::stripNums($sym) . ', against ' . $L->t($g('fair')) . ' at the CoinGecko price: ' . $L->t($g('gap')) . ($st === 'pass' ? '.' : ', past the ⟦' . ($st === 'fail' ? "\u{2212}" . $R['block_gap'] : "\u{2212}" . $R['warn_gap']) . '%⟧ limit. You would pay too much.'), [$g('out'), $g('fair'), $g('gap')]);
+            $c[] = Risk::check('price_gap', 'What you get versus the market price', $st, 'You would get ' . $L->t($g('out')) . ' ' . Token::stripNums($sym) . ', against ' . $L->t($g('fair')) . ' at the CoinGecko price: ' . $L->t($g('gap')) . ($st === 'pass' ? '.' : ', past the ⟦' . ($st === 'fail' ? "-" . $R['block_gap'] : "-" . $R['warn_gap']) . '%⟧ limit. You would pay too much.'), [$g('out'), $g('fair'), $g('gap')]);
         }
         $imp = $L->v($g('impact'));
         if ($imp !== null) {

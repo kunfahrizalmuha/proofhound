@@ -184,7 +184,7 @@ class Backtest
         $sections = [];
         $sections[] = ['title' => 'Rules replayed', 'md' => implode("\n", [
             '- Buy at the hourly close when the last hour rose, 24h change is between ⟦' . $R['min_chg24'] . '%⟧ and ⟦' . $R['max_chg24'] . '%⟧, and 24h candle volume is at least ⟦' . Format::usd($R['min_vol'], true) . '⟧.',
-            '- Sell at a ⟦−' . $R['stop_loss'] . '%⟧ stop, a ⟦+' . $R['take_profit'] . '%⟧ target, a ⟦' . $R['trail'] . '%⟧ trailing stop after ⟦+' . $R['trail_arm'] . '%⟧, or after ⟦' . (int) $R['max_hold_h'] . ' hours⟧. A cooldown of ⟦12 hours⟧ follows each exit.',
+            '- Sell at a ⟦-' . $R['stop_loss'] . '%⟧ stop, a ⟦+' . $R['take_profit'] . '%⟧ target, a ⟦' . $R['trail'] . '%⟧ trailing stop after ⟦+' . $R['trail_arm'] . '%⟧, or after ⟦' . (int) $R['max_hold_h'] . ' hours⟧. A cooldown of ⟦12 hours⟧ follows each exit.',
             '- When a candle touches both the stop and the target, the stop is assumed to fill first.',
         ])];
         $sections[] = ['title' => 'What this does not test', 'md' => implode("\n", [

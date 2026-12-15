@@ -14,7 +14,7 @@
     set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
     del: function (k) { try { localStorage.removeItem(k); } catch (e) { /* private mode */ } },
   };
-  var MINUS = '−';
+  var MINUS = '-';
 
   function say(el, t, kind) {
     if (!el) return;

@@ -58,8 +58,8 @@ function chg($v): string
         return '<span class="muted">n/a</span>';
     }
     $cls = abs($v) < 0.005 ? 'flat' : ($v > 0 ? 'up' : 'down');
-    $glyph = $cls === 'up' ? '&#9650;' : ($cls === 'down' ? '&#9660;' : '');
-    return '<span class="chg ' . $cls . '">' . ($glyph ? '<span aria-hidden="true">' . $glyph . '</span> ' : '') . e(Format::pct($v)) . '</span>';
+    // The sign and the colour show the direction; no triangle glyphs (keyboard characters only).
+    return '<span class="chg ' . $cls . '">' . e(Format::pct($v)) . '</span>';
 }
 
 function usd($v, bool $compact = false): string

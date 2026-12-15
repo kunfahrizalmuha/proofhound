@@ -21,7 +21,7 @@ $sol = function ($v, int $dp = 4) {
     return ($dp > 0 ? rtrim(rtrim($s, '0'), '.') : $s) . ' SOL';
 };
 $signedSol = function ($v) {
-    return ($v > 0 ? '+' : ($v < 0 ? "\u{2212}" : '')) . rtrim(rtrim(number_format(abs((float) $v), 4, '.', ','), '0'), '.') . ' SOL';
+    return ($v > 0 ? '+' : ($v < 0 ? "-" : '')) . rtrim(rtrim(number_format(abs((float) $v), 4, '.', ','), '0'), '.') . ' SOL';
 };
 $held = function ($from, $to = null) {
     return Format::hours((($to ?: time()) - (int) $from) / 3600);
@@ -231,7 +231,7 @@ $actionBadge = ['buy' => ['pass', 'Bought'], 'sell' => ['warn', 'Sold'], 'skip' 
     </ul>
     <h3 class="h-sub">Sell when any fires</h3>
     <ul class="rules-list">
-      <li><strong>Loss limit</strong> at <span class="rule">&minus;<?= e($R['stop_loss']) ?>%</span>, <strong>profit target</strong> at <span class="rule">+<?= e($R['take_profit']) ?>%</span></li>
+      <li><strong>Loss limit</strong> at <span class="rule">-<?= e($R['stop_loss']) ?>%</span>, <strong>profit target</strong> at <span class="rule">+<?= e($R['take_profit']) ?>%</span></li>
       <li><strong>Drop from the peak:</strong> after <span class="rule">+<?= e($R['trail_arm']) ?>%</span>, sell <span class="rule"><?= e($R['trail']) ?>%</span> under the peak</li>
       <li><strong>Time limit:</strong> after <span class="rule"><?= (int) $R['max_hold_h'] ?> hours</span>. <strong>Money pulled from trading pools:</strong> if <span class="rule"><?= e($R['liq_exit']) ?>%</span> of it is taken out</li>
       <li><strong>Worse risk rating:</strong> a newer Proofhound report rates the token High or Critical risk</li>

@@ -1546,7 +1546,7 @@ class Telegram
         $lines = [$isAi ? "<b>AI robot</b>  <i>pretend money, real prices</i>" : "<b>Rule robot</b>  <i>" . $mode . '</i>', ''];
         $view = $isAi ? json_decode((string) Db::kvGet('ai_trader_view', ''), true) : null;
         $lines[] = "Worth <b>" . ($eq !== null ? self::h(rtrim(rtrim(number_format($eq, 3, '.', ','), '0'), '.')) . ' SOL' : 'n/a') . '</b>' . ($ret !== null ? ' (' . self::h(Format::pct($ret)) . ' since it started)' : '') . ($st['equity_usd'] ? ', ' . self::h(Format::usd($st['equity_usd'], true)) : '');
-        $lines[] = count($st['open']) . ' open, ' . $st['wins'] . ' won, ' . ($closed - $st['wins']) . ' lost' . ($closed ? ', profit or loss on closed trades ' . self::h(($st['realized'] >= 0 ? '+' : "\u{2212}") . rtrim(rtrim(number_format(abs($st['realized']), 4, '.', ''), '0'), '.')) . ' SOL' : '');
+        $lines[] = count($st['open']) . ' open, ' . $st['wins'] . ' won, ' . ($closed - $st['wins']) . ' lost' . ($closed ? ', profit or loss on closed trades ' . self::h(($st['realized'] >= 0 ? '+' : "-") . rtrim(rtrim(number_format(abs($st['realized']), 4, '.', ''), '0'), '.')) . ' SOL' : '');
         $rows = [];
         if ($st['open']) {
             $lines[] = '';
@@ -2513,7 +2513,7 @@ class Telegram
         }
         $p = Demo::portfolio($client);
         $sgn = function ($v) {
-            return abs($v) < 0.005 ? '$0.00' : ($v > 0 ? '+' : "\u{2212}") . Format::usd(abs($v));
+            return abs($v) < 0.005 ? '$0.00' : ($v > 0 ? '+' : "-") . Format::usd(abs($v));
         };
         $L = ["<b>Practice account</b>  <i>pretend money, real prices</i>", ''];
         $L[] = "Worth <b>" . self::h(Format::usd($p['total'])) . '</b>' . ($p['total_sol'] ? ' (' . self::h(rtrim(rtrim(number_format($p['total_sol'], 3, '.', ','), '0'), '.')) . ' SOL)' : '') . ', profit or loss ' . self::h($sgn($p['pnl']));
@@ -2601,7 +2601,7 @@ class Telegram
         $L[] = '';
         if (Demo::has($client)) {
             $p = Demo::portfolio($client);
-            $L[] = "<b>Your practice account</b>: worth " . self::h(Format::usd($p['total'])) . ', profit or loss ' . self::h(abs($p['pnl']) < 0.005 ? '$0.00' : ($p['pnl'] > 0 ? '+' : "\u{2212}") . Format::usd(abs($p['pnl']))) . '.';
+            $L[] = "<b>Your practice account</b>: worth " . self::h(Format::usd($p['total'])) . ', profit or loss ' . self::h(abs($p['pnl']) < 0.005 ? '$0.00' : ($p['pnl'] > 0 ? '+' : "-") . Format::usd(abs($p['pnl']))) . '.';
         } else {
             $L[] = "<b>Your practice account</b>: not started. Tap Practice account to try trading with pretend money.";
         }

@@ -48,7 +48,7 @@ section('Number formats');
 t('usd small price, 4 significant digits', Format::usd(0.000001726086) === '$0.000001726');
 t('usd compact millions', Format::usd(1263451.2, true) === '$1.26M');
 t('usd compact keeps trailing zeros of whole numbers (regression: $6K)', Format::usd(599743.82, true) === '$600K', Format::usd(599743.82, true));
-t('pct signed with real minus', Format::pct(-3.14159) === "\u{2212}3.14%");
+t('pct signed with a plain minus (keyboard characters only)', Format::pct(-3.14159) === "-3.14%");
 t('pct zero is unsigned', Format::pct(0.001) === '0.00%');
 t('hours to minutes', Format::hours(0.05) === '3 minutes');
 t('hours to days', Format::hours(1430.7) === '59.6 days');
@@ -660,7 +660,7 @@ foreach ($readings as $s) {
 }
 t('readings: plain readings and negated signals pass', !$noise, implode(' | ', $noise));
 $tidy = \Proofhound\Llm::tidy(" This week\u{2019}s volume \u{2014} 0.5x [E14] \u{2014} is below the twenty\u{2011}day norm\u{2026} \u{201C}quiet\u{201D}, \u{2212}3.33% [E6] ");
-t('model text: keyboard characters only, the minus sign in figures kept', $tidy === "This week's volume, 0.5x [E14], is below the twenty-day norm... \"quiet\", \u{2212}3.33% [E6]", $tidy);
+t('model text: keyboard characters only, a plain minus sign in figures', $tidy === "This week's volume, 0.5x [E14], is below the twenty-day norm... \"quiet\", -3.33% [E6]", $tidy);
 
 fwrite(STDOUT, "\n$pass passed, $fail failed\n");
 exit($fail ? 1 : 0);

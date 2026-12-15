@@ -5,7 +5,7 @@ namespace Proofhound;
 // this class prints, so keep both in step.
 class Format
 {
-    const MINUS = "\u{2212}";
+    const MINUS = "-";
 
     public static function sig(float $a, int $digits = 4): string
     {

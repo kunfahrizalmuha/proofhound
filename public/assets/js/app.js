@@ -73,7 +73,7 @@
   function clear(el) { while (el && el.firstChild) el.removeChild(el.firstChild); }
 
   // Number formats mirror src/Format.php.
-  var MINUS = '−';
+  var MINUS = '-';
   function sig(a, d) {
     if (a === 0) return '0';
     var dec = Math.min(14, Math.max(0, (d || 4) - 1 - Math.floor(Math.log10(a))));
@@ -116,7 +116,6 @@
     v = +v;
     var cls = Math.abs(v) < 0.005 ? 'flat' : (v > 0 ? 'up' : 'down');
     var el = h('span', { cls: 'chg ' + cls });
-    if (cls !== 'flat') { el.appendChild(h('span', { 'aria-hidden': 'true', text: cls === 'up' ? '▲' : '▼' })); el.appendChild(doc.createTextNode(' ')); }
     el.appendChild(doc.createTextNode(pct(v)));
     return el;
   }
@@ -530,7 +529,7 @@
         dot.style.left = x + '%'; dot.style.top = y + '%';
         clear(tip);
         var tv = pts[idx][1];
-        tip.appendChild(h('strong', { text: cfg.kind === 'count' ? Math.round(tv).toLocaleString('en-US') : (cfg.kind === 'sol' ? (+tv.toFixed(4)).toLocaleString('en-US') + ' SOL' : (cfg.kind === 'pct' ? (tv > 0 ? '+' : (tv < 0 ? '−' : '')) + Math.abs(tv).toFixed(2) + '%' : usd(tv))) }));
+        tip.appendChild(h('strong', { text: cfg.kind === 'count' ? Math.round(tv).toLocaleString('en-US') : (cfg.kind === 'sol' ? (+tv.toFixed(4)).toLocaleString('en-US') + ' SOL' : (cfg.kind === 'pct' ? (tv > 0 ? '+' : (tv < 0 ? '-' : '')) + Math.abs(tv).toFixed(2) + '%' : usd(tv))) }));
         tip.appendChild(h('span', { text: utcDate(pts[idx][0], cfg.date === 'hour') }));
         var pw = plot.clientWidth, tw = tip.offsetWidth || 120;
         var px = Math.min(Math.max(x / 100 * pw, tw / 2), pw - tw / 2);
