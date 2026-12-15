@@ -28,7 +28,8 @@ function env(string $key, $default = null)
 
 function e($s): string
 {
-    return htmlspecialchars((string) $s, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    // Keyboard characters only on screen: figures stored before 1.5.14 used the typographic minus sign.
+    return htmlspecialchars(str_replace("\u{2212}", '-', (string) $s), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
 function json_enc($data): string
