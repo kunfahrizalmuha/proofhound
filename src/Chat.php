@@ -351,7 +351,7 @@ final class Chat
         foreach ($rep['evidence'] as $e) {
             $byId[$e['id']] = $e;
         }
-        $out = '<div class="cpanels">';
+        $out = '';
         $usedTools = [];
         $sym = '';
         $isToken = false;
@@ -373,6 +373,11 @@ final class Chat
             } elseif (!empty($pn['decision']) && in_array($pn['decision'], ['ALLOW', 'WARN', 'BLOCK'], true)) {
                 $dw = ['ALLOW' => ['pass', 'Looks OK to buy'], 'WARN' => ['warn', 'Be careful'], 'BLOCK' => ['fail', 'Do not buy']][$pn['decision']];
                 $badge = '<span class="st st-' . $dw[0] . '">' . icon(['pass' => 'circle-check', 'warn' => 'triangle-alert', 'fail' => 'circle-x'][$dw[0]]) . '<span>' . e($dw[1]) . '</span></span>';
+            }
+            // A card with nothing to show (no chart, check, table or verdict) would be a title and a credit line.
+            $hasTable = !empty($pn['table']) && !empty($pn['table']['rows']);
+            if (empty($pn['charts']) && empty($pn['checks']) && !$hasTable && $badge === '') {
+                continue;
             }
             $out .= '<section class="cpanel" data-tool="' . e($pn['tool']) . '">';
             $out .= '<header class="cpanel-h">' . (!empty($S['image']) ? token_img($S['image'], '', 32) : '<span class="cpanel-ico" aria-hidden="true">' . icon(feature_icon($reg ? $reg['kind'] : (isset(self::TOOL_KINDS[$pn['tool']]) ? self::TOOL_KINDS[$pn['tool']] : 'token'))) . '</span>')
@@ -402,7 +407,7 @@ final class Chat
                 }
                 $out .= '</ul>';
             }
-            if (!empty($pn['table'])) {
+            if ($hasTable) {
                 $tb = $pn['table'];
                 $out .= '<div class="cpanel-table"><p class="cpanel-th">' . e($tb['title']) . '</p><div class="table-scroll"><table class="t"><thead><tr>';
                 foreach ($tb['cols'] as $col) {
@@ -422,7 +427,7 @@ final class Chat
             }
             $out .= '<p class="cpanel-credit">' . ($pn['tool'] === 'solana_network' ? 'Read on Solana' : 'Data by CoinGecko API') . '</p></section>';
         }
-        $out .= '</div>';
+        $out = $out !== '' ? '<div class="cpanels">' . $out . '</div>' : '';
         // What to ask next about the same token.
         if ($isToken && $sym !== '') {
             $chips = '';

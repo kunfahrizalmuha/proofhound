@@ -198,6 +198,44 @@
   });
   window.addEventListener('pageshow', function () { inflight = 0; root.removeAttribute('data-loading'); });
 
+  // ---------- sheets and the Back button ----------
+  // The Menu, and on a phone an evidence slip, open over a page that stays still. Each adds one history entry,
+  // so Back (the button or the edge swipe) closes the sheet instead of leaving the page. Closing it any other
+  // way removes that entry again. One sheet replacing another keeps the same entry.
+  var Sheet = (function () {
+    var cur = null, leaving = null, popping = false;
+    function opened(key, close) {
+      if (leaving) { clearTimeout(leaving); leaving = null; cur = { key: key, close: close }; return; }
+      if (cur) { cur = { key: key, close: close }; return; }
+      cur = { key: key, close: close };
+      try { history.pushState({ phSheet: 1 }, ''); } catch (e) { /* history cannot be written here */ }
+    }
+    function closed(key) {
+      if (!cur || cur.key !== key) return;
+      cur = null;
+      // A moment later, so a sheet that opens on the same tap can take the entry over.
+      leaving = setTimeout(function () {
+        leaving = null;
+        if (history.state && history.state.phSheet) { popping = true; history.back(); }
+      }, 0);
+    }
+    window.addEventListener('popstate', function (e) {
+      if (popping) { popping = false; e.stopImmediatePropagation(); return; }
+      if (cur) { var c = cur; cur = null; e.stopImmediatePropagation(); c.close(); }
+    });
+    // Coming back to this page from the next one: a sheet that was open when the person left is closed.
+    window.addEventListener('pageshow', function (e) { if (e.persisted && cur) { var c = cur; cur = null; c.close(); } });
+    // A link in an open sheet takes the place of the sheet's entry, so Back from the next page lands here.
+    doc.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('.mega a[href], .slip a[href]');
+      if (!a || !cur || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === '_blank') return;
+      if (!history.state || !history.state.phSheet || a.host !== location.host || a.getAttribute('href').charAt(0) === '#') return;
+      e.preventDefault();
+      location.replace(a.href);
+    });
+    return { opened: opened, closed: closed };
+  })();
+
   // ---------- Research mode: a switch, and a first-visit choice ----------
   var rmDialog = $('[data-research-dialog]');
   function setResearch(mode, quiet) {
@@ -213,6 +251,7 @@
   function openResearch() {
     if (!rmDialog || rmDialog.open) return;
     if (typeof rmDialog.showModal === 'function') rmDialog.showModal(); else rmDialog.setAttribute('open', '');
+    root.classList.add('sheet-open');
   }
   // Delegated: a report loaded after a run carries its own switch.
   doc.addEventListener('click', function (e) {
@@ -226,8 +265,12 @@
     if (b) { closeMega(); openResearch(); }
   });
   if (rmDialog) {
-    // Closing without a choice keeps Research on and does not ask again.
-    rmDialog.addEventListener('close', function () { if (root.hasAttribute('data-research-new')) setResearch('on', true); });
+    // Closing without a choice (the close button, Escape, a tap outside) picks the simple view and does not ask
+    // again. The toast says how to switch.
+    rmDialog.addEventListener('close', function () {
+      root.classList.remove('sheet-open');
+      if (root.hasAttribute('data-research-new')) setResearch('off');
+    });
     rmDialog.addEventListener('click', function (e) { if (e.target === rmDialog) rmDialog.close(); });
     if (root.hasAttribute('data-research-new') && !/[?&](q|kind|mint)=/.test(location.search) && body.getAttribute('data-page') !== 'error') {
       setTimeout(openResearch, 500);
@@ -241,6 +284,7 @@
     if (!mega || mega.hidden) return;
     mega.hidden = true;
     root.classList.remove('mega-open');
+    Sheet.closed('mega');
     if (megaFrom) megaFrom.focus();
   }
   function filterFeat(scope, q) {
@@ -265,6 +309,7 @@
         megaFrom = b;
         mega.hidden = false;
         root.classList.add('mega-open');
+        Sheet.opened('mega', closeMega);
         var s = $('[data-mega-search]', mega);
         if (s && window.matchMedia('(hover: hover)').matches) s.focus();
       });
@@ -272,8 +317,12 @@
     $('[data-mega-close]', mega).addEventListener('click', closeMega);
     mega.addEventListener('click', function (e) { if (e.target === mega) closeMega(); });
     doc.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMega(); });
-    var ms = $('[data-mega-search]', mega);
-    if (ms) ms.addEventListener('input', function () { filterFeat(mega, ms.value); });
+    var ms = $('[data-mega-search]', mega), quick = $('.mega-quick', mega);
+    // While a search is typed, the shortcut chips step aside so the results sit right under the box.
+    if (ms) ms.addEventListener('input', function () {
+      filterFeat(mega, ms.value);
+      if (quick) quick.hidden = ms.value.trim() !== '';
+    });
   }
   // The Menu page has the same list with its own search box.
   var featSearch = $('[data-feat-search]');
@@ -421,6 +470,8 @@
     if (!slip || slip.hidden) return;
     slip.hidden = true;
     if (slipBackdrop) slipBackdrop.hidden = true;
+    root.classList.remove('sheet-open');
+    Sheet.closed('slip');
     if (slipTrigger) {
       slipTrigger.setAttribute('aria-expanded', 'false');
       if (restore) slipTrigger.focus();
@@ -472,6 +523,9 @@
       if (slipBackdrop) slipBackdrop.hidden = false;
       slip.style.left = '';
       slip.style.top = '';
+      // A sheet on a phone: the page behind stays still, and Back closes it.
+      root.classList.add('sheet-open');
+      Sheet.opened('slip', function () { closeSlip(false); });
       $('.slip-close', slip).focus();
     } else {
       var r = btn.getBoundingClientRect();
@@ -555,6 +609,35 @@
     });
   }
   initCharts(doc);
+
+  // ---------- wide tables: the side that hides more columns fades out (CSS), a cue to swipe ----------
+  function tableEdges(box) {
+    var max = box.scrollWidth - box.clientWidth;
+    box.classList.toggle('more-right', max > 2 && box.scrollLeft < max - 2);
+    box.classList.toggle('more-left', max > 2 && box.scrollLeft > 2);
+  }
+  var tableSizes = window.ResizeObserver ? new ResizeObserver(function (list) { list.forEach(function (en) { tableEdges(en.target); }); }) : null;
+  function watchTables(ctx) {
+    var boxes = ctx.matches && ctx.matches('.table-scroll') ? [ctx] : $$('.table-scroll', ctx);
+    boxes.forEach(function (box) {
+      if (box.__edges) return;
+      box.__edges = true;
+      box.addEventListener('scroll', function () { tableEdges(box); }, { passive: true });
+      if (tableSizes) tableSizes.observe(box);
+      tableEdges(box);
+    });
+  }
+  watchTables(doc);
+  window.addEventListener('load', function () { $$('.table-scroll').forEach(tableEdges); });
+  window.addEventListener('resize', function () { $$('.table-scroll').forEach(tableEdges); });
+  // Tables that arrive later (a report after a run, chat answers, live market rows) are watched too.
+  if (window.MutationObserver) {
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        Array.prototype.forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1 && (n.matches('.table-scroll') || n.querySelector('.table-scroll'))) watchTables(n); });
+      });
+    }).observe(body, { childList: true, subtree: true });
+  }
 
   // ---------- the agent run (streamed) ----------
   var Run = (function () {
@@ -780,8 +863,30 @@
     var re = new RegExp('(^|[^A-Za-z0-9-])(' + ws.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')(?![A-Za-z0-9-])', 'i');
     return { key: k, re: re, len: ws[0].length };
   }).sort(function (a, b) { return b.len - a.len; }) : [];
+  // A word button or a source tag keeps the punctuation right after it on its line. A button is a box the
+  // browser may break after, which started lines with ". It trades at" or "'s onchain price".
+  var TRAIL = /^(?:'s\b|[.,;:!?)\]"]+)/;
+  function glue(ctx) {
+    $$('.term, .prose .cite, .check-detail .cite, .ck-d .cite', ctx).forEach(function (el) {
+      if (!el.parentNode || el.parentNode.classList.contains('nb')) return;
+      var n = el.nextSibling;
+      // A word followed by its tags ("trust score [E5].") keeps the tags and the full stop with it.
+      while (n && n.nodeType === 1 && (n.classList.contains('cite') || n.classList.contains('cite-gap'))) n = n.nextSibling;
+      if (!n || n.nodeType !== 3) return;
+      var m = TRAIL.exec(n.nodeValue);
+      if (!m) return;
+      n.splitText(m[0].length);
+      var box = h('span', { cls: 'nb' });
+      el.parentNode.insertBefore(box, el);
+      for (var x = el; x;) { var next = x.nextSibling; box.appendChild(x); if (x === n) break; x = next; }
+    });
+  }
   function glossary(root) {
-    if (!root || !termEntries.length) return;
+    if (!root) return;
+    if (termEntries.length) markTerms(root);
+    glue(root);
+  }
+  function markTerms(root) {
     var walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
       if (!n.nodeValue || n.nodeValue.trim().length < 2) return NodeFilter.FILTER_REJECT;
       var p = n.parentElement;
@@ -893,10 +998,17 @@
         else if (lastKept) lastKept.parentNode.insertBefore(btnWrap, lastKept.nextSibling);
         else $('.rep-main', rep).appendChild(btnWrap);
         b.addEventListener('click', function () {
+          var before = b.getBoundingClientRect().top;
           var open = rep.classList.toggle('details-open');
           b.setAttribute('aria-expanded', open ? 'true' : 'false');
           $('.fold-word', b).textContent = open ? 'Hide the details' : 'Show all the details (' + $$('.fold-detail', rep).length + ' more sections)';
           buildToc(rep.parentNode || doc);
+          // Folding removes thousands of pixels above the button: keep the button where the finger is, or a phone
+          // without scroll anchoring (Safari) is left in the footer.
+          if (!open) {
+            var moved = b.getBoundingClientRect().top - before;
+            if (Math.abs(moved) > 1) window.scrollTo(0, window.scrollY + moved);
+          }
         });
       }
       btnWrap.hidden = false;
@@ -908,12 +1020,20 @@
   foldDetails(doc);
 
   // ---------- report contents: a list of the sections, each a jump link ----------
+  // Which sections show is read from the classes first. On a first visit the stylesheet can still be loading
+  // when this runs, and then every section looks visible to the layout check.
+  function cssReady() { return !!window.getComputedStyle(root).getPropertyValue('--gutter'); }
   function buildToc(ctx) {
+    var simple = root.getAttribute('data-research') === 'off';
     $$('.report', ctx).forEach(function (rep) {
       var old = $('.rep-toc', rep);
       if (old) old.parentNode.removeChild(old);
+      var folded = simple && rep.classList.contains('details-folded') && !rep.classList.contains('details-open');
       var heads = $$('.rep-main h2, .rep-side .panel-title', rep).filter(function (hd) {
-        return !hd.classList.contains('sr') && hd.offsetParent !== null && hd.textContent.trim() !== '';
+        if (hd.classList.contains('sr') || hd.textContent.trim() === '' || hd.closest('[hidden]')) return false;
+        if (folded && hd.closest('.fold-detail')) return false;
+        if (simple && hd.closest('.rep-sec.ledger, .chart-table, .ledger-only')) return false;
+        return hd.offsetParent !== null;
       });
       if (heads.length < 3) return;
       var rid = rep.getAttribute('data-report') || 'r';
@@ -924,6 +1044,12 @@
         var a = h('a', { href: '#' + hd.id, text: hd.textContent.trim() });
         a.addEventListener('click', function (e) {
           e.preventDefault();
+          // A section folded away in the simple view opens the details first, so the jump always lands.
+          var r = hd.closest('.report');
+          if (hd.closest('.fold-detail') && r && r.classList.contains('details-folded') && !r.classList.contains('details-open')) {
+            var fb = $('.fold-btn', r);
+            if (fb) fb.click();
+          }
           var fd = hd.closest('details');
           if (fd && !fd.open) fd.open = true;
           hd.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
@@ -945,6 +1071,7 @@
     });
   }
   buildToc(doc);
+  if (!cssReady()) window.addEventListener('load', function () { buildToc(doc); });
 
   function bindRunLinks(ctx) {
     $$('[data-run-link]', ctx).forEach(function (a) {

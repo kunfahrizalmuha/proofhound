@@ -1,6 +1,6 @@
 # Proofhound audit
 
-**Version 1.5.14, December 15, 2026, live site https://proofhound.up.railway.app**
+**Version 1.5.15, December 15, 2026, live site https://proofhound.up.railway.app**
 
 This page lists every claim that matters, the evidence for it, and the command that lets anyone check it again. The scripts are in [`tests/`](tests/). Nothing here asks you to take our word for it.
 
@@ -8,7 +8,7 @@ This page lists every claim that matters, the evidence for it, and the command t
 
 | Area | Result |
 | --- | --- |
-| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 182 offline tests pass. |
+| It works as described | The live site runs on PHP 8.3 in a Railway container. All 231 pages in its sitemap and app menu answered without an error on December 7, 2026, and eleven agents were run on it end to end, each tracing every figure. 185 offline tests pass. |
 | The numbers are real | Every figure in a report is tied to a stored API response and a JSON path, or to a formula over other figures, and a verifier refuses any figure it cannot trace before a report is saved. An independent script that shares no code with the app reads CoinGecko directly and gets the same SOL price (0.10% apart). |
 | The Solana side is safe | The server never holds a user's key and never signs for a user: swaps come back unsigned, and `/api/tx/send` only relays what the user's wallet signed. The agent's own key signs only receipts and saved verdicts (on mainnet since December 15, 2026), and price statements it builds itself under their own prefix (see [Signed prices](#signed-prices)). Receipts of the newest live reports match their reports on Solana (3 of 3). |
 | Secrets stay secret | No key, token or private key is in the code or in any commit. On Railway the secrets are service variables sent through stdin, never typed on a command line or printed. Private files sit outside the web root and are never served (13 paths checked on the live site). |
@@ -157,6 +157,31 @@ On December 15, 2026 every page in the live sitemap and the Menu was opened in a
 | Chart axis labels in full digits ("$2,955,783,489,915") were cut off at the left edge | The total market cap chart in Market mood reports at 390 pixels | Axis labels use the short form ($2.96T); the end label and the screen reader text keep the full figure |
 
 Left as they are: the up and down triangles next to price changes (a text glyph, not an SVG icon) on /market, /trader and in report tables, and the n/a mark in table cells with no data; changing either is a design choice. A few logos of brand-new coins never finish loading because CoinGecko lists them at an address that does not answer; that is CoinGecko's data.
+
+### Phone review (1.5.15)
+
+On December 15, 2026 the live site was opened on three phones in Playwright (iPhone 13 and iPhone SE, 3rd generation, on WebKit, and Pixel 7 on Chromium, all with touch) and at 320 pixels. The fixes were checked on a local copy at 320, 375 and 1440 pixels before release.
+
+| Found | Where | Fix |
+|---|---|---|
+| A touch-only tap-area rule for links in lists also hit styled links: icons stacked above titles, doors of different widths, Contents numbers glued to their titles ("1At a glance") | Home doors, /reports, /menu, report Contents, guide pages, every phone | The rule now has no weight (`:where()` in `app.css`), so a styled link keeps its layout and a plain link in a list still gets the taller area |
+| The simple view's Contents listed all 22 sections instead of 6, and a hidden one did nothing when tapped | Reports on a first visit in Safari, while the stylesheet was still loading | Sections are chosen from the fold classes, not only from the layout; a jump to a folded section opens the details first (`app.js` `buildToc`) |
+| The evidence ledger's Source column was squeezed to 53 pixels and the Value column was off screen | Reports in Research mode on phones | Under 640 pixels each item stacks: tag, what it is, the value, the source; on wider screens a long value wraps and the source keeps room for its path |
+| Back with the Menu or an evidence slip open left the page | Every page on a phone | Opening one adds a history entry; Back closes it, and closing it another way removes the entry again |
+| The page behind an evidence slip and the first-visit choice scrolled while dimmed | Phones | Both lock the page the way the Menu does |
+| Menu search results landed under 15 shortcut chips, near the keyboard | The Menu | The chips hide while the search box has text |
+| Tables cut at the right edge with no sign that they scroll ("Loss lir", "Signed, check i") | /trader, /receipts, chat cards, reports | The side that hides more columns fades out; tighter column spacing on phones; a status badge in a table keeps its full width in Safari; a time in the first column no longer reserves room for a token name |
+| Hide the details dropped iPhone users about 3,000 pixels down, into the footer | Long reports in the simple view | The button stays where it was after folding |
+| A full stop after an explained word or a source tag started the next line (". It trades at") | Reports, chat | The word, its tags and the punctuation after them stay together |
+| Feature descriptions cut twice (by the server and by a two-line clamp, ending mid-word); chat checks cut after three lines, hiding the key number | The Menu, /menu, chat | No clamp; a long description is shortened at a clause or a whole word, never with a bracket left open (tested) |
+| An empty "Today's summary" card in a chat answer | /chat | A card with no chart, check, table or verdict is left out (tested) |
+| The logo squashed to 9 pixels, two focus rings on the Menu search, the header 30 pixels too wide at 320 pixels, no side padding for a phone held sideways | Header, Menu, every page | Fixed size for the logo, one ring, an icon-only account pill under 360 pixels, safe-area padding |
+| Tap targets of 15 to 40 pixels | The word explanation's close button and link, What is Research mode?, Signed, check it, the robot tabs, Open the full report in the chat | 44 pixels |
+| "1 other tokens copy the ticker", "See a risky buy get Do not buy", "A file named trader.stop in the data folder", the MCP command broken inside a word, a multiplication sign on /track | Reports (also older stored ones, fixed on screen only), /tour, /trader, /track | Plain wording, break points at the dots of the address, and "1.5x" |
+| The first-visit choice had no close button, and tapping outside turned on the denser Research view | First visit | A labelled close button; closing without a choice picks the simple view; its two previews load at once |
+| The Simple preview in the first-visit choice still showed the older "7/100 . 20" spacing | First visit | Both previews retaken from the 1.5.15 pages, one BONK check for the pair |
+
+Not changed: the README's own animation of the simple view (`docs/screenshots/research-off.gif`, taken from the live site on 1.5.12) still shows the older "7/100 . 20" spacing; it should be retaken from the live site after this release.
 
 ### Live volume full (1.5.9)
 

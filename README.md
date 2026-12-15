@@ -20,7 +20,7 @@
   <img src="https://img.shields.io/badge/Data-CoinGecko_Pro_API-8DC63F?style=flat-square" alt="Data: CoinGecko Pro API">
   <img src="https://img.shields.io/badge/Track-AI_Agents_with_CoinGecko_Data-2F6FDE?style=flat-square" alt="Track: AI Agents with CoinGecko Data">
   <img src="https://img.shields.io/badge/Superteam_Earn-Long_Tail_hackathon-D9622B?style=flat-square" alt="Superteam Earn Long Tail hackathon">
-  <img src="https://img.shields.io/badge/version-1.5.14-535861?style=flat-square" alt="Version 1.5.14">
+  <img src="https://img.shields.io/badge/version-1.5.15-535861?style=flat-square" alt="Version 1.5.15">
   <a href="AUDIT.md"><img src="https://img.shields.io/badge/Audit-every_claim_tested-5ecd97?style=flat-square" alt="Audit: every claim tested"></a>
   <a href="AUDIT.md#security-review"><img src="https://img.shields.io/badge/Security_review-22_findings_fixed-5ecd97?style=flat-square" alt="Security review: 22 findings fixed"></a>
 </p>
@@ -46,6 +46,7 @@
 3. [Screenshots](#screenshots)
 4. [Who it is for](#who-it-is-for)
 5. [How it fits the track: AI Agents with CoinGecko Data](#how-it-fits-the-track-ai-agents-with-coingecko-data)
+   - [The track's five suggested ideas, all built](#the-tracks-five-suggested-ideas-all-built)
 6. [Features](#features)
    - [Token checks](#token-checks)
    - [Buy, sell and practise](#buy-sell-and-practise)
@@ -147,6 +148,16 @@ Someone new to crypto who was sent a token and wants a plain answer before buyin
 | It acts, not only answers | Two robots trade practice books on their own; the Autopilot trades a visitor's practice account inside their limits; the Chat and Ask a question call any agent as a tool and prepare trades; scheduled agents post alerts; every decision is re-priced later and the rule weights calibrate on the outcomes. |
 | Reliable output | Every figure is traced to a stored API response or a formula over traced figures, and the verifier refuses anything else, including the language model's text. Each report is signed onto Solana. |
 | Usable by people and by other agents | A website, a Telegram bot (also in groups) and a chat in plain words; for other agents an MCP server with 39 tools, signed prices they can check on Solana, Solana Actions (Blinks), a Solana Agent Kit plugin and pay per report over x402. |
+
+### The track's five suggested ideas, all built
+
+| Suggested idea | Where it lives in Proofhound |
+| --- | --- |
+| Token due-diligence agent | **Token check** ([`/?q=BONK`](https://proofhound.up.railway.app/?q=BONK), MCP `investigate_token`, bot `/check`): 21 checks on price, liquidity, holders, the mint and freeze authority read on Solana, and a real buy and sale priced on Jupiter, written as a memo where every figure opens its source. The report's hash is signed onto Solana. |
+| "Why did it move?" agent | **Why it moved**, the Why did it move? button on every token report (MCP `explain_move`, bot `/why`): the sharpest hour, the jump in trading, buyers against sellers, new pools, its sector, SOL and the news, ranked as likely causes. |
+| Treasury agent for Squads multisigs | **Wallet scan** ([`/wallet`](https://proofhound.up.railway.app/wallet), MCP `xray_wallet`) tests a wallet against a policy (a cash buffer, at most a set share in one token, risky mints) and drafts a rebalance priced on Jupiter; **Team wallet (Squads)** turns that rebalance into a Squads v4 proposal that a member approves in their own wallet (`src/Squads.php`). |
+| New-pool scout | **New tokens, checked** ([`/scout`](https://proofhound.up.railway.app/scout), MCP `scout_new_pools`, bot `/scout`): every 20 minutes the newest Solana pools are read on Solana and kept or dropped with a written reason, and the kept ones get a launch check. Each round is posted to Telegram when a chat is set (`TELEGRAM_CHAT_ID`). |
+| Price check for agent trades | **Check before you buy** (MCP `guard_swap`) compares the exact Jupiter price with CoinGecko's and tests the sale back before a trade; the Solana Agent Kit plugin's `guardedTrade` runs it first and refuses to trade on Do not buy (`integrations/solana-agent-kit`); **Signed prices** ([`/oracle`](https://proofhound.up.railway.app/oracle), MCP `signed_price`) give another agent a CoinGecko price signed by the agent's key that it can check on Solana. |
 
 ## Features
 
@@ -449,7 +460,7 @@ Open http://127.0.0.1:8000, type a token such as BONK and run the check. The SQL
 ## Verify it yourself
 
 ```bash
-php tests/run.php                # 182 offline tests (no network, no keys)
+php tests/run.php                # 185 offline tests (no network, no keys)
 php tests/security_unit.php      # 22 security checks on the app code, throwaway database
 python tests/security_http.py    # 21 security checks over HTTP against a local copy it starts itself (no keys needed)
 python tests/verify_live.py      # 22 read-only checks against the live site (add COINGECKO_API_KEY for a price cross-check)
@@ -630,6 +641,7 @@ No framework and no build step: PHP with SQLite on the server, one CSS file and 
 | 1.0 | December 6, 2026 | Token check, Check before you buy, Wallet scan, alerts, receipts and saved verdicts on Solana, Blinks, the MCP server, the Rule robot and the AI robot, the practice account and Autopilot, the first ten extra agents and the A to Z catalog. |
 | 1.1 | December 7, 2026 | One set of plain names everywhere (`docs/VOCABULARY.md`), risk checks written as sentences, a Telegram bot made for people new to crypto. |
 | 1.2 | December 7, 2026 | The chat with wallet approval and trade cards, token suggestions while you type, token logos that load gracefully, motion. |
+| 1.5.15 | December 15, 2026 | Fixes from a review on three phones (iPhone 13, iPhone SE and Pixel 7) and a 320 pixel screen. The home page doors, the report rows and the Menu entries keep their layout on touch screens (a tap-area rule no longer overrides them), and the report Contents numbers sit beside their titles. In the simple view the Contents lists only the sections that show, even while the page is still loading, and a jump to a folded section opens it first. The evidence ledger stacks each item on a phone (tag, what it is, the value, the source), and on wider screens its sources no longer wrap one letter a line. Back closes the Menu or an evidence slip instead of leaving the page, and the page behind a slip or the first-visit choice no longer scrolls. Typing in the Menu search hides the shortcut chips. A table wider than the screen fades at the edge that hides more columns, and tables that were only slightly too wide now fit. Hide the details keeps the button where it was instead of dropping the page into the footer. A full stop after an explained word stays on its line. Feature descriptions are shown whole, and shortened ones end at a clause or a whole word; chat checks are no longer cut after three lines; an empty card no longer shows in a chat answer. The logo keeps its size, the Menu search has one focus ring, the header fits a 320 pixel screen, the sides respect the rounded corners of a phone held sideways, and small controls are finger-sized. The first-visit choice has a close button and closing it picks the simple view, and its two previews are retaken from the current pages. Copy: "1 other token copies the ticker", the tour's "Do not buy" step, the robot's off switch in plain words, and "1.5x" instead of a multiplication sign on /track. |
 | 1.5.14 | December 15, 2026 | Keyboard characters only in figures: negative numbers use a plain minus sign, and the triangles beside price changes are gone, since the sign and the colour already show the direction. |
 | 1.5.13 | December 15, 2026 | Fixes from a full check of the live site. In the simple view, which hides the source tags, a summary no longer reads "a score of 7/100 . 20 of 21 checks": the space before each tag now hides with the tag, and the example tag on /method and /tour stays so its sentence still reads. The Receipt on Solana box has room between its buttons and the "Check it yourself" line at every width, and its long command wraps inside the box on a phone; the Verdict saved on Solana box got the same room above its buttons. Chat answers, analyst notes and answers about a report give readings, not signals: a draft that calls a chart bullish or bearish, or a buy or sell signal, is sent back once, and if it still does, the agents' own memos answer instead. Text from the language model, older report and chat titles, the menu and a few loading lines now use keyboard characters only (no curly quotes or ellipsis character). An example with a whole wallet address no longer pushes the page sideways on a phone, and chart axes show large dollar values in the short form ($2.96T) so they are not cut off. The pages and the Telegram bot no longer use middle dots, bullet characters or arrows: report and list details read as plain lists ("Token check, asked by a person, 115 of 115 figures traced, 2h ago"), the bot's lists use hyphens, and its loading lines end in three dots. The Telegram bot is now plain text with no emoji: risk levels, checks and price moves are written as words ([Pass], [Caution], [Fail], 24h up 4.1%), and its buttons say what they do (Check BONK, Run BONK, Next: #2). |
 | 1.5.12 | December 15, 2026 | Receipts and saved verdicts are written to Solana mainnet, signed by the agent's mainnet wallet. Earlier devnet receipts still verify and show as signed by an earlier agent key (the agent remembers every key it signed with). Each report's exact hashed content is served at `/r/<id>/canonical`, so anyone can check a receipt with `sha256sum` instead of trusting the verify page. On mainnet, saved verdicts are capped at 3 a day and never spend below a reserve kept for receipts. A report was bought over x402 on mainnet; the bundled client (`integrations/x402-client/pay.mjs`) now checks its transaction at the same commitment as its blockhash, which mainnet needs. |

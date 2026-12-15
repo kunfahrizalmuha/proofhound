@@ -16,6 +16,9 @@ function md(string $s): string
 
 function inline_md(string $s): string
 {
+    // Reports stored before 1.5.15 say "1 [E71] other tokens copy the ticker"; the stored text and its receipt
+    // hash stay as they are, only the words on screen are fixed.
+    $s = preg_replace('/\b1 (\[E\d+\] )?other tokens copy the ticker/', '1 $1other token copies the ticker', $s);
     return Markdown::inline($s);
 }
 

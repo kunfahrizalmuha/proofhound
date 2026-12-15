@@ -1102,7 +1102,7 @@ class Token
             $bigOther = ($others && isset($others[0]['e']) && $others[0]['liq'] > 10 * max(1.0, $ourLiq)) ? $others[0] : null;
             $n = (int) $L->v($f['copycats']);
             if ($L->has($g('rank'))) {
-                $c[] = Risk::check('authenticity', 'Real token or copycat', 'pass', 'This is the token CoinGecko lists under this ticker.' . ($n ? ' ' . $L->t($f['copycats']) . ' other tokens copy the ticker, so check the address before buying.' : ''), [$g('rank'), $f['copycats']]);
+                $c[] = Risk::check('authenticity', 'Real token or copycat', 'pass', 'This is the token CoinGecko lists under this ticker.' . ($n ? ' ' . $L->t($f['copycats']) . ($n === 1 ? ' other token copies' : ' other tokens copy') . ' the ticker, so check the address before buying.' : ''), [$g('rank'), $f['copycats']]);
             } elseif ($listedOther && isset($listedOther['e'])) {
                 $c[] = Risk::check('authenticity', 'Real token or copycat', 'fail', 'This is not the token CoinGecko lists under this ticker. The listed one is ' . short_addr($listedOther['mint']) . ', with ' . $L->t($listedOther['e']) . ' in its pools. This one may be a fake.', [$f['copycats'], $listedOther['e']]);
             } elseif ($bigOther) {

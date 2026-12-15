@@ -63,7 +63,7 @@ $fmtPct = function ($v) { return $v === null ? 'n/a' : \Proofhound\Format::pct($
           <td><?= e($c['label']) ?></td>
           <td class="num"><?= $c['bad_flag'] !== null ? e(\Proofhound\Format::pct($c['bad_flag'], false)) . ' <span class="muted small">(' . (int) $c['n_flag'] . ')</span>' : '<span class="muted">none</span>' ?></td>
           <td class="num"><?= $c['bad_pass'] !== null ? e(\Proofhound\Format::pct($c['bad_pass'], false)) . ' <span class="muted small">(' . (int) $c['n_pass'] . ')</span>' : '<span class="muted">none</span>' ?></td>
-          <td class="num"><?= e(number_format(isset($mult[$k]) ? (float) $mult[$k] : 1.0, 1)) ?>&times;</td>
+          <td class="num"><?= e(number_format(isset($mult[$k]) ? (float) $mult[$k] : 1.0, 1)) ?>x</td>
           <td class="hide-sm"><?= $need ? '<span class="muted">' . $need . ' more samples needed</span>' : 'Calibrating' ?></td>
         </tr>
         <?php endforeach; ?>
@@ -74,7 +74,7 @@ $fmtPct = function ($v) { return $v === null ? 'n/a' : \Proofhound\Format::pct($
   <?php if ($callog): ?>
   <h3 class="h-sub">Changes</h3>
   <ul class="ticks">
-    <?php foreach ($callog as $l): ?><li><strong><?= e($l['rule']) ?></strong>: <?= e(number_format($l['old'], 1)) ?>&times; to <?= e(number_format($l['new'], 1)) ?>&times;, <?= e(ago($l['at'])) ?>. Flagged tokens crashed <?= e(\Proofhound\Format::pct($l['bad_flag'], false)) ?> of the time (<?= (int) $l['n_flag'] ?>), passed tokens <?= e(\Proofhound\Format::pct($l['bad_pass'], false)) ?> (<?= (int) $l['n_pass'] ?>).</li><?php endforeach; ?>
+    <?php foreach ($callog as $l): ?><li><strong><?= e($l['rule']) ?></strong>: <?= e(number_format($l['old'], 1)) ?>x to <?= e(number_format($l['new'], 1)) ?>x, <?= e(ago($l['at'])) ?>. Flagged tokens crashed <?= e(\Proofhound\Format::pct($l['bad_flag'], false)) ?> of the time (<?= (int) $l['n_flag'] ?>), passed tokens <?= e(\Proofhound\Format::pct($l['bad_pass'], false)) ?> (<?= (int) $l['n_pass'] ?>).</li><?php endforeach; ?>
   </ul>
   <?php endif; ?>
 </section>

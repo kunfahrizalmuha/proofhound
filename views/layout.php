@@ -83,7 +83,7 @@ $jsonld = [
     <div class="top-tools">
       <button type="button" class="menu-btn" data-mega-open aria-haspopup="dialog" aria-controls="mega"><?= icon('list-ordered') ?><span>Menu</span></button>
       <button type="button" class="rm-toggle" data-research-toggle role="switch" aria-checked="<?= $research === 'off' ? 'false' : 'true' ?>" title="Research mode shows the source of every number. Turn it off for a simple view."><span class="rm-word">Research</span><span class="rm-switch" aria-hidden="true"><span class="rm-knob"></span></span></button>
-      <a class="acct-pill" href="/account" data-acct-pill data-mode="demo"<?= nav_current($page, 'account') ?> aria-label="Your account: practice with pretend money, or your own wallet"><span class="acct-dot" aria-hidden="true"></span><span class="acct-mode" data-acct-mode>Practice account</span><span class="acct-bal" data-acct-bal></span></a>
+      <a class="acct-pill" href="/account" data-acct-pill data-mode="demo"<?= nav_current($page, 'account') ?> aria-label="Your account: practice with pretend money, or your own wallet"><?= icon('wallet', 'acct-ico') ?><span class="acct-dot" aria-hidden="true"></span><span class="acct-mode" data-acct-mode>Practice account</span><span class="acct-bal" data-acct-bal></span></a>
       <button type="button" class="icon-btn theme-toggle" data-theme-toggle aria-label="<?= $theme === 'light' ? 'Switch to dark theme' : 'Switch to light theme' ?>">
         <?= icon($theme === 'light' ? 'moon' : 'sun') ?>
       </button>
@@ -166,17 +166,20 @@ $jsonld = [
 </div>
 <dialog class="rm-dialog" data-research-dialog aria-labelledby="rm-title">
   <form method="dialog" class="rm-in">
-    <h2 id="rm-title">How do you want to read Proofhound?</h2>
+    <div class="rm-head">
+      <h2 id="rm-title" tabindex="-1" autofocus>How do you want to read Proofhound?</h2>
+      <button type="submit" class="icon-btn rm-close" value="close" aria-label="Close and use the simple view"><?= icon('x') ?></button>
+    </div>
     <p class="rm-lead">Same checks, same data. Pick how much you want to see. You can switch any time with the Research switch at the top.</p>
     <div class="rm-choices">
       <button type="submit" class="rm-card" value="off" data-research-pick="off">
-        <img src="<?= e(asset('img/research-off.gif')) ?>" alt="Simple view of a token check: the verdict and the warning signs in plain words, with no source tags" width="480" height="300" loading="lazy" decoding="async">
+        <img src="<?= e(asset('img/research-off.gif')) ?>" alt="Simple view of a token check: the verdict and the warning signs in plain words, with no source tags" width="480" height="300" decoding="async">
         <span class="rm-name">Simple<span class="rm-tag">Research off</span></span>
         <span class="rm-desc">The answer in plain words: is it safe, what failed, what to watch. No tags, no tables of sources.</span>
         <span class="btn btn-secondary rm-go">Use Simple</span>
       </button>
       <button type="submit" class="rm-card" value="on" data-research-pick="on">
-        <img src="<?= e(asset('img/research-on.gif')) ?>" alt="Research view of a token check: every number carries a tag that opens the API call it came from" width="480" height="300" loading="lazy" decoding="async">
+        <img src="<?= e(asset('img/research-on.gif')) ?>" alt="Research view of a token check: every number carries a tag that opens the API call it came from" width="480" height="300" decoding="async">
         <span class="rm-name">Research<span class="rm-tag">Research on</span></span>
         <span class="rm-desc">Everything in Simple, plus a tag on every number that opens its source, the evidence ledger and the raw data.</span>
         <span class="btn btn-primary rm-go">Use Research</span>

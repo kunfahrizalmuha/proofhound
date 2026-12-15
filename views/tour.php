@@ -21,7 +21,7 @@ $llm = \Proofhound\Llm::available();
       <p>In the report, tap a tag such as <span class="cite cite-demo">E4</span>. The slip shows the endpoint, the JSON path, the fetch time and a link to the raw response. No number appears without one.</p>
     </li>
     <li class="tour-step">
-      <h2>See a risky buy get Do not buy</h2>
+      <h2>See a risky buy get the answer "Do not buy"</h2>
       <?php if ($risky): ?>
         <p>The scout dropped <strong><?= e($risky['symbol']) ?></strong> <?= e(ago($risky['first_seen'])) ?>. Check a 1 SOL buy of it before you make it, and see why the answer is no.</p>
         <button type="button" class="btn btn-primary" data-run-params='<?= e(json_enc(['kind' => 'guard', 'mint' => $risky['mint'], 'amount' => 1])) ?>'><?= icon('shield-check') ?><span>Check a buy of <?= e($risky['symbol']) ?></span></button>
@@ -56,8 +56,8 @@ $llm = \Proofhound\Llm::available();
     </li>
     <li class="tour-step">
       <h2>Use it from a wallet or another agent</h2>
-      <p>Check before you buy is a Solana Action (Blink) that builds the swap only when the answer is not Do not buy, selling is a Blink too, other agents get thirty-nine MCP tools or can pay per report over HTTP 402 on Solana, and there is a Telegram bot.</p>
-      <code class="mono snippet break">claude mcp add --transport http proofhound <?= e($base) ?>/mcp</code>
+      <p>Check before you buy is a Solana Action (Blink) that builds the swap only when the answer is not "Do not buy", selling is a Blink too, other agents get thirty-nine MCP tools or can pay per report over HTTP 402 on Solana, and there is a Telegram bot.</p>
+      <code class="mono snippet break">claude mcp add <span class="nowrap">--transport</span> http proofhound <?= preg_replace('#(?<=//)|(?=\.)|(?<=[^/])(?=/[^/])#', '<wbr>', e($base . '/mcp')) ?></code>
       <div class="btn-row"><button type="button" class="btn btn-secondary sm" data-copy="claude mcp add --transport http proofhound <?= e($base) ?>/mcp" data-copy-label="Command copied"><?= icon('copy') ?><span>Copy MCP command</span></button><a class="btn btn-ghost sm" href="/guard"><?= icon('link') ?><span>Blink and API</span></a><a class="btn btn-ghost sm" href="/pay"><?= icon('coins') ?><span>Pay per report</span></a><a class="btn btn-ghost sm" href="<?= e(\Proofhound\Telegram::link()) ?>" target="_blank" rel="noopener"><?= icon('send') ?><span>Telegram bot</span></a></div>
     </li>
   </ol>

@@ -29,9 +29,19 @@ $featFirst = function (string $s) {
     if (mb_strwidth($first) <= 120) {
         return $first;
     }
-    // Cut at the last whole word and end with three dots, never in the middle of a word or after a comma.
-    $cut = preg_replace('/\s+\S*$/u', '', mb_strimwidth($first, 0, 117, ''));
-    return rtrim((string) $cut, ' ,;:') . '...';
+    // Cut at the end of a clause (a comma, colon, semicolon or an opening bracket) when one ends late enough to
+    // keep the point, otherwise after the last whole word, and end with three dots. Never inside a word.
+    $room = mb_strimwidth($first, 0, 117, '');
+    if (preg_match('/^(.{60,})(?:[,;:]\s|\s\()/u', $room . ' ', $m)) {
+        $cut = $m[1];
+    } else {
+        $cut = preg_replace('/\s+\S*$/u', '', $room);
+    }
+    // A bracket opened and never closed reads as broken: cut before it.
+    if (substr_count($cut, '(') > substr_count($cut, ')')) {
+        $cut = mb_substr($cut, 0, (int) mb_strrpos($cut, '('));
+    }
+    return rtrim((string) $cut, ' ,;:(') . '...';
 };
 ?>
 <div class="feat" data-feat>

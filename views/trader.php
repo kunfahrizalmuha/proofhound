@@ -251,7 +251,7 @@ $actionBadge = ['buy' => ['pass', 'Bought'], 'sell' => ['warn', 'Sold'], 'skip' 
       <?php if ($isAi): ?><li><strong>Always practice money.</strong> The AI robot never signs a transaction, even when the rule robot trades live.</li><?php endif; ?>
       <li><strong>Practice money by default.</strong> Fills are Jupiter's real quotes for the exact order, including price impact; network fees are not modeled.</li>
       <li><strong>Live needs three settings</strong> and a separate trading key: a cap per trade (<?= e($sol((float) env('TRADER_MAX_SOL_PER_TRADE', 0.05))) ?>), a cap per day (<?= e($sol((float) env('TRADER_DAILY_MAX_SOL', 0.25))) ?>), and every swap is simulated before it is sent.</li>
-      <li><strong>Kill switch.</strong> A file named trader.stop in the data folder halts the robot at the next cycle.</li>
+      <li><strong>Off switch.</strong> The person running the site can switch the robot off on the server at any time. It then stops before its next round.</li>
       <li>Research and a public experiment, not financial advice.</li>
     </ul>
   </section>

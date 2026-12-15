@@ -662,5 +662,45 @@ t('readings: plain readings and negated signals pass', !$noise, implode(' | ', $
 $tidy = \Proofhound\Llm::tidy(" This week\u{2019}s volume \u{2014} 0.5x [E14] \u{2014} is below the twenty\u{2011}day norm\u{2026} \u{201C}quiet\u{201D}, \u{2212}3.33% [E6] ");
 t('model text: keyboard characters only, a plain minus sign in figures', $tidy === "This week's volume, 0.5x [E14], is below the twenty-day norm... \"quiet\", -3.33% [E6]", $tidy);
 
+section('Phone review fixes (1.5.15)');
+require_once dirname(__DIR__) . '/src/view_helpers.php';
+$one = inline_md('This is the token CoinGecko lists under this ticker. 1 [E71] other tokens copy the ticker, so check the address before buying.');
+$many = inline_md('12 [E71] other tokens copy the ticker, so check the address before buying.');
+t('copycats: one other token reads in the singular, also in reports stored earlier', strpos($one, 'other token copies the ticker') !== false && strpos($many, 'other tokens copy the ticker') !== false, strip_tags($one));
+$panelsHtml = new \ReflectionMethod(\Proofhound\Chat::class, 'panelsHtml');
+$panelsHtml->setAccessible(true);
+$subject = ['symbol' => 'BRIEF', 'name' => '', 'mint' => '', 'image' => ''];
+$emptyPanel = ['tool' => 'market_brief', 'title' => "Today's summary", 'subject' => $subject, 'charts' => [], 'checks' => [], 'counts' => ['pass' => 0, 'warn' => 0, 'fail' => 0], 'table' => null];
+$fullPanel = ['tool' => 'market_regime', 'title' => 'Market mood', 'subject' => ['symbol' => 'REGIME', 'name' => '', 'mint' => '', 'image' => ''], 'charts' => [], 'checks' => [['status' => 'pass', 'label' => 'Breadth', 'detail' => 'Most large coins rose.']], 'counts' => ['pass' => 1, 'warn' => 0, 'fail' => 0], 'table' => null];
+$ph = $panelsHtml->invoke(null, [$emptyPanel, $fullPanel], ['evidence' => []]);
+$phEmpty = $panelsHtml->invoke(null, [$emptyPanel], ['evidence' => []]);
+t('chat: a card with nothing to show is left out, the others stay', substr_count($ph, 'class="cpanel"') === 1 && strpos($ph, 'Most large coins rose.') !== false && $phEmpty === '', $ph);
+$featId = 'test';
+ob_start();
+include dirname(__DIR__) . '/views/partials/features.php';
+$featHtml = ob_get_clean();
+preg_match_all('#<span class="feat-does">(.*?)</span>#s', $featHtml, $fm);
+$featBad = [];
+$featDoes = array_map(function ($f) { return (string) $f['does']; }, \Proofhound\Catalog::all());
+foreach ($fm[1] as $shown) {
+    $shown = html_entity_decode($shown, ENT_QUOTES, 'UTF-8');
+    if (substr($shown, -3) !== '...') {
+        continue;
+    }
+    $head = substr($shown, 0, -3);
+    $full = null;
+    foreach ($featDoes as $d) {
+        if (strpos($d, $head) === 0) {
+            $full = $d;
+            break;
+        }
+    }
+    $next = $full !== null ? substr($full, strlen($head), 1) : '';
+    if ($full === null || !preg_match('/^[\s,;:]$/', $next) || substr_count($head, '(') > substr_count($head, ')')) {
+        $featBad[] = $shown;
+    }
+}
+t('menu: a shortened feature description ends after a whole word, with no bracket left open', count($fm[1]) > 20 && !$featBad, implode(' | ', $featBad));
+
 fwrite(STDOUT, "\n$pass passed, $fail failed\n");
 exit($fail ? 1 : 0);
